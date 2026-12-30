@@ -13,4 +13,6 @@ public interface MarketData {
     Map<Long, Candle> getKLineMap(Symbol symbol, Period period, long startTime, long endTime);
 
     double getLastPrice(Symbol symbol);
+
+    QuoteSnapshot getQuote(Symbol symbol);
 }

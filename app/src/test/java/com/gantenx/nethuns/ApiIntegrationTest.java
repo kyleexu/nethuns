@@ -48,6 +48,11 @@ class ApiIntegrationTest {
         mockMvc.perform(get("/api/symbols")).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(greaterThan(0))));
         mockMvc.perform(get("/api/klines").param("symbol", "QQQUSD").param("start", "20240101").param("end", "20240110"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.candles", hasSize(greaterThan(0))));
+        when(marketData.getQuote(Symbol.QQQUSD)).thenReturn(
+                new com.gantenx.nethuns.QuoteSnapshot("QQQUSD", "FUTU", 101.5, 100.0, 102.0, 99.5, 100.5, 1L, false));
+        mockMvc.perform(get("/api/quote").param("symbol", "QQQUSD")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.symbol").value("QQQUSD")).andExpect(jsonPath("$.last").value(101.5))
+                .andExpect(jsonPath("$.source").value("FUTU")).andExpect(jsonPath("$.stale").value(false));
     }
 
     @Test

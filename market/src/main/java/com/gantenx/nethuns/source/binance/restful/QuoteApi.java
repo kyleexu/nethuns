@@ -17,6 +17,9 @@ public interface QuoteApi {
         @GET("api/v3/ticker/price")
         Call<com.gantenx.nethuns.source.binance.model.TickerPrice> getTickerPrice(@Query("symbol") String symbol);
 
+        @GET("api/v3/ticker/24hr")
+        Call<com.gantenx.nethuns.source.binance.model.TickerPrice> getTicker24hr(@Query("symbol") String symbol);
+
         @AuthRequired
         @GET("/api/v3/allOrderList")
         Call<List<OrderListResponse>> getOrder();

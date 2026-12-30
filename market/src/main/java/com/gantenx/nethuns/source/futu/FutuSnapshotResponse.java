@@ -40,6 +40,10 @@ public class FutuSnapshotResponse {
         private Double openPrice;
         @SerializedName("prev_close_price")
         private Double prevClosePrice;
+        @SerializedName("high_price")
+        private Double highPrice;
+        @SerializedName("low_price")
+        private Double lowPrice;
 
         public String getCode() {
             return code;
@@ -55,6 +59,14 @@ public class FutuSnapshotResponse {
 
         public Double getPrevClosePrice() {
             return prevClosePrice;
+        }
+
+        public Double getHighPrice() {
+            return highPrice;
+        }
+
+        public Double getLowPrice() {
+            return lowPrice;
         }
     }
 }

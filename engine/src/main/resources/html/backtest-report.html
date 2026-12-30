@@ -324,11 +324,23 @@
       if (state.hover >= 0 && state.hover < candles.length) {
         const c = candles[state.hover];
         const x = xOf(state.hover, pad.l, plotW, candles.length);
+        const equityValue = equityByTime[c.t];
         ctx.strokeStyle = "#60a5fa";
+        ctx.setLineDash([4, 4]);
         ctx.beginPath();
         ctx.moveTo(x, pad.t);
         ctx.lineTo(x, pad.t + plotH);
+        if (equityValue != null) {
+          const y = yOf(equityValue);
+          ctx.moveTo(pad.l, y);
+          ctx.lineTo(pad.l + plotW, y);
+        }
         ctx.stroke();
+        ctx.setLineDash([]);
+        const buyHoldValue = buyHoldByTime[c.t];
+        const text = fmtDate(c.date) + "  策略 " + fmt(equityValue) + "  买入持有 " + fmt(buyHoldValue);
+        ctx.fillStyle = "#dbe7f3";
+        ctx.fillText(text, pad.l, 12);
       }
     }
 

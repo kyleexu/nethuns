@@ -37,6 +37,14 @@ public class BinanceService {
         return Double.parseDouble(ticker.getPrice());
     }
 
+    public static TickerPrice getTicker24hr(String symbol) {
+        TickerPrice ticker = FutureUtils.get(quoteApi.getTicker24hr(symbol));
+        if (ticker == null || ticker.getLastPrice() == null) {
+            throw new IllegalStateException("Binance 24hr ticker missing for " + symbol);
+        }
+        return ticker;
+    }
+
     public static List<OrderListResponse> getOrderList() {
         return FutureUtils.get(quoteApi.getOrder());
     }

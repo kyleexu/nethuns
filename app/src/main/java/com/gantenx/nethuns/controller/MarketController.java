@@ -15,15 +15,23 @@ import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DateUtils;
+import com.gantenx.nethuns.market.QuoteService;
 
 @RestController
 @RequestMapping("/api")
 public class MarketController {
 
     private final MarketData marketData;
+    private final QuoteService quotes;
 
-    public MarketController(MarketData marketData) {
+    public MarketController(MarketData marketData, QuoteService quotes) {
         this.marketData = marketData;
+        this.quotes = quotes;
+    }
+
+    @GetMapping("/quote")
+    public Map<String, Object> quote(@RequestParam("symbol") String symbol) {
+        return quotes.quote(symbol);
     }
 
     @GetMapping("/symbols")

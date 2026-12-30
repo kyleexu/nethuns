@@ -80,20 +80,31 @@ public class FutuService {
     }
 
     public static double getLastPrice(String symbol) {
+        FutuSnapshotResponse.Snapshot snapshot = getSnapshot(symbol);
+        if (snapshot != null && snapshot.getLastPrice() != null && snapshot.getLastPrice() > 0) {
+            log.info("Fetched Futu last price for {}: {}", symbol, snapshot.getLastPrice());
+            return snapshot.getLastPrice();
+        }
+        return latestDailyClose(symbol);
+    }
+
+    public static FutuSnapshotResponse.Snapshot getSnapshot(String symbol) {
         try {
             FutuSnapshotResponse response = CLIENT.getSnapshot(Collections.singletonList(symbol));
             if (response.getData() != null && response.getData().getSnapshotList() != null) {
                 for (FutuSnapshotResponse.Snapshot snapshot : response.getData().getSnapshotList()) {
-                    if (snapshot != null && symbol.equals(snapshot.getCode()) && snapshot.getLastPrice() != null
-                            && snapshot.getLastPrice() > 0) {
-                        log.info("Fetched Futu last price for {}: {}", symbol, snapshot.getLastPrice());
-                        return snapshot.getLastPrice();
+                    if (snapshot != null && symbol.equals(snapshot.getCode())) {
+                        return snapshot;
                     }
                 }
             }
         } catch (RuntimeException e) {
-            log.warn("Futu snapshot unavailable for {}, falling back to latest daily close: {}", symbol, e.getMessage());
+            log.warn("Futu snapshot unavailable for {}: {}", symbol, e.getMessage());
         }
+        return null;
+    }
+
+    private static double latestDailyClose(String symbol) {
         long end = System.currentTimeMillis();
         long start = end - 15L * 24 * 3600 * 1000;
         List<Candle> candles = getKline(symbol, Period.D_1, start, end);
