@@ -16,7 +16,7 @@ Nethuns 是一个基于 Java 的量化回测工具，主要用于按规则在历
 - **多数据源支持**：支持 Binance API、Futu OpenAPI 和 CSV 文件数据源
 - **技术指标分析**：内置 RSI、交叉指标，以及 MACD 计算
 - **交易策略**：支持自定义交易规则和策略
-- **实时数据**：WebSocket 可订阅 Binance 行情并输出日志
+- **实时数据**：后端订阅 Binance / Futu WebSocket，再通过 `GET /api/stream` 推给前端；断线时回退 REST
 - **图表分析**：回测结束后导出可直接打开的静态 HTML 报告
 - **回测系统**：策略只产生买卖意图，由回测执行器按“上一根收盘出信号、下一根开盘成交”模拟成交
 - **仿真盘**：仿真执行器使用真实行情和本地账本模拟成交，不向交易所下单
@@ -206,7 +206,7 @@ public class RsiStrategy {
 ```java
 public class SocketMain {
     public static void main(String[] args) {
-        String binanceUrl = "wss://stream.binance.com:9443/stream";
+        String binanceUrl = "wss://data-stream.binance.vision/stream";
         SocketTask.startSocketJob(binanceUrl, Callback::klineCallback, 
                                 Collections.singleton(Symbol.BTCUSDT),
                                 Subscriber::subscribeKline);
@@ -269,7 +269,8 @@ NETHUNS_EXECUTION=paper
 - **SQLite**：默认 `alpha/nethuns.db`，保存报告索引与载荷、回测任务、仿真盘账本。可用 `NETHUNS_DB_PATH` 覆盖
 - **报告 API**：`GET /api/reports` 列出已导出报告，`GET /api/reports/{id}` 返回报告 JSON（含摘要、K 线、资金曲线、订单和成交）。前端仓库 [nethuns-front](https://github.com/kyleexu/nethuns-front) 通过这些接口浏览报告
 - **回测 API**：`POST /api/backtests` 提交 RSI 回测，`GET /api/backtests/{id}` 查询任务状态
-- **行情 API**：`GET /api/symbols`、`GET /api/quote?symbol=`、`GET /api/klines?symbol=&period=&start=&end=`
+- **行情 API**：`GET /api/symbols`、`GET /api/quote?symbol=`、`GET /api/klines?symbol=&period=&start=&end=`、`GET /api/stream?symbol=&period=`（SSE 实时推送）
+- **Binance 行情入口**：优先 `api.binance.com` / `stream.binance.com`，不可达时改用 `data-api.binance.vision` / `data-stream.binance.vision`。可用 `BINANCE_MARKET_URL`、`BINANCE_STREAM_URL` 覆盖
 - **仿真盘 API**：`GET /api/paper/session`，`POST /api/paper/session/start`，`POST /api/paper/session/stop`。仿真盘不下真单
 - **执行源 API**：`GET /api/execution` 报告当前执行源；Binance / Futu 实盘下单仍未实现
 - **CSV 数据**：`data/` 目录存放历史数据文件

@@ -19,7 +19,8 @@ public class BinanceService {
 
     private static final int MAX_DAY_LIMIT = 1500;
 
-    private static final QuoteApi quoteApi = RetrofitClient.getRetrofitInstance().create(QuoteApi.class);
+    private static final QuoteApi quoteApi = RetrofitClient.getMarketRetrofit().create(QuoteApi.class);
+    private static final QuoteApi tradeApi = RetrofitClient.getRetrofitInstance().create(QuoteApi.class);
 
     public static List<Candle> getKline(String symbol, Period period, long startTime, long endTime) {
         if (DateUtils.getDaysBetween(startTime, endTime) > MAX_DAY_LIMIT) {
@@ -46,14 +47,14 @@ public class BinanceService {
     }
 
     public static List<OrderListResponse> getOrderList() {
-        return FutureUtils.get(quoteApi.getOrder());
+        return FutureUtils.get(tradeApi.getOrder());
     }
 
     public static OrderResponse orderTest() {
-        return FutureUtils.get(quoteApi.orderTest("BTCUSDT", "BUY", "MARKET"));
+        return FutureUtils.get(tradeApi.orderTest("BTCUSDT", "BUY", "MARKET"));
     }
 
     public static AccountInfo getAccountInfo() {
-        return FutureUtils.get(quoteApi.getAccount());
+        return FutureUtils.get(tradeApi.getAccount());
     }
 }

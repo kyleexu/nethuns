@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import com.gantenx.nethuns.MarketData;
 import com.gantenx.nethuns.QuoteSnapshot;
 import com.gantenx.nethuns.commons.enums.Symbol;
+import com.gantenx.nethuns.live.LiveMarketHub;
 
 @Service
 public class QuoteService {
@@ -26,6 +27,10 @@ public class QuoteService {
         }
         Symbol symbol = Symbol.valueOf(rawSymbol.trim().toUpperCase());
         long now = System.currentTimeMillis();
+        QuoteSnapshot live = LiveMarketHub.get().quote(symbol.name());
+        if (live != null && now - live.getTs() < 60_000L) {
+            return toBody(live);
+        }
         CachedQuote cached = cache.get(symbol.name());
         if (cached != null && now - cached.storedAt < CACHE_MS) {
             return toBody(cached.quote);
@@ -42,7 +47,7 @@ public class QuoteService {
         }
     }
 
-    private static Map<String, Object> toBody(QuoteSnapshot quote) {
+    public Map<String, Object> toBody(QuoteSnapshot quote) {
         Map<String, Object> body = new LinkedHashMap<String, Object>();
         body.put("symbol", quote.getSymbol());
         body.put("source", quote.getSource());

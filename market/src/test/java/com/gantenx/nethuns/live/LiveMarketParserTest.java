@@ -1,0 +1,49 @@
+package com.gantenx.nethuns.live;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import org.junit.jupiter.api.Test;
+import com.gantenx.nethuns.QuoteSnapshot;
+import com.gantenx.nethuns.commons.utils.DateUtils;
+
+class LiveMarketParserTest {
+
+    @Test
+    void parsesBinanceTickerAndKline() {
+        QuoteSnapshot quote = LiveMarketParser.binanceTicker(
+                "{\"stream\":\"btcusdt@ticker\",\"data\":{\"e\":\"24hrTicker\",\"E\":10,\"s\":\"BTCUSDT\","
+                        + "\"c\":\"101.5\",\"o\":\"100\",\"h\":\"102\",\"l\":\"99\",\"x\":\"98.5\"}}");
+        assertNotNull(quote);
+        assertEquals("BTCUSDT", quote.getSymbol());
+        assertEquals("BINANCE", quote.getSource());
+        assertEquals(101.5, quote.getLast(), 1e-9);
+        assertEquals(98.5, quote.getPrevClose(), 1e-9);
+
+        LiveMarketParser.CandleEvent candle = LiveMarketParser.binanceKline(
+                "{\"data\":{\"e\":\"kline\",\"s\":\"BTCUSDT\",\"k\":{\"t\":20,\"s\":\"BTCUSDT\",\"i\":\"1m\","
+                        + "\"o\":\"1\",\"h\":\"2\",\"l\":\"0.5\",\"c\":\"1.5\",\"v\":\"9\"}}}");
+        assertNotNull(candle);
+        assertEquals("BTCUSDT", candle.getSymbol());
+        assertEquals("1m", candle.getPeriod());
+        assertEquals(1.5, candle.getCandle().getClose(), 1e-9);
+    }
+
+    @Test
+    void parsesFutuQuoteAndDailyKline() {
+        QuoteSnapshot quote = LiveMarketParser.futuQuote(
+                "{\"type\":\"QUOTE\",\"symbol\":\"US.QQQ\",\"data\":{\"data_time_ms\":11,\"last_price\":400.2,"
+                        + "\"open_price\":399,\"high_price\":401,\"low_price\":398,\"prev_close_price\":397.5}}");
+        assertNotNull(quote);
+        assertEquals("QQQUSD", quote.getSymbol());
+        assertEquals(400.2, quote.getLast(), 1e-9);
+
+        LiveMarketParser.CandleEvent candle = LiveMarketParser.futuKline(
+                "{\"type\":\"KLINE\",\"symbol\":\"US.QQQ\",\"data\":{\"period\":\"1D\",\"kl_list\":[{"
+                        + "\"time_ms\":1704153600000,\"open_price\":1,\"high_price\":2,\"low_price\":0.5,"
+                        + "\"close_price\":1.2,\"volume\":10}]}}");
+        assertNotNull(candle);
+        assertEquals("1d", candle.getPeriod());
+        assertEquals(DateUtils.getTimestamp("20240102"), candle.getCandle().getTimestamp());
+        assertEquals(1.2, candle.getCandle().getClose(), 1e-9);
+    }
+}
