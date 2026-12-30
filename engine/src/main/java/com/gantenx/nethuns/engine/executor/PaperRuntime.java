@@ -8,7 +8,6 @@ import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.engine.broker.AccountSnapshot;
 import com.gantenx.nethuns.engine.broker.Broker;
-import com.gantenx.nethuns.engine.broker.PaperBroker;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.executor.strategy.TradingDecision;
 import com.gantenx.nethuns.engine.executor.strategy.TradingStrategy;
@@ -24,18 +23,14 @@ public class PaperRuntime {
     private final Symbol symbol;
     private final TradingStrategy strategy;
     private final ExecutorConfig config;
-    private final PaperBroker broker;
+    private final Broker broker;
 
     private final List<PaperDecision> decisions = new ArrayList<>();
     private Long signalTime;
     private boolean initialized;
     private int tradeCount;
 
-    public PaperRuntime(Symbol symbol, TradingStrategy strategy, ExecutorConfig config) {
-        this(symbol, strategy, config, new PaperBroker());
-    }
-
-    public PaperRuntime(Symbol symbol, TradingStrategy strategy, ExecutorConfig config, PaperBroker broker) {
+    public PaperRuntime(Symbol symbol, TradingStrategy strategy, ExecutorConfig config, Broker broker) {
         this.symbol = symbol;
         this.strategy = strategy;
         this.config = config;

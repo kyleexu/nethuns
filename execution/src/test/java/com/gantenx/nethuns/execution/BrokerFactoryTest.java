@@ -1,0 +1,48 @@
+package com.gantenx.nethuns.execution;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import com.gantenx.nethuns.commons.enums.Proportion;
+import com.gantenx.nethuns.commons.enums.Symbol;
+import com.gantenx.nethuns.commons.model.Candle;
+import com.gantenx.nethuns.engine.broker.Broker;
+import com.gantenx.nethuns.engine.broker.SimulatedBroker;
+import com.gantenx.nethuns.execution.binance.BinanceBroker;
+import com.gantenx.nethuns.execution.futu.FutuBroker;
+import com.gantenx.nethuns.execution.paper.PaperBroker;
+
+class BrokerFactoryTest {
+
+    private static final long T1 = 1_704_067_200_000L;
+
+    @Test
+    void createsConfiguredExecutionSources() {
+        Map<Long, Candle> klines = new LinkedHashMap<>();
+        klines.put(T1, new Candle(T1, 10.0, 10.0, 10.0, 10.0, 1.0));
+
+        assertTrue(BrokerFactory.createBacktest(Symbol.QQQUSD, klines) instanceof SimulatedBroker);
+        assertTrue(BrokerFactory.createBarDriven(ExecutionSource.PAPER) instanceof PaperBroker);
+        assertTrue(BrokerFactory.createBarDriven(ExecutionSource.BINANCE) instanceof BinanceBroker);
+        assertTrue(BrokerFactory.createBarDriven(ExecutionSource.FUTU) instanceof FutuBroker);
+        assertEquals(ExecutionSource.PAPER, ExecutionSource.from("paper"));
+    }
+
+    @Test
+    void liveBrokersRefuseOrdersUntilImplemented() {
+        Broker binance = BrokerFactory.createBarDriven(ExecutionSource.BINANCE);
+        Broker futu = BrokerFactory.createBarDriven(ExecutionSource.FUTU);
+        Candle candle = new Candle(T1, 10.0, 10.0, 10.0, 10.0, 1.0);
+
+        UnsupportedOperationException binanceError = assertThrows(UnsupportedOperationException.class,
+                () -> binance.advance(Symbol.BTCUSDT, candle));
+        UnsupportedOperationException futuError =
+                assertThrows(UnsupportedOperationException.class, () -> futu.buy(Symbol.QQQUSD, Proportion.PROPORTION_OF_100));
+
+        assertTrue(binanceError.getMessage().contains("not implemented"));
+        assertTrue(futuError.getMessage().contains("not implemented"));
+    }
+}
