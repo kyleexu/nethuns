@@ -10,6 +10,8 @@ import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DateUtils;
+import com.gantenx.nethuns.config.ExecutionConfig;
+import com.gantenx.nethuns.engine.broker.Broker;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.executor.PaperLiveSession;
 import com.gantenx.nethuns.engine.executor.PaperResult;
@@ -20,6 +22,8 @@ import com.gantenx.nethuns.engine.executor.strategy.RuleBasedTradingStrategy;
 import com.gantenx.nethuns.engine.indicator.RsiIndicator;
 import com.gantenx.nethuns.engine.rule.CrossedDownIndicatorRule;
 import com.gantenx.nethuns.engine.rule.CrossedUpIndicatorRule;
+import com.gantenx.nethuns.execution.BrokerFactory;
+import com.gantenx.nethuns.execution.ExecutionSource;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -44,12 +48,16 @@ public class RsiPaperStrategy {
         log.info("PAPER last price symbol={} price={}", symbol, lastPrice);
 
         ExecutorConfig config = ExecutorConfig.testConfig().setVerboseLogging(true);
+        ExecutionSource source = ExecutionConfig.requireBarDriven(ExecutionSource.PAPER);
+        log.info("Execution source={}", source);
         RuleBasedTradingStrategy backtestStrategy = rsiStrategy(klineMap, config);
-        TradeExecutor tradeExecutor = new TradeExecutor(klineMap, symbol, backtestStrategy, config);
+        TradeExecutor tradeExecutor = new TradeExecutor(klineMap, symbol, backtestStrategy, config,
+                BrokerFactory.createBacktest(symbol, klineMap));
         tradeExecutor.execute();
 
         RuleBasedTradingStrategy paperStrategy = rsiStrategy(klineMap, config);
-        PaperRuntime paperRuntime = new PaperRuntime(symbol, paperStrategy, config);
+        Broker paperBroker = BrokerFactory.createBarDriven(source);
+        PaperRuntime paperRuntime = new PaperRuntime(symbol, paperStrategy, config, paperBroker);
         PaperResult paperResult = paperRuntime.replay(klineMap);
 
         SignalConsistency.Report report =
@@ -76,12 +84,14 @@ public class RsiPaperStrategy {
         }
 
         ExecutorConfig config = ExecutorConfig.testConfig().setVerboseLogging(true);
+        ExecutionSource source = ExecutionConfig.requireBarDriven(ExecutionSource.PAPER);
         RsiIndicator rsiIndicator = new RsiIndicator(liveBars);
         CrossedDownIndicatorRule buyRule = new CrossedDownIndicatorRule(rsiIndicator, 30.0d);
         CrossedUpIndicatorRule sellRule = new CrossedUpIndicatorRule(rsiIndicator, 70.0d);
         RuleBasedTradingStrategy strategy =
                 new RuleBasedTradingStrategy("RSI Paper Live Strategy", buyRule, sellRule, config);
-        PaperRuntime runtime = new PaperRuntime(symbol, strategy, config);
+        PaperRuntime runtime =
+                new PaperRuntime(symbol, strategy, config, BrokerFactory.createBarDriven(source));
         PaperLiveSession session = new PaperLiveSession(runtime, liveBars, () -> {
             rsiIndicator.refresh();
             buyRule.refresh();

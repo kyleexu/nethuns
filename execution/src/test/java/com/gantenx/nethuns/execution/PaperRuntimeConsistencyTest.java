@@ -1,4 +1,4 @@
-package com.gantenx.nethuns.engine.executor;
+package com.gantenx.nethuns.execution;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -10,10 +10,15 @@ import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.engine.broker.AccountSnapshot;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
+import com.gantenx.nethuns.engine.executor.PaperResult;
+import com.gantenx.nethuns.engine.executor.PaperRuntime;
+import com.gantenx.nethuns.engine.executor.SignalConsistency;
+import com.gantenx.nethuns.engine.executor.TradeExecutor;
 import com.gantenx.nethuns.engine.executor.strategy.TradingDecision;
 import com.gantenx.nethuns.engine.executor.strategy.TradingStrategy;
 import com.gantenx.nethuns.engine.model.Order;
 import com.gantenx.nethuns.engine.model.TradeRecord;
+import com.gantenx.nethuns.execution.paper.PaperBroker;
 
 class PaperRuntimeConsistencyTest {
 
@@ -29,11 +34,12 @@ class PaperRuntimeConsistencyTest {
         klines.put(T2, new Candle(T2, 11.0, 20.0, 11.0, 20.0, 1.0));
         klines.put(T3, new Candle(T3, 30.0, 30.0, 30.0, 30.0, 1.0));
 
-        TradeExecutor backtest =
-                new TradeExecutor(klines, Symbol.QQQUSD, breakoutStrategy(klines), ExecutorConfig.testConfig());
+        TradeExecutor backtest = new TradeExecutor(klines, Symbol.QQQUSD, breakoutStrategy(klines),
+                ExecutorConfig.testConfig(), BrokerFactory.createBacktest(Symbol.QQQUSD, klines));
         backtest.execute();
 
-        PaperRuntime paper = new PaperRuntime(Symbol.QQQUSD, breakoutStrategy(klines), ExecutorConfig.testConfig());
+        PaperRuntime paper = new PaperRuntime(Symbol.QQQUSD, breakoutStrategy(klines), ExecutorConfig.testConfig(),
+                new PaperBroker());
         PaperResult paperResult = paper.replay(klines);
 
         SignalConsistency.Report report =

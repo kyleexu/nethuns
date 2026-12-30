@@ -18,8 +18,9 @@ Nethuns 是一个基于 Java 的量化回测工具，主要用于按规则在历
 - **交易策略**：支持自定义交易规则和策略
 - **实时数据**：WebSocket 可订阅 Binance 行情并输出日志
 - **图表分析**：回测结束后导出可直接打开的静态 HTML 报告
-- **回测系统**：策略只产生买卖意图，由 SimulatedBroker 按“上一根收盘出信号、下一根开盘成交”模拟成交
-- **仿真盘**：PaperBroker 使用真实行情和本地账本模拟成交，不向交易所下单
+- **回测系统**：策略只产生买卖意图，由回测执行器按“上一根收盘出信号、下一根开盘成交”模拟成交
+- **仿真盘**：仿真执行器使用真实行情和本地账本模拟成交，不向交易所下单
+- **执行源选择**：app 按配置选择 `backtest` / `paper` / `binance` / `futu`
 
 ## 📁 项目架构
 
@@ -29,11 +30,12 @@ Nethuns 是一个基于 Java 的量化回测工具，主要用于按规则在历
 nethuns/
 ├── commons/          # 公共模型和工具
 ├── market/           # 行情接入：Binance / Futu / CSV
-├── engine/           # 指标、规则、Broker、回测运行
-└── app/              # 启动入口和示例策略
+├── engine/           # 指标、规则、Broker 接口、回测运行
+├── execution/        # 回测 / 仿真 / Binance / Futu 执行器
+└── app/              # 启动入口、执行源配置和示例策略
 ```
 
-依赖方向：`app → engine → commons`，`app → market → commons`。`engine` 不依赖 `market`。
+依赖方向：`app → execution → engine → commons`，`app → engine → commons`，`app → market → commons`。`engine` 不依赖 `market` 或 `execution`。
 
 ### 模块详细说明
 
@@ -52,12 +54,18 @@ nethuns/
 #### ⚙️ Engine 模块
 - 技术指标计算与封装（RSI、MACD、交叉指标）
 - 交易规则引擎
-- Broker / SimulatedBroker / PaperBroker：策略与成交解耦
+- Broker 接口与 SimulatedBroker：策略与成交解耦
 - HTML 回测报告导出
 - 回测执行引擎和仿真盘运行时
 
+#### 💹 Execution 模块
+- PaperBroker：本地账本仿真成交
+- BinanceBroker / FutuBroker：实盘执行占位，下单尚未实现
+- BrokerFactory：按执行源创建具体 Broker
+
 #### 🎯 App 模块
 - Spring Boot 应用程序入口
+- 读取 `NETHUNS_EXECUTION` 并注入对应执行器
 - 具体交易策略实现
 - REST API 控制器
 - 应用配置和日志
@@ -191,7 +199,7 @@ public class RsiStrategy {
 
 ### RSI 仿真盘
 
-运行 `app` 模块中的 `RsiPaperStrategy`。它会拉取 QQQ 真实行情和最新价，用 `PaperBroker` 在本地记账，再和回测的信号、订单、期末资金比对。仿真盘不会向 Futu 或 Binance 下单。加上 `live` 参数时，会先用最近已收盘日线预热本地仿真账户，然后持续轮询；每出现一根新的已收盘日线，就按同样的“上一根收盘出信号、当前开盘成交”规则推进。可选第二个参数是轮询秒数，默认 60。
+运行 `app` 模块中的 `RsiPaperStrategy`。它会拉取 QQQ 真实行情和最新价，按 `NETHUNS_EXECUTION` 选择执行源；未配置时默认 `paper`，用本地账本记账，再和回测的信号、订单、期末资金比对。仿真盘不会向 Futu 或 Binance 下单。加上 `live` 参数时，会先用最近已收盘日线预热本地账户，然后持续轮询；每出现一根新的已收盘日线，就按同样的“上一根收盘出信号、当前开盘成交”规则推进。可选第二个参数是轮询秒数，默认 60。`binance` 和 `futu` 目前只会选中对应执行器，真正下单仍会失败。
 
 ### 实时数据获取
 
@@ -239,6 +247,14 @@ FUTU_AUTYPE=0
 
 `FUTU_AUTYPE`：`0` 不复权，`1` 前复权，`2` 后复权。默认 `0`，与原先 CSV 未复权价格对齐。
 
+执行源：
+
+```bash
+NETHUNS_EXECUTION=paper
+```
+
+可选值：`backtest`、`paper`、`binance`、`futu`。`RsiPaperStrategy` 未配置时默认 `paper`。`binance` / `futu` 实盘下单尚未实现。
+
 ### 性能参数
 
 关键性能参数配置：
@@ -261,7 +277,7 @@ FUTU_AUTYPE=0
 mvn test
 ```
 
-当前测试覆盖手续费计算、买卖记账、回测成交时点、规则组合、RSI、交易日 CSV 读取、Futu 签名、K 线字段映射、行情快照解析、仿真盘与回测信号一致性、持续仿真盘推进，以及 HTML 报告渲染。Binance / Futu 实盘下单仍未纳入自动化测试。
+当前测试覆盖手续费计算、买卖记账、回测成交时点、规则组合、RSI、交易日 CSV 读取、Futu 签名、K 线字段映射、行情快照解析、执行源选择、仿真盘与回测信号一致性、持续仿真盘推进，以及 HTML 报告渲染。Binance / Futu 实盘下单仍未纳入自动化测试。
 
 ## 🔧 故障排除
 
@@ -297,6 +313,7 @@ A: 确保系统支持图形界面，或在无头模式下运行：`-Djava.awt.he
 - ✅ WebSocket 行情订阅
 - ✅ 核心回测单元测试
 - ✅ 仿真盘本地账本与回测信号核对
+- ✅ 独立 execution 模块，并由 app 配置选择执行源
 
 ### 进行中
 - 🔄 更多技术指标（MACD、布林带等）

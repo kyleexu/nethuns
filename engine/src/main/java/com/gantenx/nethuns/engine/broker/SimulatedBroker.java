@@ -36,6 +36,11 @@ public class SimulatedBroker implements Broker {
     }
 
     @Override
+    public long advance(Symbol symbol, Candle candle) {
+        throw new UnsupportedOperationException("SimulatedBroker advances with historical bars");
+    }
+
+    @Override
     public AccountSnapshot snapshot(Symbol symbol) {
         List<Position> positions = engine.getPositions(symbol);
         return new AccountSnapshot(engine.getBalance(), symbol, engine.getQuantity(symbol), engine.getCurrentPrice(symbol),

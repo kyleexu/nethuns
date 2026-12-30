@@ -46,18 +46,26 @@ public class TradeExecutor {
     private final List<PaperDecision> decisions = new ArrayList<>();
 
     public TradeExecutor(Map<Long, Candle> klineMap, Symbol symbol, TradingStrategy strategy, ExecutorConfig config) {
+        this(klineMap, symbol, strategy, config,
+                new SimulatedBroker(klineMap.keySet().stream().sorted().collect(Collectors.toList()),
+                        Collections.singletonMap(symbol, klineMap)));
+    }
+
+    public TradeExecutor(Map<Long, Candle> klineMap, Symbol symbol, TradingStrategy strategy, ExecutorConfig config,
+            Broker broker) {
         this.symbol = symbol;
         this.klineMap = klineMap;
         this.strategy = strategy;
         this.config = config;
+        this.broker = broker;
 
         this.timeList = klineMap.keySet().stream().sorted().collect(Collectors.toList());
-        this.broker = new SimulatedBroker(timeList, Collections.singletonMap(symbol, klineMap));
         this.htmlReportExporter =
                 new HtmlReportExporter(config.getExportFilePrefix() + "_chart", config.isGenerateChart());
         this.statistics = new ExecutionStatistics();
 
-        log.info("TradeExecutor initialized: strategy={}, symbol={}, config={}", strategy.getName(), symbol, config);
+        log.info("TradeExecutor initialized: strategy={}, symbol={}, broker={}, config={}", strategy.getName(), symbol,
+                broker.getClass().getSimpleName(), config);
     }
 
     public TradeExecutor(Map<Long, Candle> klineMap, Symbol symbol, TradingStrategy strategy) {

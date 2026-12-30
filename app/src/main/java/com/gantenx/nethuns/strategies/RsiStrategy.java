@@ -13,6 +13,7 @@ import com.gantenx.nethuns.engine.executor.strategy.RuleBasedTradingStrategy;
 import com.gantenx.nethuns.engine.indicator.RsiIndicator;
 import com.gantenx.nethuns.engine.rule.CrossedDownIndicatorRule;
 import com.gantenx.nethuns.engine.rule.CrossedUpIndicatorRule;
+import com.gantenx.nethuns.execution.BrokerFactory;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -36,7 +37,8 @@ public class RsiStrategy {
 
         RuleBasedTradingStrategy strategy = new RuleBasedTradingStrategy("RSI Strategy", buyRule, sellRule, config);
 
-        TradeExecutor tradeExecutor = new TradeExecutor(klineMap, symbol, strategy, config);
+        TradeExecutor tradeExecutor = new TradeExecutor(klineMap, symbol, strategy, config,
+                BrokerFactory.createBacktest(symbol, klineMap));
         tradeExecutor.addIndicator("RSI", rsiIndicator.getResultMap());
 
         log.info("Starting RSI strategy execution...");

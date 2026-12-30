@@ -1,17 +1,19 @@
-package com.gantenx.nethuns.engine.broker;
+package com.gantenx.nethuns.execution.paper;
 
 import java.util.List;
 import com.gantenx.nethuns.commons.enums.Proportion;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.engine.TradeEngine;
+import com.gantenx.nethuns.engine.broker.AccountSnapshot;
+import com.gantenx.nethuns.engine.broker.Broker;
 import com.gantenx.nethuns.engine.config.TradingConfig;
 import com.gantenx.nethuns.engine.model.Position;
 import com.gantenx.nethuns.engine.model.TradeRecord;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * 仿真经纪商：使用本地账本按当前行情模拟成交，不向交易所下单。
+ * 仿真执行：使用本地账本按当前行情模拟成交，不向交易所或券商下单。
  */
 @Slf4j
 public class PaperBroker implements Broker {
@@ -27,9 +29,7 @@ public class PaperBroker implements Broker {
         this.engine = new TradeEngine(config);
     }
 
-    /**
-     * 推进到一根新的行情 bar，后续买卖按该 bar 开盘价成交。
-     */
+    @Override
     public long advance(Symbol symbol, Candle candle) {
         long timestamp = engine.advance(symbol, candle);
         started = true;

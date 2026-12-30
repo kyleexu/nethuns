@@ -18,6 +18,7 @@
         <module>commons</module>
         <module>market</module>
         <module>engine</module>
+        <module>execution</module>
         <module>app</module>
     </modules>
 

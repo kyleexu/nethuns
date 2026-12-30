@@ -1,4 +1,4 @@
-package com.gantenx.nethuns.engine.executor;
+package com.gantenx.nethuns.execution;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -9,6 +9,8 @@ import org.junit.jupiter.api.Test;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
+import com.gantenx.nethuns.engine.executor.PaperLiveSession;
+import com.gantenx.nethuns.engine.executor.PaperRuntime;
 import com.gantenx.nethuns.engine.executor.strategy.RuleBasedTradingStrategy;
 import com.gantenx.nethuns.engine.indicator.RsiIndicator;
 import com.gantenx.nethuns.engine.rule.CrossedDownIndicatorRule;
@@ -33,7 +35,8 @@ class PaperLiveSessionTest {
         CrossedUpIndicatorRule sellRule = new CrossedUpIndicatorRule(rsi, 70.0d);
         ExecutorConfig config = ExecutorConfig.testConfig();
         RuleBasedTradingStrategy strategy = new RuleBasedTradingStrategy("rsi-live", buyRule, sellRule, config);
-        PaperRuntime runtime = new PaperRuntime(Symbol.QQQUSD, strategy, config);
+        PaperRuntime runtime =
+                new PaperRuntime(Symbol.QQQUSD, strategy, config, BrokerFactory.createBarDriven(ExecutionSource.PAPER));
         PaperLiveSession session = new PaperLiveSession(runtime, liveBars, () -> {
             rsi.refresh();
             buyRule.refresh();

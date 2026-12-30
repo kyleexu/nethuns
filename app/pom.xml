@@ -31,6 +31,12 @@
         </dependency>
         <dependency>
             <groupId>com.gantenx</groupId>
+            <artifactId>execution</artifactId>
+            <version>1.0-SNAPSHOT</version>
+            <scope>compile</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.gantenx</groupId>
             <artifactId>market</artifactId>
             <version>1.0-SNAPSHOT</version>
             <scope>compile</scope>
