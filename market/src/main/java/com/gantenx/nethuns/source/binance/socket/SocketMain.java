@@ -3,7 +3,7 @@ package com.gantenx.nethuns.source.binance.socket;
 
 import java.util.Collections;
 import com.gantenx.nethuns.commons.enums.Symbol;
-import com.gantenx.nethuns.commons.socket.SocketTask;
+import com.gantenx.nethuns.socket.SocketTask;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j

@@ -14,6 +14,9 @@ public interface QuoteApi {
                         @Query("startTime") Long startTime, @Query("endTime") Long endTime,
                         @Query("limit") Integer limit);
 
+        @GET("api/v3/ticker/price")
+        Call<com.gantenx.nethuns.source.binance.model.TickerPrice> getTickerPrice(@Query("symbol") String symbol);
+
         @AuthRequired
         @GET("/api/v3/allOrderList")
         Call<List<OrderListResponse>> getOrder();

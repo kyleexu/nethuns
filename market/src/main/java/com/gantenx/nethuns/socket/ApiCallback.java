@@ -1,4 +1,4 @@
-package com.gantenx.nethuns.commons.socket;
+package com.gantenx.nethuns.socket;
 
 @FunctionalInterface
 public interface ApiCallback {

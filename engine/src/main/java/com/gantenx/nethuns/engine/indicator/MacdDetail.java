@@ -1,4 +1,4 @@
-package com.gantenx.nethuns.indicator.model;
+package com.gantenx.nethuns.engine.indicator;
 
 import java.awt.Color;
 import lombok.Data;

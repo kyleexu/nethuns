@@ -3,6 +3,7 @@ package com.gantenx.nethuns.source.futu;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -76,6 +77,30 @@ public class FutuService {
         filtered.addAll(unique.values());
         log.info("Fetched {} Futu klines for {} from {} to {}", filtered.size(), symbol, startDate, endDate);
         return filtered;
+    }
+
+    public static double getLastPrice(String symbol) {
+        try {
+            FutuSnapshotResponse response = CLIENT.getSnapshot(Collections.singletonList(symbol));
+            if (response.getData() != null && response.getData().getSnapshotList() != null) {
+                for (FutuSnapshotResponse.Snapshot snapshot : response.getData().getSnapshotList()) {
+                    if (snapshot != null && symbol.equals(snapshot.getCode()) && snapshot.getLastPrice() != null
+                            && snapshot.getLastPrice() > 0) {
+                        log.info("Fetched Futu last price for {}: {}", symbol, snapshot.getLastPrice());
+                        return snapshot.getLastPrice();
+                    }
+                }
+            }
+        } catch (RuntimeException e) {
+            log.warn("Futu snapshot unavailable for {}, falling back to latest daily close: {}", symbol, e.getMessage());
+        }
+        long end = System.currentTimeMillis();
+        long start = end - 15L * 24 * 3600 * 1000;
+        List<Candle> candles = getKline(symbol, Period.D_1, start, end);
+        if (candles.isEmpty()) {
+            throw new IllegalStateException("No Futu quote available for " + symbol);
+        }
+        return candles.get(candles.size() - 1).getClose();
     }
 
     static int toKtype(Period period) {

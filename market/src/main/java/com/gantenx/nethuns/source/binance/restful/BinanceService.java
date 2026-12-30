@@ -9,6 +9,7 @@ import com.gantenx.nethuns.converter.CandleConverter;
 import com.gantenx.nethuns.converter.OrderListResponse;
 import com.gantenx.nethuns.source.binance.model.AccountInfo;
 import com.gantenx.nethuns.source.binance.model.OrderResponse;
+import com.gantenx.nethuns.source.binance.model.TickerPrice;
 import com.gantenx.nethuns.utils.FutureUtils;
 import com.gantenx.nethuns.utils.RetrofitUtils;
 import retrofit2.Call;
@@ -26,6 +27,14 @@ public class BinanceService {
         }
         Call<List<List<Object>>> call = quoteApi.getKline(symbol, period.getDesc(), startTime, endTime, MAX_DAY_LIMIT);
         return FutureUtils.get(RetrofitUtils.enqueueRequest(call, CandleConverter::kline, NO_OP_CONSUMER));
+    }
+
+    public static double getLastPrice(String symbol) {
+        TickerPrice ticker = FutureUtils.get(quoteApi.getTickerPrice(symbol));
+        if (ticker == null || ticker.getPrice() == null) {
+            throw new IllegalStateException("Binance ticker price missing for " + symbol);
+        }
+        return Double.parseDouble(ticker.getPrice());
     }
 
     public static List<OrderListResponse> getOrderList() {

@@ -1,7 +1,6 @@
 package com.gantenx.nethuns.engine.manager;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -20,7 +19,27 @@ public class TimeManager {
      */
     public TimeManager(List<Long> timestamps) {
         validateTimestamps(timestamps);
-        this.timestamps = Collections.unmodifiableList(new ArrayList<>(timestamps));
+        this.timestamps = new ArrayList<>(timestamps);
+    }
+
+    /**
+     * 空时间序列，供仿真盘按行情推进。
+     */
+    public TimeManager() {
+        this.timestamps = new ArrayList<>();
+    }
+
+    /**
+     * 追加一个更晚的交易时点。
+     */
+    public void append(long timestamp) {
+        if (timestamp <= 0) {
+            throw new IllegalArgumentException("Timestamp must be positive: " + timestamp);
+        }
+        if (!timestamps.isEmpty() && timestamp <= timestamps.get(timestamps.size() - 1)) {
+            throw new IllegalArgumentException("Timestamps must be in ascending order");
+        }
+        timestamps.add(timestamp);
     }
 
     /**

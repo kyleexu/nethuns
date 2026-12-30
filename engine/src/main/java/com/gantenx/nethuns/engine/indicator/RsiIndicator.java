@@ -3,7 +3,6 @@ package com.gantenx.nethuns.engine.indicator;
 import java.util.Map;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.engine.indicator.base.AbstractIndicator;
-import com.gantenx.nethuns.indicator.RsiCalculator;
 
 public class RsiIndicator extends AbstractIndicator<Double> {
 

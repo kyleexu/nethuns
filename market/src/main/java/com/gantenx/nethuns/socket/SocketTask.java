@@ -1,4 +1,4 @@
-package com.gantenx.nethuns.commons.socket;
+package com.gantenx.nethuns.socket;
 
 import java.util.Objects;
 import java.util.Set;

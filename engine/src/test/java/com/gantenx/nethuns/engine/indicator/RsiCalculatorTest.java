@@ -1,4 +1,4 @@
-package com.gantenx.nethuns.indicator;
+package com.gantenx.nethuns.engine.indicator;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;

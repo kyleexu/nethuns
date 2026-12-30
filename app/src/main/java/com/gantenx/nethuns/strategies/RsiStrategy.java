@@ -11,8 +11,8 @@ import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.executor.TradeExecutor;
 import com.gantenx.nethuns.engine.executor.strategy.RuleBasedTradingStrategy;
 import com.gantenx.nethuns.engine.indicator.RsiIndicator;
-import com.gantenx.nethuns.rule.CrossedDownIndicatorRule;
-import com.gantenx.nethuns.rule.CrossedUpIndicatorRule;
+import com.gantenx.nethuns.engine.rule.CrossedDownIndicatorRule;
+import com.gantenx.nethuns.engine.rule.CrossedUpIndicatorRule;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
