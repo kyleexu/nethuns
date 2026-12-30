@@ -2,11 +2,10 @@ package com.gantenx.nethuns.engine.executor.strategy;
 
 import com.gantenx.nethuns.commons.enums.Proportion;
 import com.gantenx.nethuns.commons.enums.Symbol;
-import com.gantenx.nethuns.engine.TradeEngine;
+import com.gantenx.nethuns.engine.broker.AccountSnapshot;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.model.Position;
 import com.gantenx.nethuns.engine.rule.Rule;
-
 
 /**
  * 基于规则的交易策略实现
@@ -40,30 +39,23 @@ public class RuleBasedTradingStrategy implements TradingStrategy {
     }
 
     @Override
-    public TradingDecision decide(TradeEngine engine, Symbol symbol, long timestamp) {
-        // 检查买入条件
+    public TradingDecision decide(AccountSnapshot account, Symbol symbol, long timestamp) {
         if (entryRule.isSatisfied(timestamp)) {
-            // 如果已有持仓且配置不允许加仓，则不买入
-            if (engine.getQuantity(symbol) > 0) {
+            if (account.getQuantity(symbol) > 0) {
                 return TradingDecision.hold("Already holding position");
             }
-
             return TradingDecision.buy(config.getDefaultBuyProportion(), "Entry rule satisfied", 0.8);
         }
 
-        // 检查卖出条件
         if (exitRule.isSatisfied(timestamp)) {
-            // 如果没有持仓，则不卖出
-            if (engine.getQuantity(symbol) <= 0) {
+            if (account.getQuantity(symbol) <= 0) {
                 return TradingDecision.hold("No position to sell");
             }
-
             return TradingDecision.sell(config.getDefaultSellProportion(), "Exit rule satisfied", 0.8);
         }
 
-        // 检查止损止盈
-        if (engine.getQuantity(symbol) > 0) {
-            TradingDecision stopDecision = checkStopLossAndTakeProfit(engine, symbol);
+        if (account.getQuantity(symbol) > 0) {
+            TradingDecision stopDecision = checkStopLossAndTakeProfit(account, symbol);
             if (!stopDecision.isHold()) {
                 return stopDecision;
             }
@@ -72,10 +64,7 @@ public class RuleBasedTradingStrategy implements TradingStrategy {
         return TradingDecision.hold("No trading signal");
     }
 
-    /**
-     * 检查止损止盈条件
-     */
-    private TradingDecision checkStopLossAndTakeProfit(TradeEngine engine, Symbol symbol) {
+    private TradingDecision checkStopLossAndTakeProfit(AccountSnapshot account, Symbol symbol) {
         double stopLoss = config.getStopLossPercentage();
         double takeProfit = config.getTakeProfitPercentage();
 
@@ -83,17 +72,17 @@ public class RuleBasedTradingStrategy implements TradingStrategy {
             return TradingDecision.hold("No stop loss/take profit configured");
         }
 
-        double quantity = engine.getQuantity(symbol);
+        double quantity = account.getQuantity(symbol);
         if (quantity <= 0) {
             return TradingDecision.hold("No position to evaluate stop loss/take profit");
         }
 
-        double averageCost = Position.getAveragePrice(engine.getPositions(symbol), Long.MAX_VALUE);
+        double averageCost = Position.getAveragePrice(account.getPositions(symbol), Long.MAX_VALUE);
         if (averageCost <= 0) {
             return TradingDecision.hold("Unable to determine position cost");
         }
 
-        double currentPrice = engine.getCurrentPrice(symbol);
+        double currentPrice = account.getCurrentPrice(symbol);
         double profitLossPercentage = ((currentPrice - averageCost) / averageCost) * 100;
 
         if (stopLoss > 0 && profitLossPercentage <= -stopLoss) {
@@ -114,8 +103,6 @@ public class RuleBasedTradingStrategy implements TradingStrategy {
         return String.format("%s with entry rule and exit rule, stopLoss=%.2f%%, takeProfit=%.2f%%", name,
                 config.getStopLossPercentage(), config.getTakeProfitPercentage());
     }
-
-    // Getters for testing
 
     public Rule getEntryRule() {
         return entryRule;

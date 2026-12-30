@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 import com.gantenx.nethuns.commons.enums.Proportion;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
-import com.gantenx.nethuns.engine.TradeEngine;
+import com.gantenx.nethuns.engine.broker.AccountSnapshot;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.executor.strategy.TradingDecision;
 import com.gantenx.nethuns.engine.executor.strategy.TradingStrategy;
@@ -36,9 +36,9 @@ class TradeExecutorLookaheadTest {
             }
 
             @Override
-            public TradingDecision decide(TradeEngine engine, Symbol symbol, long timestamp) {
+            public TradingDecision decide(AccountSnapshot account, Symbol symbol, long timestamp) {
                 Candle candle = klines.get(timestamp);
-                if (candle.getClose() > 15.0 && engine.getQuantity(symbol) <= 0) {
+                if (candle.getClose() > 15.0 && account.getQuantity(symbol) <= 0) {
                     return TradingDecision.buy(Proportion.PROPORTION_OF_100, "close breakout");
                 }
                 return TradingDecision.hold("wait");

@@ -1,7 +1,8 @@
 package com.gantenx.nethuns.strategies;
 
 import java.util.Map;
-import com.gantenx.nethuns.CandleService;
+import com.gantenx.nethuns.DefaultMarketData;
+import com.gantenx.nethuns.MarketData;
 import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
@@ -23,7 +24,8 @@ public class RsiStrategy {
         String endStr = "20241001";
         long start = DateUtils.getTimestamp(startStr);
         long end = DateUtils.getTimestamp(endStr);
-        Map<Long, Candle> klineMap = CandleService.getKLineMap(symbol, Period.D_1, start, end);
+        MarketData marketData = new DefaultMarketData();
+        Map<Long, Candle> klineMap = marketData.getKLineMap(symbol, Period.D_1, start, end);
 
         RsiIndicator rsiIndicator = new RsiIndicator(klineMap);
         CrossedDownIndicatorRule buyRule = new CrossedDownIndicatorRule(rsiIndicator, 30.0d);
