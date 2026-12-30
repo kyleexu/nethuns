@@ -43,6 +43,7 @@ public class TradeExecutor {
     private TradeRecord tradeRecord;
     private ExecutionStatistics statistics;
     private boolean executed = false;
+    private String lastRelativeReportId;
     private final List<PaperDecision> decisions = new ArrayList<>();
 
     public TradeExecutor(Map<Long, Candle> klineMap, Symbol symbol, TradingStrategy strategy, ExecutorConfig config) {
@@ -200,6 +201,7 @@ public class TradeExecutor {
         try {
             log.info("Starting result export");
             String reportId = htmlReportExporter.export(symbol, klineMap, tradeRecord, chartIndicators);
+            this.lastRelativeReportId = htmlReportExporter.getLastRelativeId();
             log.info("Export completed successfully with ID: {}", reportId);
             return reportId;
         } catch (Exception e) {
@@ -212,7 +214,13 @@ public class TradeExecutor {
         if (!executed) {
             execute();
         }
-        return htmlReportExporter.export(symbol, klineMap, tradeRecord, chartIndicators);
+        String reportId = htmlReportExporter.export(symbol, klineMap, tradeRecord, chartIndicators);
+        this.lastRelativeReportId = htmlReportExporter.getLastRelativeId();
+        return reportId;
+    }
+
+    public String getLastRelativeReportId() {
+        return lastRelativeReportId;
     }
 
     public TradeRecord getTradeRecord() {

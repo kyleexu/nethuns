@@ -39,8 +39,6 @@ public class RsiStrategy {
 
         TradeExecutor tradeExecutor = new TradeExecutor(klineMap, symbol, strategy, config,
                 BrokerFactory.createBacktest(symbol, klineMap));
-        tradeExecutor.addIndicator("RSI", rsiIndicator.getResultMap());
-
         log.info("Starting RSI strategy execution...");
         String exportId = TradeExecutor.processAndExport(tradeExecutor);
 

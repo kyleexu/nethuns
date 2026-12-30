@@ -265,8 +265,13 @@ NETHUNS_EXECUTION=paper
 
 ## 📁 数据存储
 
-- **导出数据**：`alpha/export/` 目录下按日期和时间组织 HTML 回测报告。直接用浏览器打开即可查看 K 线、成交和 RSI
+- **导出数据**：`alpha/export/` 目录下按日期和时间组织 HTML 回测报告，并同时写出同名 JSON。直接用浏览器打开 HTML 可查看 K 线与成交
+- **SQLite**：默认 `alpha/nethuns.db`，保存报告索引与载荷、回测任务、仿真盘账本。可用 `NETHUNS_DB_PATH` 覆盖
 - **报告 API**：`GET /api/reports` 列出已导出报告，`GET /api/reports/{id}` 返回报告 JSON。前端仓库 [nethuns-front](https://github.com/kyleexu/nethuns-front) 通过这些接口浏览报告
+- **回测 API**：`POST /api/backtests` 提交 RSI 回测，`GET /api/backtests/{id}` 查询任务状态
+- **行情 API**：`GET /api/symbols`、`GET /api/klines?symbol=&period=&start=&end=`
+- **仿真盘 API**：`GET /api/paper/session`，`POST /api/paper/session/start`，`POST /api/paper/session/stop`。仿真盘不下真单
+- **执行源 API**：`GET /api/execution` 报告当前执行源；Binance / Futu 实盘下单仍未实现
 - **CSV 数据**：`data/` 目录存放历史数据文件
 - **日志文件**：`alpha/logs/` 目录
 
@@ -321,7 +326,7 @@ A: 确保系统支持图形界面，或在无头模式下运行：`-Djava.awt.he
 - 🔄 回测报告中的风险指标
 
 ### 计划中
-- 📋 数据库持久化
+- ✅ SQLite 持久化报告、回测任务和仿真盘账本
 - 📋 实盘下单与对账
 - 📋 多交易所支持
 - 📋 实时告警系统

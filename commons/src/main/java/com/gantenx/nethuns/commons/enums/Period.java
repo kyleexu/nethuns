@@ -34,4 +34,17 @@ public enum Period {
         }
         throw new RuntimeException();
     }
+
+    public static Period fromDesc(String raw) {
+        if (raw == null || raw.trim().isEmpty()) {
+            return D_1;
+        }
+        String desc = raw.trim();
+        for (Period value : Period.values()) {
+            if (value.desc.equalsIgnoreCase(desc) || value.name().equalsIgnoreCase(desc)) {
+                return value;
+            }
+        }
+        throw new IllegalArgumentException("Unsupported period: " + raw);
+    }
 }
