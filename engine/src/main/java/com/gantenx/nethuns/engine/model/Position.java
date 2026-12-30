@@ -12,6 +12,8 @@ public class Position {
     private double price;
     // 持仓数量
     private double quantity;
+    // 该仓位剩余未摊销的买入手续费
+    private double buyFee;
     // 买入时间
     private long timestamp;
     private Symbol symbol;
@@ -40,6 +42,14 @@ public class Position {
         this.quantity = quantity;
     }
 
+    public double getBuyFee() {
+        return buyFee;
+    }
+
+    public void setBuyFee(double buyFee) {
+        this.buyFee = buyFee;
+    }
+
     public long getTimestamp() {
         return timestamp;
     }
@@ -49,10 +59,15 @@ public class Position {
     }
 
     public Position(Symbol symbol, long orderId, double price, double quantity, long timestamp) {
+        this(symbol, orderId, price, quantity, 0.0, timestamp);
+    }
+
+    public Position(Symbol symbol, long orderId, double price, double quantity, double buyFee, long timestamp) {
         this.symbol = symbol;
         this.orderId = orderId;
         this.price = price;
         this.quantity = quantity;
+        this.buyFee = buyFee;
         this.timestamp = timestamp;
     }
 

@@ -187,9 +187,36 @@ public class OrderManager {
         trade.setCost(cost);
         trade.setRevenue(revenue);
         trade.setProfit(profit);
-        trade.setProfitRate(sellPrice / buyPrice);
+        trade.setProfitRate(cost > 0 ? profit / cost : 0.0);
 
         trades.add(trade);
+    }
+
+    /**
+     * 添加已计算完成的交易记录
+     *
+     * @param trade 交易记录
+     */
+    public void addTrade(Trade trade) {
+        if (trade == null) {
+            throw new IllegalArgumentException("Trade cannot be null");
+        }
+        Trade copy = new Trade();
+        copy.setId(++tradeIdCounter);
+        copy.setBuyOrderId(trade.getBuyOrderId());
+        copy.setSellOrderId(trade.getSellOrderId());
+        copy.setSymbol(trade.getSymbol());
+        copy.setQuantity(trade.getQuantity());
+        copy.setBuyPrice(trade.getBuyPrice());
+        copy.setSellPrice(trade.getSellPrice());
+        copy.setBuyTime(trade.getBuyTime());
+        copy.setSellTime(trade.getSellTime());
+        copy.setHoldDays(trade.getHoldDays());
+        copy.setCost(trade.getCost());
+        copy.setRevenue(trade.getRevenue());
+        copy.setProfit(trade.getProfit());
+        copy.setProfitRate(trade.getProfitRate());
+        trades.add(copy);
     }
 
     /**

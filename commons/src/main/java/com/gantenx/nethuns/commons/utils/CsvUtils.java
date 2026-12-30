@@ -13,7 +13,9 @@ public class CsvUtils {
     public static List<Candle> getKLineList(String csvFile, long startTime, long endTime) {
         List<Candle> klineList = new ArrayList<>();
         try (InputStream is = CsvUtils.class.getClassLoader().getResourceAsStream(csvFile)) {
-            assert is != null;
+            if (is == null) {
+                throw new IllegalArgumentException("CSV resource not found: " + csvFile);
+            }
             try (BufferedReader br = new BufferedReader(new InputStreamReader(is))) {
                 String line;
                 br.readLine();
@@ -41,11 +43,15 @@ public class CsvUtils {
     public static List<Long> getOpenDayList(long startTime, long endTime) {
         List<Long> timestampList = new ArrayList<>();
         try (InputStream is = CsvUtils.class.getClassLoader().getResourceAsStream("data/OPEN_DAY.csv")) {
-            assert is != null;
+            if (is == null) {
+                throw new IllegalArgumentException("CSV resource not found: data/OPEN_DAY.csv");
+            }
             try (BufferedReader br = new BufferedReader(new InputStreamReader(is))) {
                 String line;
-                br.readLine();
                 while ((line = br.readLine()) != null) {
+                    if (line.trim().isEmpty() || line.toLowerCase().startsWith("date")) {
+                        continue;
+                    }
                     long timestamp = DateUtils.getTimestamp(line.trim());
                     if (timestamp >= startTime && timestamp <= endTime) {
                         timestampList.add(timestamp);

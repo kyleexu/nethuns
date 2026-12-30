@@ -45,6 +45,8 @@ application-*.properties
 **/api-keys.txt
 **/secrets.txt
 **/credentials.properties
+**/futu-private.pem
+**/*.pem
 
 ### Logs ###
 *.log

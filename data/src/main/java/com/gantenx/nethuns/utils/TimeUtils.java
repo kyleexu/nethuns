@@ -15,12 +15,10 @@ public class TimeUtils {
             return CsvUtils.getOpenDayList(startTimestamp, endTimestamp);
         }
         List<Long> list = new ArrayList<>();
-        int count = 0;
         long end = 0L;
-        for (long i = startTimestamp; i <= endTimestamp && count < 1000; i += period.getMillisecond()) {
+        for (long i = startTimestamp; i <= endTimestamp; i += period.getMillisecond()) {
             list.add(i);
             end = i;
-            count++;
         }
         log.info("Time range: from {} to {}", DateUtils.getDateTime(startTimestamp), DateUtils.getDateTime(end));
         return list;

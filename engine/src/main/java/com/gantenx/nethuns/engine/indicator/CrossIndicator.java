@@ -2,7 +2,6 @@ package com.gantenx.nethuns.engine.indicator;
 
 import java.util.HashMap;
 import java.util.Map;
-import org.jfree.chart.JFreeChart;
 import com.gantenx.nethuns.engine.indicator.base.AbstractIndicator;
 import com.gantenx.nethuns.engine.indicator.base.Indicator;
 
@@ -57,11 +56,6 @@ public class CrossIndicator extends AbstractIndicator<Boolean> {
         }
 
         return resultMap;
-    }
-
-    @Override
-    public JFreeChart getChart() {
-        return null;
     }
 
     public Indicator<Double> getLow() {

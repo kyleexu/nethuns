@@ -1,0 +1,48 @@
+package com.gantenx.nethuns.source.futu;
+
+import java.util.ArrayList;
+import java.util.List;
+import com.gantenx.nethuns.commons.enums.Period;
+import com.gantenx.nethuns.commons.model.Candle;
+import com.gantenx.nethuns.commons.utils.DateUtils;
+
+public final class FutuCandleConverter {
+
+    private FutuCandleConverter() {}
+
+    public static List<Candle> toCandles(List<FutuKlineResponse.Bar> bars, Period period, int volumePrecision) {
+        List<Candle> candles = new ArrayList<>();
+        if (bars == null) {
+            return candles;
+        }
+        double volumeDivisor = Math.pow(10, Math.max(volumePrecision, 0));
+        for (FutuKlineResponse.Bar bar : bars) {
+            if (bar == null || bar.getOpen() == null || bar.getClose() == null) {
+                continue;
+            }
+            long timestamp = resolveTimestamp(bar, period);
+            Candle candle = new Candle(timestamp);
+            candle.setOpen(bar.getOpen());
+            candle.setHigh(bar.getHigh() == null ? bar.getOpen() : bar.getHigh());
+            candle.setLow(bar.getLow() == null ? bar.getOpen() : bar.getLow());
+            candle.setClose(bar.getClose());
+            candle.setVolume(bar.getVolume() == null ? 0.0 : bar.getVolume() / volumeDivisor);
+            candles.add(candle);
+        }
+        return candles;
+    }
+
+    static long resolveTimestamp(FutuKlineResponse.Bar bar, Period period) {
+        if (isDailyOrAbove(period) && bar.getDate() != null) {
+            return DateUtils.getTimestamp(String.valueOf(bar.getDate()));
+        }
+        if (bar.getTimeKey() != null) {
+            return bar.getTimeKey();
+        }
+        throw new IllegalArgumentException("Futu kline bar missing timestamp");
+    }
+
+    public static boolean isDailyOrAbove(Period period) {
+        return period == Period.D_1 || period == Period.CSV;
+    }
+}

@@ -101,13 +101,15 @@ public class TradeEngine {
         }
 
         double price = getCurrentPrice(symbol);
-        double totalCost = feeCalculator.calculateTotalCost(quantity, price);
+        double buyFee = feeCalculator.calculateFee(quantity, price);
+        double totalCost = quantity * price + buyFee;
 
         if (balanceManager.canAfford(totalCost)) {
             balanceManager.deduct(totalCost);
+            feeCalculator.addFee(buyFee);
 
             Order buyOrder = orderManager.createBuyOrder(symbol, quantity, price, timeManager.getCurrentTimestamp());
-            positionManager.addPosition(symbol, buyOrder);
+            positionManager.addPosition(symbol, buyOrder, buyFee);
         }
     }
 
@@ -142,22 +144,31 @@ public class TradeEngine {
             return;
         }
 
-        double price = getCurrentPrice(symbol);
-        Order sellOrder = orderManager.createSellOrder(symbol, quantity, price, timeManager.getCurrentTimestamp());
+        double heldQuantity = positionManager.getTotalQuantity(symbol);
+        if (heldQuantity <= 0) {
+            return;
+        }
 
-        SellResult result = positionManager.sellQuantity(symbol, quantity, price, sellOrder.getOrderId(),
-                timeManager.getCurrentTimestamp());
+        double sellQuantity = Math.min(quantity, heldQuantity);
+        double price = getCurrentPrice(symbol);
+        Order sellOrder =
+                orderManager.createSellOrder(symbol, sellQuantity, price, timeManager.getCurrentTimestamp());
+
+        SellResult result = positionManager.sellQuantity(symbol, sellQuantity, price, sellOrder.getOrderId(),
+                timeManager.getCurrentTimestamp(), feeCalculator.getFeeRate());
+
+        if (result.isEmpty()) {
+            return;
+        }
 
         // 将交易记录添加到订单管理器
         for (Trade trade : result.getTrades()) {
-            orderManager.addTrade(trade.getBuyOrderId(), trade.getSellOrderId(), trade.getSymbol(), trade.getQuantity(),
-                    trade.getBuyPrice(), trade.getSellPrice(), trade.getBuyTime(), trade.getSellTime(), trade.getCost(),
-                    trade.getRevenue(), trade.getProfit());
+            orderManager.addTrade(trade);
+            feeCalculator.addFee(feeCalculator.calculateFee(trade.getQuantity(), price));
         }
 
-        // 将收入添加到余额
-        double totalRevenue = result.getTrades().stream()
-                .mapToDouble(trade -> feeCalculator.calculateRevenue(trade.getQuantity(), price)).sum();
+        // 将扣费后的收入添加到余额
+        double totalRevenue = result.getTrades().stream().mapToDouble(Trade::getRevenue).sum();
         balanceManager.add(totalRevenue);
     }
 
@@ -233,7 +244,7 @@ public class TradeEngine {
     /**
      * 获取当前价格
      */
-    private double getCurrentPrice(Symbol symbol) {
+    public double getCurrentPrice(Symbol symbol) {
         return priceProvider.getPrice(symbol, timeManager.getCurrentTimestamp());
     }
 

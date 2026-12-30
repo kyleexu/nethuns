@@ -30,9 +30,10 @@ public class AuthInterceptor implements Interceptor {
             log.warn("Binance API credentials not configured. API calls requiring authentication will fail.");
             log.info(
                     "Please set BINANCE_API_KEY and BINANCE_API_SECRET environment variables or configure them in application.properties");
+            this.signatureGenerator = null;
+        } else {
+            this.signatureGenerator = new HmacSignatureGenerator(secretKey);
         }
-
-        this.signatureGenerator = new HmacSignatureGenerator(secretKey != null ? secretKey : "");
     }
 
     private String getApiKey() {
@@ -76,6 +77,11 @@ public class AuthInterceptor implements Interceptor {
         // If no AuthRequired annotation or method is not marked, proceed without modifying
         if (invocation == null || !invocation.method().isAnnotationPresent(AuthRequired.class)) {
             return chain.proceed(request);
+        }
+
+        if (apiKey == null || apiKey.isEmpty() || signatureGenerator == null) {
+            throw new IOException(
+                    "Binance API credentials not configured. Set BINANCE_API_KEY and BINANCE_API_SECRET.");
         }
 
         long timestamp = System.currentTimeMillis();
