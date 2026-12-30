@@ -65,8 +65,8 @@ echo "端口: ${SERVER_PORT:-8080}"
 echo "Java 选项: ${JAVA_OPTS:--Djava.awt.headless=true -Xmx1g}"
 echo ""
 
-# 进入 strategy 目录并启动应用
-cd strategy
+# 进入 app 目录并启动应用
+cd app
 
 # 使用 Maven 启动 Spring Boot 应用
 mvn spring-boot:run \

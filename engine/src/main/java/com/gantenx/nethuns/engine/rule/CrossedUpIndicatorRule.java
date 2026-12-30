@@ -1,4 +1,4 @@
-package com.gantenx.nethuns.rule;
+package com.gantenx.nethuns.engine.rule;
 
 import java.util.Objects;
 import com.gantenx.nethuns.engine.indicator.ConstantIndicator;

@@ -1,4 +1,4 @@
-package com.gantenx.nethuns.commons.config.binance;
+package com.gantenx.nethuns.config.binance;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;

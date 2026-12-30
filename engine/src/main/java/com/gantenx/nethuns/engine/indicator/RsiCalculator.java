@@ -1,4 +1,4 @@
-package com.gantenx.nethuns.indicator;
+package com.gantenx.nethuns.engine.indicator;
 
 
 import static com.gantenx.nethuns.commons.constant.Constants.RSI_PERIOD;

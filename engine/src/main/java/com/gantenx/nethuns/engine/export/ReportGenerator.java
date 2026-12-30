@@ -6,7 +6,7 @@ import static com.gantenx.nethuns.commons.constant.Constants.TRADE_DETAIL;
 import java.util.Collections;
 import java.util.UUID;
 import org.apache.poi.ss.usermodel.Workbook;
-import com.gantenx.nethuns.commons.utils.ExcelUtils;
+import com.gantenx.nethuns.engine.export.ExcelUtils;
 import com.gantenx.nethuns.engine.model.TradeRecord;
 import lombok.extern.slf4j.Slf4j;
 

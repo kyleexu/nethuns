@@ -1,5 +1,6 @@
 package com.gantenx.nethuns.engine.executor;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -44,6 +45,7 @@ public class TradeExecutor {
     private TradeRecord tradeRecord;
     private ExecutionStatistics statistics;
     private boolean executed = false;
+    private final List<PaperDecision> decisions = new ArrayList<>();
 
     public TradeExecutor(Map<Long, Candle> klineMap, Symbol symbol, TradingStrategy strategy, ExecutorConfig config) {
         this.symbol = symbol;
@@ -128,6 +130,7 @@ public class TradeExecutor {
             try {
                 AccountSnapshot account = broker.snapshot(symbol);
                 TradingDecision decision = strategy.decide(account, symbol, signalTime);
+                decisions.add(new PaperDecision(signalTime, currentTime, decision));
                 statistics.recordDecision(decision);
 
                 if (executeDecision(decision)) {
@@ -252,6 +255,10 @@ public class TradeExecutor {
 
     public TradingStrategy getStrategy() {
         return strategy;
+    }
+
+    public List<PaperDecision> getDecisions() {
+        return decisions;
     }
 
     public ExecutorConfig getConfig() {

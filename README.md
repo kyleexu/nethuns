@@ -19,6 +19,7 @@ Nethuns 是一个基于 Java 的量化回测工具，主要用于按规则在历
 - **实时数据**：WebSocket 可订阅 Binance 行情并输出日志
 - **图表分析**：回测结束后导出可直接打开的静态 HTML 报告
 - **回测系统**：策略只产生买卖意图，由 SimulatedBroker 按“上一根收盘出信号、下一根开盘成交”模拟成交
+- **仿真盘**：PaperBroker 使用真实行情和本地账本模拟成交，不向交易所下单
 - **Excel 导出**：支持交易结果导出为 Excel 格式
 
 ## 📁 项目架构
@@ -27,34 +28,36 @@ Nethuns 是一个基于 Java 的量化回测工具，主要用于按规则在历
 
 ```
 nethuns/
-├── commons/          # 公共组件和工具类
-├── data/             # 数据获取和处理模块
-├── engine/           # 回测引擎和图表生成
-└── strategy/         # 交易策略和应用入口
+├── commons/          # 公共模型和工具
+├── market/           # 行情接入：Binance / Futu / CSV
+├── engine/           # 指标、规则、Broker、回测运行
+└── app/              # 启动入口和示例策略
 ```
+
+依赖方向：`app → engine → commons`，`app → market → commons`。`engine` 不依赖 `market`。
 
 ### 模块详细说明
 
 #### 🔧 Commons 模块
 - 常量定义（交易对、时间周期等）
 - 通用工具类（JSON、日期、集合操作等）
-- 数据模型（K线、订单等）
+- 数据模型（K线等）
 
-#### 📊 Data 模块
+#### 📊 Market 模块
 - Binance API 集成（REST 和 WebSocket）
-- Futu OpenAPI 历史 K 线
+- Futu OpenAPI 历史 K 线和行情快照
 - CSV 数据读取
 - Retrofit HTTP 客户端配置
 - 数据转换和处理
 
 #### ⚙️ Engine 模块
-- 技术指标封装（RSI、交叉指标）
+- 技术指标计算与封装（RSI、MACD、交叉指标）
 - 交易规则引擎
-- Broker / SimulatedBroker：策略与成交解耦
+- Broker / SimulatedBroker / PaperBroker：策略与成交解耦
 - HTML 回测报告导出
-- 回测执行引擎
+- 回测执行引擎和仿真盘运行时
 
-#### 🎯 Strategy 模块
+#### 🎯 App 模块
 - Spring Boot 应用程序入口
 - 具体交易策略实现
 - REST API 控制器
@@ -138,7 +141,7 @@ nethuns/
    
    **方法 2：直接使用 Maven**
    ```bash
-   cd strategy
+   cd app
    mvn spring-boot:run
    ```
    
@@ -146,7 +149,7 @@ nethuns/
    ```bash
    export BINANCE_API_KEY=your_key
    export BINANCE_API_SECRET=your_secret
-   cd strategy
+   cd app
    mvn spring-boot:run
    ```
 
@@ -187,6 +190,10 @@ public class RsiStrategy {
 - 指标使用当日收盘价计算
 - 买卖信号在下一根 K 线开盘价成交
 - 手续费计入账户余额和单笔盈亏
+
+### RSI 仿真盘
+
+运行 `app` 模块中的 `RsiPaperStrategy`。它会拉取 QQQ 真实行情和最新价，用 `PaperBroker` 在本地记账，再和回测的信号、订单、期末资金比对。仿真盘不会向 Futu 或 Binance 下单。加上 `live` 参数时，会用最近已收盘日线预热本地仿真账户。
 
 ### 实时数据获取
 
@@ -256,7 +263,7 @@ FUTU_AUTYPE=0
 mvn test
 ```
 
-当前测试覆盖手续费计算、买卖记账、回测成交时点、规则组合、RSI、交易日 CSV 读取、Futu 签名和 K 线字段映射，以及 HTML 报告渲染。Binance / Futu 实盘接口仍未纳入自动化测试。
+当前测试覆盖手续费计算、买卖记账、回测成交时点、规则组合、RSI、交易日 CSV 读取、Futu 签名、K 线字段映射、行情快照解析、仿真盘与回测信号一致性，以及 HTML 报告渲染。Binance / Futu 实盘下单仍未纳入自动化测试。
 
 ## 🔧 故障排除
 
@@ -291,6 +298,7 @@ A: 确保系统支持图形界面，或在无头模式下运行：`-Djava.awt.he
 - ✅ 图表生成和数据导出
 - ✅ WebSocket 行情订阅
 - ✅ 核心回测单元测试
+- ✅ 仿真盘本地账本与回测信号核对
 
 ### 进行中
 - 🔄 更多技术指标（MACD、布林带等）

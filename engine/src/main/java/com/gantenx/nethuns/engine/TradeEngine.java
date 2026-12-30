@@ -12,6 +12,7 @@ import com.gantenx.nethuns.engine.model.Position;
 import com.gantenx.nethuns.engine.model.Trade;
 import com.gantenx.nethuns.engine.model.TradeRecord;
 import com.gantenx.nethuns.engine.provider.KlinePriceProvider;
+import com.gantenx.nethuns.engine.provider.MutableKlinePriceProvider;
 import com.gantenx.nethuns.engine.provider.PriceProvider;
 import com.gantenx.nethuns.engine.result.SellResult;
 
@@ -29,6 +30,7 @@ public class TradeEngine {
     private final PositionManager positionManager;
     private final OrderManager orderManager;
     private final TradingConfig config;
+    private final MutableKlinePriceProvider mutablePriceProvider;
 
     /**
      * 构造器
@@ -53,8 +55,38 @@ public class TradeEngine {
         this.balanceManager = new BalanceManager(config.getInitialBalance(), config.getEpsilon());
         this.feeCalculator = new FeeCalculator(config.getFeeRate());
         this.priceProvider = new KlinePriceProvider(klineMap);
+        this.mutablePriceProvider = null;
         this.positionManager = new PositionManager(config.getEpsilon());
         this.orderManager = new OrderManager();
+    }
+
+    /**
+     * 仿真盘账本：时间序列和 K 线随行情推进追加。
+     */
+    public TradeEngine(TradingConfig config) {
+        this.config = config;
+        this.timeManager = new TimeManager();
+        this.balanceManager = new BalanceManager(config.getInitialBalance(), config.getEpsilon());
+        this.feeCalculator = new FeeCalculator(config.getFeeRate());
+        this.mutablePriceProvider = new MutableKlinePriceProvider();
+        this.priceProvider = this.mutablePriceProvider;
+        this.positionManager = new PositionManager(config.getEpsilon());
+        this.orderManager = new OrderManager();
+    }
+
+    /**
+     * 推进到一根新的 K 线，成交价使用该 bar 开盘价。
+     */
+    public long advance(Symbol symbol, Candle candle) {
+        if (mutablePriceProvider == null) {
+            throw new IllegalStateException("Only a paper ledger can advance with live bars");
+        }
+        if (candle == null) {
+            throw new IllegalArgumentException("Candle cannot be null");
+        }
+        mutablePriceProvider.put(symbol, candle);
+        timeManager.append(candle.getTimestamp());
+        return timeManager.next();
     }
 
     /**

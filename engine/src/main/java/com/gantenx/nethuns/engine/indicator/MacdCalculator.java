@@ -1,4 +1,4 @@
-package com.gantenx.nethuns.indicator;
+package com.gantenx.nethuns.engine.indicator;
 
 import static com.gantenx.nethuns.commons.enums.Index.DIF;
 import static com.gantenx.nethuns.commons.enums.Index.EMA;
@@ -7,7 +7,7 @@ import java.util.*;
 import com.gantenx.nethuns.commons.enums.Index;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.CollectionUtils;
-import com.gantenx.nethuns.indicator.model.MacdDetail;
+import com.gantenx.nethuns.engine.indicator.MacdDetail;
 
 
 public class MacdCalculator {
