@@ -5,7 +5,7 @@ target/
 
 ### IntelliJ IDEA ###
 .idea/*
-alpha/*
+**/alpha/
 
 ### Eclipse ###
 .apt_generated
