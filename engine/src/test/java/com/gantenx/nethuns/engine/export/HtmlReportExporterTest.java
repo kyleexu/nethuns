@@ -44,6 +44,8 @@ class HtmlReportExporterTest {
         assertTrue(html.contains("\"winRate\":"));
         assertTrue(html.contains("\"buyHoldReturnPct\":"));
         assertTrue(html.contains("\"maxDrawdownPct\":"));
+        assertTrue(html.contains("\"equity\":"));
+        assertTrue(html.contains("\"buyHoldEquity\":"));
         assertFalse(html.contains("cdn."));
         assertFalse(html.contains("http://"));
         assertFalse(html.contains("https://"));

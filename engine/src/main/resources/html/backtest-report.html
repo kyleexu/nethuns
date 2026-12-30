@@ -98,6 +98,7 @@
     }
 
     function pct(n) {
+      if (n === null || n === undefined || Number.isNaN(n)) return "-";
       const cls = n > 0 ? "pos" : n < 0 ? "neg" : "";
       return '<span class="' + cls + '">' + fmt(n) + "%</span>";
     }
@@ -105,12 +106,22 @@
     function renderSummary() {
       const s = REPORT.summary || {};
       document.getElementById("title").textContent = REPORT.title || "Nethuns 回测报告";
+      const params = REPORT.params || {};
+      const strategyBits = [REPORT.symbol || "", REPORT.period || ""];
+      if (params.rsiBuy != null && params.rsiSell != null) {
+        strategyBits.push("RSI " + fmt(params.rsiBuy, 0) + "/" + fmt(params.rsiSell, 0));
+      } else if (REPORT.strategy) {
+        strategyBits.push(REPORT.strategy);
+      }
       document.getElementById("subtitle").textContent =
-        (REPORT.symbol || "") + " · " + fmtDate(REPORT.startDate) + " ~ " + fmtDate(REPORT.endDate);
+        strategyBits.filter(Boolean).join(" · ") + " · " + fmtDate(REPORT.startDate) + " ~ " + fmtDate(REPORT.endDate);
       const items = [
         ["初始资金", fmt(s.initialBalance)],
         ["期末资金", fmt(s.finalBalance)],
         ["收益率", pct(s.returnPct)],
+        ["买入持有", pct(s.buyHoldReturnPct)],
+        ["最大回撤", pct(s.maxDrawdownPct)],
+        ["胜率", pct(s.winRate)],
         ["手续费", fmt(s.fees)],
         ["订单数", s.orderCount || 0],
         ["完整交易", s.tradeCount || 0]
@@ -306,10 +317,10 @@
         return "<tr><td>" + fmtDate(t.buyDate) + "</td><td>" + fmtDate(t.sellDate) + "</td><td>" + fmt(t.buyPrice) +
           "</td><td>" + fmt(t.sellPrice) + "</td><td>" + fmt(t.quantity, 4) +
           "</td><td class='" + cls + "'>" + fmt(t.profit) + "</td><td class='" + cls + "'>" +
-          fmt(t.profitRate) + "%</td></tr>";
+          fmt(t.profitRate) + "%</td><td>" + (t.holdDays == null ? "-" : t.holdDays) + "</td></tr>";
       });
       document.getElementById("trades").innerHTML =
-        table(["买入", "卖出", "买价", "卖价", "数量", "盈亏", "收益率"], trades);
+        table(["买入", "卖出", "买价", "卖价", "数量", "盈亏", "收益率", "持有天数"], trades);
     }
 
     function redraw() {

@@ -1,5 +1,6 @@
 package com.gantenx.nethuns.backtest;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
@@ -7,6 +8,7 @@ import java.util.concurrent.Executors;
 import javax.annotation.PreDestroy;
 import org.springframework.stereotype.Service;
 import com.gantenx.nethuns.MarketData;
+import com.gantenx.nethuns.commons.constant.Constants;
 import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
@@ -101,6 +103,8 @@ public class BacktestService {
                     new RuleBasedTradingStrategy("RSI Strategy", buyRule, sellRule, config);
             TradeExecutor tradeExecutor = new TradeExecutor(klineMap, symbol, strategy, config,
                     BrokerFactory.createBacktest(symbol, klineMap));
+            tradeExecutor.addIndicator("RSI", rsiIndicator.getResultMap());
+            tradeExecutor.setReportMeta(reportMeta(request, period));
             TradeExecutor.processAndExport(tradeExecutor);
             reports.syncFromDisk();
             String relativeId = tradeExecutor.getLastRelativeReportId();
@@ -150,6 +154,18 @@ public class BacktestService {
         parseDate(request.getStartDate());
         parseDate(request.getEndDate());
         return request;
+    }
+
+    static Map<String, Object> reportMeta(BacktestRequest request, Period period) {
+        Map<String, Object> params = new LinkedHashMap<String, Object>();
+        params.put("rsiPeriod", Constants.RSI_PERIOD);
+        params.put("rsiBuy", request.getRsiBuy());
+        params.put("rsiSell", request.getRsiSell());
+        Map<String, Object> meta = new LinkedHashMap<String, Object>();
+        meta.put("strategy", request.getStrategy() == null ? "RSI" : request.getStrategy().toUpperCase());
+        meta.put("period", period.getDesc());
+        meta.put("params", params);
+        return meta;
     }
 
     public static long parseDate(String raw) {

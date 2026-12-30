@@ -41,14 +41,35 @@ class ReportPayloadBuilderTest {
         record.setOrders(Collections.singletonList(new Order(1, Symbol.QQQUSD, Side.BUY, 100, 1, t1)));
         record.setRecords(Collections.singletonList(trade));
 
-        Map<String, Object> payload =
-                ReportPayloadBuilder.build(Symbol.QQQUSD, klines, record, Collections.<String, Map<Long, Double>>emptyMap());
+        Map<String, Object> params = new LinkedHashMap<String, Object>();
+        params.put("rsiBuy", 30.0);
+        params.put("rsiSell", 70.0);
+        Map<String, Object> meta = new LinkedHashMap<String, Object>();
+        meta.put("strategy", "RSI");
+        meta.put("period", "1d");
+        meta.put("params", params);
+
+        Map<Long, Double> rsi = new LinkedHashMap<Long, Double>();
+        rsi.put(t1, 28.5);
+        rsi.put(t2, 41.0);
+
+        Map<String, Object> payload = ReportPayloadBuilder.build(Symbol.QQQUSD, klines, record,
+                Collections.singletonMap("RSI", rsi), meta);
         Map<String, Object> summary = (Map<String, Object>) payload.get("summary");
         assertEquals(1, summary.get("winCount"));
         assertEquals(100.0, ((Number) summary.get("winRate")).doubleValue(), 0.001);
         assertEquals(20.0, ((Number) summary.get("buyHoldReturnPct")).doubleValue(), 0.001);
         Map<String, Object> exportedTrade = ((java.util.List<Map<String, Object>>) payload.get("trades")).get(0);
         assertEquals(1L, ((Number) exportedTrade.get("holdDays")).longValue());
-        assertTrue(((java.util.List<?>) payload.get("indicators")).isEmpty());
+        assertEquals("RSI", payload.get("strategy"));
+        assertEquals("1d", payload.get("period"));
+        assertEquals(30.0, ((Number) ((Map<?, ?>) payload.get("params")).get("rsiBuy")).doubleValue(), 0.001);
+        assertEquals(1, ((java.util.List<?>) payload.get("indicators")).size());
+        java.util.List<?> equity = (java.util.List<?>) payload.get("equity");
+        java.util.List<?> buyHoldEquity = (java.util.List<?>) payload.get("buyHoldEquity");
+        assertEquals(2, equity.size());
+        assertEquals(2, buyHoldEquity.size());
+        assertEquals(12000.0, ((Number) ((Map<?, ?>) buyHoldEquity.get(1)).get("v")).doubleValue(), 0.001);
+        assertTrue(((Number) summary.get("maxDrawdownPct")).doubleValue() >= 0.0);
     }
 }

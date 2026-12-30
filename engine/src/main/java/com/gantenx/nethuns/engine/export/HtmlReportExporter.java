@@ -46,11 +46,16 @@ public class HtmlReportExporter {
 
     public String export(Symbol symbol, Map<Long, Candle> klineMap, TradeRecord tradeRecord,
             Map<String, Map<Long, Double>> indicators) {
-        return export(symbol, klineMap, tradeRecord, indicators, generateUniqueId());
+        return export(symbol, klineMap, tradeRecord, indicators, null);
     }
 
     public String export(Symbol symbol, Map<Long, Candle> klineMap, TradeRecord tradeRecord,
-            Map<String, Map<Long, Double>> indicators, String fileId) {
+            Map<String, Map<Long, Double>> indicators, Map<String, Object> meta) {
+        return export(symbol, klineMap, tradeRecord, indicators, meta, generateUniqueId());
+    }
+
+    public String export(Symbol symbol, Map<Long, Candle> klineMap, TradeRecord tradeRecord,
+            Map<String, Map<Long, Double>> indicators, Map<String, Object> meta, String fileId) {
         if (!exportEnabled) {
             log.debug("HTML report export is disabled, skipping");
             return null;
@@ -64,7 +69,7 @@ public class HtmlReportExporter {
             String fileName = String.format("%s_%s_%s", filePrefix, symbol.name(), fileId);
             Path filePath = Paths.get(reportPath(fileName));
             Files.createDirectories(filePath.getParent());
-            String json = toJson(symbol, klineMap, tradeRecord, indicators);
+            String json = toJson(symbol, klineMap, tradeRecord, indicators, meta);
             Files.write(filePath, renderHtml(json).getBytes(StandardCharsets.UTF_8));
             Path jsonPath = siblingJson(filePath);
             Files.write(jsonPath, json.getBytes(StandardCharsets.UTF_8));
@@ -82,12 +87,18 @@ public class HtmlReportExporter {
 
     String render(Symbol symbol, Map<Long, Candle> klineMap, TradeRecord tradeRecord,
             Map<String, Map<Long, Double>> indicators) throws IOException {
-        return renderHtml(toJson(symbol, klineMap, tradeRecord, indicators));
+        return renderHtml(toJson(symbol, klineMap, tradeRecord, indicators, null));
     }
 
     String toJson(Symbol symbol, Map<Long, Candle> klineMap, TradeRecord tradeRecord,
             Map<String, Map<Long, Double>> indicators) {
-        return GSON.toJson(ReportPayloadBuilder.build(symbol, klineMap, tradeRecord, indicators)).replace("<", "\\u003c");
+        return toJson(symbol, klineMap, tradeRecord, indicators, null);
+    }
+
+    String toJson(Symbol symbol, Map<Long, Candle> klineMap, TradeRecord tradeRecord,
+            Map<String, Map<Long, Double>> indicators, Map<String, Object> meta) {
+        return GSON.toJson(ReportPayloadBuilder.build(symbol, klineMap, tradeRecord, indicators, meta)).replace("<",
+                "\\u003c");
     }
 
     public Path getLastHtmlPath() {

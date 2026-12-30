@@ -82,6 +82,19 @@ class ApiIntegrationTest {
         }
         org.junit.jupiter.api.Assertions.assertEquals("SUCCEEDED", status);
         mockMvc.perform(get("/api/reports")).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(greaterThan(0))));
+
+        MvcResult job = mockMvc.perform(get("/api/backtests/" + id)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.reportId").isString()).andReturn();
+        String reportId = job.getResponse().getContentAsString().replaceAll(".*\"reportId\":\"([^\"]+)\".*", "$1");
+        mockMvc.perform(get("/api/reports/" + reportId)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.strategy").value("RSI")).andExpect(jsonPath("$.period").value("1d"))
+                .andExpect(jsonPath("$.params.rsiBuy").value(30.0)).andExpect(jsonPath("$.indicators[0].name").value("RSI"))
+                .andExpect(jsonPath("$.indicators[0].values", hasSize(greaterThan(0))))
+                .andExpect(jsonPath("$.equity", hasSize(greaterThan(0))))
+                .andExpect(jsonPath("$.buyHoldEquity", hasSize(greaterThan(0))))
+                .andExpect(jsonPath("$.summary.winRate").isNumber())
+                .andExpect(jsonPath("$.summary.maxDrawdownPct").isNumber())
+                .andExpect(jsonPath("$.summary.buyHoldReturnPct").isNumber());
     }
 
     @Test

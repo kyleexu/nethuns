@@ -16,7 +16,7 @@ import com.gantenx.nethuns.engine.model.Trade;
 import com.gantenx.nethuns.engine.model.TradeRecord;
 
 /**
- * 把回测结果收成报告 JSON。默认不写策略指标序列，只保留 K 线、订单、成交和摘要。
+ * 把回测结果收成报告 JSON，包含 K 线、订单、成交、指标、资金曲线和策略参数。
  */
 public final class ReportPayloadBuilder {
 
@@ -24,6 +24,11 @@ public final class ReportPayloadBuilder {
 
     public static Map<String, Object> build(Symbol symbol, Map<Long, Candle> klineMap, TradeRecord tradeRecord,
             Map<String, Map<Long, Double>> indicators) {
+        return build(symbol, klineMap, tradeRecord, indicators, null);
+    }
+
+    public static Map<String, Object> build(Symbol symbol, Map<Long, Candle> klineMap, TradeRecord tradeRecord,
+            Map<String, Map<Long, Double>> indicators, Map<String, Object> meta) {
         List<Long> timestamps = new ArrayList<Long>(klineMap.keySet());
         Collections.sort(timestamps);
 
@@ -41,21 +46,35 @@ public final class ReportPayloadBuilder {
             candles.add(row);
         }
 
+        double initial = tradeRecord == null ? 0.0 : tradeRecord.getInitialBalance();
+        Map<Long, Double> equityMap = equityMap(symbol, klineMap, timestamps, tradeRecord, initial);
         Map<String, Object> payload = new LinkedHashMap<String, Object>();
         payload.put("title", "Nethuns 回测报告");
         payload.put("symbol", symbol.name());
         payload.put("startDate", DateUtils.getDate(timestamps.get(0)));
         payload.put("endDate", DateUtils.getDate(timestamps.get(timestamps.size() - 1)));
-        payload.put("summary", buildSummary(symbol, klineMap, timestamps, tradeRecord));
+        payload.put("strategy", metaValue(meta, "strategy"));
+        payload.put("period", metaValue(meta, "period"));
+        payload.put("params", metaParams(meta));
+        payload.put("summary", buildSummary(symbol, klineMap, timestamps, tradeRecord, equityMap));
         payload.put("candles", candles);
         payload.put("orders", buildOrders(tradeRecord));
         payload.put("trades", buildTrades(tradeRecord));
         payload.put("indicators", buildIndicators(indicators));
+        payload.put("equity", toSeries(timestamps, equityMap));
+        payload.put("buyHoldEquity", toSeries(timestamps, buyHoldEquityMap(klineMap, timestamps, initial)));
         return payload;
     }
 
     static Map<String, Object> buildSummary(Symbol symbol, Map<Long, Candle> klineMap, List<Long> timestamps,
             TradeRecord tradeRecord) {
+        double initial = tradeRecord == null ? 0.0 : tradeRecord.getInitialBalance();
+        return buildSummary(symbol, klineMap, timestamps, tradeRecord,
+                equityMap(symbol, klineMap, timestamps, tradeRecord, initial));
+    }
+
+    static Map<String, Object> buildSummary(Symbol symbol, Map<Long, Candle> klineMap, List<Long> timestamps,
+            TradeRecord tradeRecord, Map<Long, Double> equityMap) {
         Map<String, Object> summary = new LinkedHashMap<String, Object>();
         double initial = tradeRecord == null ? 0.0 : tradeRecord.getInitialBalance();
         double balance = tradeRecord == null ? 0.0 : tradeRecord.getBalance();
@@ -82,7 +101,7 @@ public final class ReportPayloadBuilder {
         summary.put("lossCount", lossCount);
         summary.put("winRate", trades.isEmpty() ? 0.0 : winCount * 100.0 / trades.size());
         summary.put("buyHoldReturnPct", buyHoldReturnPct(symbol, klineMap, timestamps));
-        summary.put("maxDrawdownPct", maxDrawdownPct(symbol, klineMap, timestamps, tradeRecord, initial));
+        summary.put("maxDrawdownPct", maxDrawdownPct(equityMap, initial));
         return summary;
     }
 
@@ -102,34 +121,61 @@ public final class ReportPayloadBuilder {
         }
     }
 
-    private static double maxDrawdownPct(Symbol symbol, Map<Long, Candle> klineMap, List<Long> timestamps,
+    private static Map<Long, Double> equityMap(Symbol symbol, Map<Long, Candle> klineMap, List<Long> timestamps,
             TradeRecord tradeRecord, double initial) {
-        if (timestamps == null || timestamps.isEmpty() || initial <= 0) {
-            return 0.0;
+        if (timestamps == null || timestamps.isEmpty() || initial < 0) {
+            return Collections.emptyMap();
         }
         List<Order> orders = tradeRecord == null || tradeRecord.getOrders() == null
                 ? Collections.<Order>emptyList()
                 : tradeRecord.getOrders();
         try {
-            Map<Long, Double> equity = AssetCalculator.calculateAssetMap(Collections.singletonMap(symbol, klineMap),
-                    timestamps, orders, initial);
-            double peak = initial;
-            double maxDrawdown = 0.0;
-            for (Double value : equity.values()) {
-                if (value == null) {
-                    continue;
-                }
-                if (value > peak) {
-                    peak = value;
-                }
-                if (peak > 0) {
-                    maxDrawdown = Math.max(maxDrawdown, (peak - value) / peak * 100.0);
-                }
-            }
-            return maxDrawdown;
+            return AssetCalculator.calculateAssetMap(Collections.singletonMap(symbol, klineMap), timestamps, orders,
+                    initial);
         } catch (RuntimeException e) {
+            return Collections.emptyMap();
+        }
+    }
+
+    private static Map<Long, Double> buyHoldEquityMap(Map<Long, Candle> klineMap, List<Long> timestamps,
+            double initial) {
+        Map<Long, Double> values = new LinkedHashMap<Long, Double>();
+        if (timestamps == null || timestamps.isEmpty() || initial <= 0) {
+            return values;
+        }
+        Candle first = klineMap.get(timestamps.get(0));
+        if (first == null || first.getClose() == 0.0) {
+            return values;
+        }
+        double startClose = first.getClose();
+        for (Long timestamp : timestamps) {
+            Candle candle = klineMap.get(timestamp);
+            if (candle == null) {
+                continue;
+            }
+            values.put(timestamp, initial * candle.getClose() / startClose);
+        }
+        return values;
+    }
+
+    private static double maxDrawdownPct(Map<Long, Double> equityMap, double initial) {
+        if (equityMap == null || equityMap.isEmpty() || initial <= 0) {
             return 0.0;
         }
+        double peak = initial;
+        double maxDrawdown = 0.0;
+        for (Double value : equityMap.values()) {
+            if (value == null) {
+                continue;
+            }
+            if (value > peak) {
+                peak = value;
+            }
+            if (peak > 0) {
+                maxDrawdown = Math.max(maxDrawdown, (peak - value) / peak * 100.0);
+            }
+        }
+        return maxDrawdown;
     }
 
     private static List<Map<String, Object>> buildOrders(TradeRecord tradeRecord) {
@@ -177,24 +223,52 @@ public final class ReportPayloadBuilder {
         for (Map.Entry<String, Map<Long, Double>> entry : indicators.entrySet()) {
             Map<String, Object> item = new LinkedHashMap<String, Object>();
             item.put("name", entry.getKey());
-            List<Map<String, Object>> values = new ArrayList<Map<String, Object>>();
-            if (entry.getValue() != null) {
-                List<Long> timestamps = new ArrayList<Long>(entry.getValue().keySet());
-                Collections.sort(timestamps);
-                for (Long timestamp : timestamps) {
-                    Double value = entry.getValue().get(timestamp);
-                    if (value == null) {
-                        continue;
-                    }
-                    Map<String, Object> point = new LinkedHashMap<String, Object>();
-                    point.put("t", timestamp);
-                    point.put("v", value);
-                    values.add(point);
-                }
-            }
-            item.put("values", values);
+            item.put("values", toSeries(sortedKeys(entry.getValue()), entry.getValue()));
             series.add(item);
         }
         return series;
+    }
+
+    private static List<Long> sortedKeys(Map<Long, Double> values) {
+        if (values == null || values.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<Long> timestamps = new ArrayList<Long>(values.keySet());
+        Collections.sort(timestamps);
+        return timestamps;
+    }
+
+    private static List<Map<String, Object>> toSeries(List<Long> timestamps, Map<Long, Double> values) {
+        List<Map<String, Object>> series = new ArrayList<Map<String, Object>>();
+        if (timestamps == null || values == null) {
+            return series;
+        }
+        for (Long timestamp : timestamps) {
+            Double value = values.get(timestamp);
+            if (value == null) {
+                continue;
+            }
+            Map<String, Object> point = new LinkedHashMap<String, Object>();
+            point.put("t", timestamp);
+            point.put("date", DateUtils.getDate(timestamp));
+            point.put("v", value);
+            series.add(point);
+        }
+        return series;
+    }
+
+    private static Object metaValue(Map<String, Object> meta, String key) {
+        if (meta == null) {
+            return null;
+        }
+        return meta.get(key);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> metaParams(Map<String, Object> meta) {
+        if (meta != null && meta.get("params") instanceof Map) {
+            return (Map<String, Object>) meta.get("params");
+        }
+        return new LinkedHashMap<String, Object>();
     }
 }

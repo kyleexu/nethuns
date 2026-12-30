@@ -267,7 +267,7 @@ NETHUNS_EXECUTION=paper
 
 - **导出数据**：`alpha/export/` 目录下按日期和时间组织 HTML 回测报告，并同时写出同名 JSON。直接用浏览器打开 HTML 可查看 K 线与成交
 - **SQLite**：默认 `alpha/nethuns.db`，保存报告索引与载荷、回测任务、仿真盘账本。可用 `NETHUNS_DB_PATH` 覆盖
-- **报告 API**：`GET /api/reports` 列出已导出报告，`GET /api/reports/{id}` 返回报告 JSON。前端仓库 [nethuns-front](https://github.com/kyleexu/nethuns-front) 通过这些接口浏览报告
+- **报告 API**：`GET /api/reports` 列出已导出报告，`GET /api/reports/{id}` 返回报告 JSON（含摘要、K 线、RSI、资金曲线、订单和成交）。前端仓库 [nethuns-front](https://github.com/kyleexu/nethuns-front) 通过这些接口浏览报告
 - **回测 API**：`POST /api/backtests` 提交 RSI 回测，`GET /api/backtests/{id}` 查询任务状态
 - **行情 API**：`GET /api/symbols`、`GET /api/klines?symbol=&period=&start=&end=`
 - **仿真盘 API**：`GET /api/paper/session`，`POST /api/paper/session/start`，`POST /api/paper/session/stop`。仿真盘不下真单

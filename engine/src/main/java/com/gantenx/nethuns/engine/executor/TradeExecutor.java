@@ -35,6 +35,7 @@ public class TradeExecutor {
 
     private final HtmlReportExporter htmlReportExporter;
     private final Map<String, Map<Long, Double>> chartIndicators = new LinkedHashMap<>();
+    private Map<String, Object> reportMeta = new LinkedHashMap<String, Object>();
 
     private final Symbol symbol;
     private final Map<Long, Candle> klineMap;
@@ -77,6 +78,11 @@ public class TradeExecutor {
         if (name != null && values != null) {
             chartIndicators.put(name, values);
         }
+        return this;
+    }
+
+    public TradeExecutor setReportMeta(Map<String, Object> meta) {
+        this.reportMeta = meta == null ? new LinkedHashMap<String, Object>() : meta;
         return this;
     }
 
@@ -200,7 +206,7 @@ public class TradeExecutor {
 
         try {
             log.info("Starting result export");
-            String reportId = htmlReportExporter.export(symbol, klineMap, tradeRecord, chartIndicators);
+            String reportId = htmlReportExporter.export(symbol, klineMap, tradeRecord, chartIndicators, reportMeta);
             this.lastRelativeReportId = htmlReportExporter.getLastRelativeId();
             log.info("Export completed successfully with ID: {}", reportId);
             return reportId;
@@ -214,7 +220,7 @@ public class TradeExecutor {
         if (!executed) {
             execute();
         }
-        String reportId = htmlReportExporter.export(symbol, klineMap, tradeRecord, chartIndicators);
+        String reportId = htmlReportExporter.export(symbol, klineMap, tradeRecord, chartIndicators, reportMeta);
         this.lastRelativeReportId = htmlReportExporter.getLastRelativeId();
         return reportId;
     }

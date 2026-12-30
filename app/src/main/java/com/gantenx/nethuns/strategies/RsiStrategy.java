@@ -1,8 +1,10 @@
 package com.gantenx.nethuns.strategies;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 import com.gantenx.nethuns.DefaultMarketData;
 import com.gantenx.nethuns.MarketData;
+import com.gantenx.nethuns.commons.constant.Constants;
 import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
@@ -39,11 +41,25 @@ public class RsiStrategy {
 
         TradeExecutor tradeExecutor = new TradeExecutor(klineMap, symbol, strategy, config,
                 BrokerFactory.createBacktest(symbol, klineMap));
+        tradeExecutor.addIndicator("RSI", rsiIndicator.getResultMap());
+        tradeExecutor.setReportMeta(rsiReportMeta(Period.D_1, 30.0d, 70.0d));
         log.info("Starting RSI strategy execution...");
         String exportId = TradeExecutor.processAndExport(tradeExecutor);
 
         log.info("RSI strategy execution completed:");
         log.info(tradeExecutor.getExecutionSummary());
         log.info("Results exported with ID: {}", exportId);
+    }
+
+    static Map<String, Object> rsiReportMeta(Period period, double rsiBuy, double rsiSell) {
+        Map<String, Object> params = new LinkedHashMap<String, Object>();
+        params.put("rsiPeriod", Constants.RSI_PERIOD);
+        params.put("rsiBuy", rsiBuy);
+        params.put("rsiSell", rsiSell);
+        Map<String, Object> meta = new LinkedHashMap<String, Object>();
+        meta.put("strategy", "RSI");
+        meta.put("period", period.getDesc());
+        meta.put("params", params);
+        return meta;
     }
 }
