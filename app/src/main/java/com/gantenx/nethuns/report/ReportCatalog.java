@@ -9,10 +9,12 @@ import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import com.gantenx.nethuns.config.ReportProperties;
 import lombok.extern.slf4j.Slf4j;
@@ -22,17 +24,24 @@ import lombok.extern.slf4j.Slf4j;
 public class ReportCatalog {
 
     private final ReportProperties properties;
+    private final ReportRepository repository;
 
     public ReportCatalog(ReportProperties properties) {
+        this(properties, null);
+    }
+
+    @Autowired
+    public ReportCatalog(ReportProperties properties, ReportRepository repository) {
         this.properties = properties;
+        this.repository = repository;
     }
 
     public List<ReportSummary> list() {
-        List<ReportSummary> reports = new ArrayList<ReportSummary>();
-        Set<String> seen = new LinkedHashSet<String>();
-        for (Path root : resolveRoots()) {
-            collect(root, root, reports, seen);
+        syncFromDisk();
+        if (repository != null) {
+            return repository.list();
         }
+        List<ReportSummary> reports = new ArrayList<ReportSummary>(scanFiles().values());
         Collections.sort(reports, new Comparator<ReportSummary>() {
             @Override
             public int compare(ReportSummary left, ReportSummary right) {
@@ -43,14 +52,30 @@ public class ReportCatalog {
     }
 
     public Map<String, Object> load(String id) {
+        syncFromDisk();
+        if (repository != null) {
+            try {
+                return repository.load(id);
+            } catch (ReportNotFoundException ignored) {
+                // Fall through to files so a just-exported report is still readable.
+            }
+        }
         Path file = resolveFile(id);
-        try {
-            String html = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
-            return ReportHtmlParser.parse(html);
-        } catch (IOException e) {
-            throw new ReportNotFoundException("failed to read report", e);
-        } catch (IllegalArgumentException e) {
-            throw new ReportNotFoundException("report payload is invalid", e);
+        return readPayload(file);
+    }
+
+    public void syncFromDisk() {
+        if (repository == null) {
+            return;
+        }
+        for (Map.Entry<String, ReportSummary> entry : scanFiles().entrySet()) {
+            try {
+                Path file = resolveExisting(entry.getValue().getRelativePath());
+                Map<String, Object> payload = readPayload(file);
+                repository.upsert(entry.getValue(), ReportJson.toJson(payload));
+            } catch (RuntimeException e) {
+                log.warn("Skip importing report {}", entry.getKey(), e);
+            }
         }
     }
 
@@ -81,19 +106,38 @@ public class ReportCatalog {
         if (relative.startsWith("/") || relative.contains("..")) {
             throw new IllegalArgumentException("report id is invalid");
         }
-        if (!relative.endsWith(".html")) {
-            relative = relative + ".html";
-        }
-        for (Path root : resolveRoots()) {
-            Path resolved = root.resolve(relative).normalize();
-            if (!resolved.startsWith(root)) {
-                continue;
-            }
-            if (Files.isRegularFile(resolved)) {
-                return resolved;
-            }
+        Path found = resolveExisting(relative);
+        if (found != null) {
+            return found;
         }
         throw new ReportNotFoundException("report not found");
+    }
+
+    private Path resolveExisting(String relative) {
+        String normalized = relative;
+        if (normalized.endsWith(".html") || normalized.endsWith(".json")) {
+            normalized = normalized.substring(0, normalized.lastIndexOf('.'));
+        }
+        for (Path root : resolveRoots()) {
+            Path json = root.resolve(normalized + ".json").normalize();
+            if (json.startsWith(root) && Files.isRegularFile(json)) {
+                return json;
+            }
+            Path html = root.resolve(normalized + ".html").normalize();
+            if (html.startsWith(root) && Files.isRegularFile(html)) {
+                return html;
+            }
+        }
+        return null;
+    }
+
+    private Map<String, ReportSummary> scanFiles() {
+        Map<String, ReportSummary> reports = new LinkedHashMap<String, ReportSummary>();
+        Set<String> seen = new LinkedHashSet<String>();
+        for (Path root : resolveRoots()) {
+            collect(root, root, reports, seen);
+        }
+        return reports;
     }
 
     private void addRoot(List<Path> roots, Set<String> seen, Path candidate) {
@@ -110,7 +154,7 @@ public class ReportCatalog {
         }
     }
 
-    private void collect(Path root, Path current, List<ReportSummary> reports, Set<String> seen) {
+    private void collect(Path root, Path current, Map<String, ReportSummary> reports, Set<String> seen) {
         DirectoryStream<Path> stream = null;
         try {
             stream = Files.newDirectoryStream(current);
@@ -119,17 +163,24 @@ public class ReportCatalog {
                     collect(root, child, reports, seen);
                     continue;
                 }
-                if (!Files.isRegularFile(child) || !child.getFileName().toString().endsWith(".html")) {
+                if (!Files.isRegularFile(child)) {
+                    continue;
+                }
+                String fileName = child.getFileName().toString();
+                if (!fileName.endsWith(".html") && !fileName.endsWith(".json")) {
                     continue;
                 }
                 Path relative = root.relativize(child);
                 String relativePath = relative.toString().replace('\\', '/');
-                if (!seen.add(relativePath)) {
+                String withoutExt = stripExtension(relativePath);
+                boolean jsonFile = fileName.endsWith(".json");
+                if (seen.contains(withoutExt) && !jsonFile) {
                     continue;
                 }
-                ReportSummary summary = toSummary(child, relativePath);
+                seen.add(withoutExt);
+                ReportSummary summary = toSummary(child, jsonFile ? withoutExt + ".json" : withoutExt + ".html");
                 if (summary != null) {
-                    reports.add(summary);
+                    reports.put(withoutExt, summary);
                 }
             }
         } catch (IOException e) {
@@ -147,12 +198,9 @@ public class ReportCatalog {
 
     private ReportSummary toSummary(Path file, String relativePath) {
         try {
-            String html = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
-            Map<String, Object> payload = ReportHtmlParser.parse(html);
+            Map<String, Object> payload = readPayload(file);
             ReportSummary summary = new ReportSummary();
-            String withoutExt = relativePath.endsWith(".html")
-                    ? relativePath.substring(0, relativePath.length() - 5)
-                    : relativePath;
+            String withoutExt = stripExtension(relativePath);
             summary.setId(ReportIds.encode(withoutExt));
             summary.setFileName(file.getFileName().toString());
             summary.setRelativePath(relativePath);
@@ -165,13 +213,34 @@ public class ReportCatalog {
             summary.setReturnPct(asDouble(stats.get("returnPct")));
             summary.setTradeCount(asInt(stats.get("tradeCount")));
             summary.setOrderCount(asInt(stats.get("orderCount")));
-            summary.setExportedAt(exportedAt(relativePath, file));
+            summary.setExportedAt(exportedAt(withoutExt, file));
             summary.setModifiedAt(Files.getLastModifiedTime(file).toMillis());
             return summary;
         } catch (Exception e) {
             log.warn("Skip unreadable report {}", file, e);
             return null;
         }
+    }
+
+    private Map<String, Object> readPayload(Path file) {
+        try {
+            String text = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+            if (file.getFileName().toString().endsWith(".json")) {
+                return ReportJson.parse(text);
+            }
+            return ReportHtmlParser.parse(text);
+        } catch (IOException e) {
+            throw new ReportNotFoundException("failed to read report", e);
+        } catch (IllegalArgumentException e) {
+            throw new ReportNotFoundException("report payload is invalid", e);
+        }
+    }
+
+    private static String stripExtension(String relativePath) {
+        if (relativePath.endsWith(".html") || relativePath.endsWith(".json")) {
+            return relativePath.substring(0, relativePath.length() - 5);
+        }
+        return relativePath;
     }
 
     private static String exportedAt(String relativePath, Path file) throws IOException {
