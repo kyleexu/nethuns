@@ -9,4 +9,6 @@ public interface Indicator<T> {
     T getValue(long timestamp);
 
     Map<Long, Candle> getKlineMap();
+
+    default void refresh() {}
 }

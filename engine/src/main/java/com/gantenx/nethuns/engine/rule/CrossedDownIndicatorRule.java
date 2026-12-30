@@ -41,6 +41,11 @@ public class CrossedDownIndicatorRule extends AbstractRule {
      * This rule does not use the {@code tradingRecord}.
      */
     @Override
+    public void refresh() {
+        cross.refresh();
+    }
+
+    @Override
     public boolean isSatisfied(long timestamp) {
         Boolean satisfied = cross.getValue(timestamp);
         if (Objects.isNull(satisfied)) {

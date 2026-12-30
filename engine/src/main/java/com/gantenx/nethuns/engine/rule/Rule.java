@@ -19,4 +19,6 @@ public interface Rule {
     }
 
     boolean isSatisfied(long timestamp);
+
+    default void refresh() {}
 }

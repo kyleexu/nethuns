@@ -1,15 +1,12 @@
 package com.gantenx.nethuns.engine.model;
 
 import java.util.List;
-import com.gantenx.nethuns.commons.annotation.ExcelColumn;
 
 public class TradeRecord {
     private double balance;
     private double initialBalance;
     private double feeCount;
-    @ExcelColumn(need = false)
     private List<Order> orders;
-    @ExcelColumn(need = false)
     private List<Trade> records;
 
     public List<Trade> getRecords() {

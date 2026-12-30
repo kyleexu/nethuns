@@ -6,9 +6,6 @@ import com.google.common.base.Joiner;
 public class Constants {
     public static final String BINANCE_URL = "https://api.binance.com";
     public static final String FUTU_URL = "https://webapi.futunn.com";
-    public static final String TRADE_DETAIL = "trade-detail";
-    public static final String ORDER_LIST = "order-list";
-    public static final String RECORD_LIST = "record-list";
     public static final String LONG_HOLDING_PROFIT_RATE = "long-holding-profit-rate";
     public static final String RESULT = "result";
     public static final String LINES = "lines";
