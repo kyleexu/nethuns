@@ -265,7 +265,7 @@ NETHUNS_EXECUTION=paper
 
 ## 📁 数据存储
 
-- **导出数据**：`alpha/export/` 目录下按日期和时间组织 HTML 回测报告。直接用浏览器打开即可查看 K 线、成交和 RSI
+- **导出数据**：`alpha/export/` 目录下按日期和时间组织 HTML 回测报告。直接用浏览器打开即可查看 K 线
 - **报告 API**：`GET /api/reports` 列出已导出报告，`GET /api/reports/{id}` 返回报告 JSON。前端仓库 [nethuns-front](https://github.com/kyleexu/nethuns-front) 通过这些接口浏览报告
 - **CSV 数据**：`data/` 目录存放历史数据文件
 - **日志文件**：`alpha/logs/` 目录

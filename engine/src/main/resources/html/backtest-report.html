@@ -13,8 +13,6 @@
       --muted: #8b98a8;
       --up: #26a69a;
       --down: #ef5350;
-      --buy: #22c55e;
-      --sell: #f97316;
       --accent: #60a5fa;
     }
     * { box-sizing: border-box; }
@@ -39,16 +37,9 @@
     .panel { padding: 14px; margin-top: 16px; overflow-x: auto; }
     .panel h2 { margin: 0 0 10px; font-size: 15px; }
     canvas { width: 100%; height: 360px; display: block; background: #10161d; border-radius: 8px; }
-    #rsiChart { height: 180px; }
     .hint { color: var(--muted); font-size: 12px; margin-top: 8px; }
-    table { width: 100%; border-collapse: collapse; }
-    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); }
-    th { color: var(--muted); font-weight: 600; }
-    .buy { color: var(--buy); }
-    .sell { color: var(--sell); }
     .pos { color: var(--up); }
     .neg { color: var(--down); }
-    .empty { color: var(--muted); }
   </style>
 </head>
 <body>
@@ -59,21 +50,9 @@
   </header>
   <main>
     <section class="panel">
-      <h2>K 线与成交</h2>
+      <h2>K 线</h2>
       <canvas id="priceChart"></canvas>
-      <div class="hint">滚轮缩放，拖动平移，悬停查看开高低收。绿色标记买入，橙色标记卖出。</div>
-    </section>
-    <section class="panel" id="rsiPanel" hidden>
-      <h2>RSI</h2>
-      <canvas id="rsiChart"></canvas>
-    </section>
-    <section class="panel">
-      <h2>订单</h2>
-      <div id="orders"></div>
-    </section>
-    <section class="panel">
-      <h2>成交记录</h2>
-      <div id="trades"></div>
+      <div class="hint">滚轮缩放，拖动平移，悬停查看开高低收。</div>
     </section>
   </main>
   <script>
@@ -192,26 +171,6 @@
         ctx.fillRect(x - candleW / 2, top, candleW, Math.max(bot - top, 1));
       });
 
-      (REPORT.orders || []).forEach(function (order) {
-        const idx = candles.findIndex(function (c) { return c.t === order.t; });
-        if (idx < 0) return;
-        const x = xOf(idx, pad.l, plotW, candles.length);
-        const y = yOf(order.price);
-        ctx.fillStyle = order.side === "BUY" ? "#22c55e" : "#f97316";
-        ctx.beginPath();
-        if (order.side === "BUY") {
-          ctx.moveTo(x, y + 12);
-          ctx.lineTo(x - 6, y + 22);
-          ctx.lineTo(x + 6, y + 22);
-        } else {
-          ctx.moveTo(x, y - 12);
-          ctx.lineTo(x - 6, y - 22);
-          ctx.lineTo(x + 6, y - 22);
-        }
-        ctx.closePath();
-        ctx.fill();
-      });
-
       ctx.fillStyle = "#8b98a8";
       const ticks = Math.max(2, Math.min(6, Math.floor(plotW / 92), candles.length));
       for (let i = 0; i < ticks; i++) {
@@ -235,86 +194,8 @@
       }
     }
 
-    function indicatorSeries(name) {
-      return (REPORT.indicators || []).find(function (item) { return item.name === name; });
-    }
-
-    function drawRsi() {
-      const rsi = indicatorSeries("RSI");
-      const panel = document.getElementById("rsiPanel");
-      if (!rsi) {
-        panel.hidden = true;
-        return;
-      }
-      panel.hidden = false;
-      const canvas = document.getElementById("rsiChart");
-      const box = resizeCanvas(canvas);
-      const ctx = box.ctx;
-      const candles = visibleCandles();
-      ctx.clearRect(0, 0, box.width, box.height);
-      if (!candles.length) return;
-
-      const pad = { l: 58, r: 16, t: 12, b: 22 };
-      const plotW = box.width - pad.l - pad.r;
-      const plotH = box.height - pad.t - pad.b;
-      function yOf(v) { return pad.t + (100 - v) / 100 * plotH; }
-
-      ctx.strokeStyle = "#243140";
-      ctx.fillStyle = "#8b98a8";
-      ctx.font = "11px sans-serif";
-      [30, 50, 70].forEach(function (level) {
-        const y = yOf(level);
-        ctx.beginPath();
-        ctx.moveTo(pad.l, y);
-        ctx.lineTo(pad.l + plotW, y);
-        ctx.stroke();
-        ctx.fillText(String(level), 18, y + 4);
-      });
-
-      const byTime = {};
-      (rsi.values || []).forEach(function (p) { byTime[p.t] = p.v; });
-      ctx.strokeStyle = "#60a5fa";
-      ctx.beginPath();
-      let started = false;
-      candles.forEach(function (c, i) {
-        const v = byTime[c.t];
-        if (v == null) return;
-        const x = xOf(i, pad.l, plotW, candles.length);
-        const y = yOf(v);
-        if (!started) { ctx.moveTo(x, y); started = true; }
-        else ctx.lineTo(x, y);
-      });
-      ctx.stroke();
-    }
-
-    function table(headers, rows) {
-      if (!rows.length) return '<div class="empty">无数据</div>';
-      return "<table><thead><tr>" + headers.map(function (h) { return "<th>" + h + "</th>"; }).join("") +
-        "</tr></thead><tbody>" + rows.join("") + "</tbody></table>";
-    }
-
-    function renderTables() {
-      const orders = (REPORT.orders || []).map(function (o) {
-        const cls = o.side === "BUY" ? "buy" : "sell";
-        return "<tr><td>" + fmtDate(o.date) + "</td><td class='" + cls + "'>" + o.side + "</td><td>" +
-          fmt(o.price) + "</td><td>" + fmt(o.quantity, 4) + "</td></tr>";
-      });
-      document.getElementById("orders").innerHTML = table(["时间", "方向", "价格", "数量"], orders);
-
-      const trades = (REPORT.trades || []).map(function (t) {
-        const cls = t.profit >= 0 ? "pos" : "neg";
-        return "<tr><td>" + fmtDate(t.buyDate) + "</td><td>" + fmtDate(t.sellDate) + "</td><td>" + fmt(t.buyPrice) +
-          "</td><td>" + fmt(t.sellPrice) + "</td><td>" + fmt(t.quantity, 4) +
-          "</td><td class='" + cls + "'>" + fmt(t.profit) + "</td><td class='" + cls + "'>" +
-          fmt(t.profitRate) + "%</td></tr>";
-      });
-      document.getElementById("trades").innerHTML =
-        table(["买入", "卖出", "买价", "卖价", "数量", "盈亏", "收益率"], trades);
-    }
-
     function redraw() {
       drawPrice();
-      drawRsi();
     }
 
     function bindChart(canvas) {
@@ -364,9 +245,7 @@
     }
 
     renderSummary();
-    renderTables();
     bindChart(document.getElementById("priceChart"));
-    bindChart(document.getElementById("rsiChart"));
     window.addEventListener("resize", redraw);
     redraw();
   </script>

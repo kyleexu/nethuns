@@ -41,6 +41,12 @@ class HtmlReportExporterTest {
         assertTrue(html.contains("\"side\":\"BUY\""));
         assertTrue(html.contains("\"name\":\"RSI\""));
         assertTrue(html.contains("priceChart"));
+        assertTrue(html.contains("<h2>K 线</h2>"));
+        assertFalse(html.contains("<h2>RSI</h2>"));
+        assertFalse(html.contains("rsiChart"));
+        assertFalse(html.contains("<h2>订单</h2>"));
+        assertFalse(html.contains("<h2>成交记录</h2>"));
+        assertFalse(html.contains("K 线与成交"));
         assertFalse(html.contains("cdn."));
         assertFalse(html.contains("http://"));
         assertFalse(html.contains("https://"));
