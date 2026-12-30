@@ -17,6 +17,13 @@ public class CrossIndicator extends AbstractIndicator<Boolean> {
         super.resultMap = this.calculate();
     }
 
+    @Override
+    public void refresh() {
+        up.refresh();
+        low.refresh();
+        super.refresh();
+    }
+
     /**
      * up 线从上而下穿越 low 线的时刻，返回 true
      */

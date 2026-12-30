@@ -1,8 +1,8 @@
 package com.gantenx.nethuns.engine.indicator.base;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 import com.gantenx.nethuns.commons.model.Candle;
 import lombok.extern.slf4j.Slf4j;
 
@@ -10,12 +10,24 @@ import lombok.extern.slf4j.Slf4j;
 public abstract class AbstractIndicator<T> implements Indicator<T> {
 
     private final Map<Long, Candle> klineMap;
-    private final List<Long> timestamps;
+    private final List<Long> timestamps = new ArrayList<>();
     protected Map<Long, T> resultMap;
 
     protected AbstractIndicator(Map<Long, Candle> klineMap) {
         this.klineMap = klineMap;
-        this.timestamps = klineMap.keySet().stream().sorted().collect(Collectors.toList());
+        refreshTimestamps();
+    }
+
+    @Override
+    public void refresh() {
+        refreshTimestamps();
+        this.resultMap = calculate();
+    }
+
+    private void refreshTimestamps() {
+        timestamps.clear();
+        timestamps.addAll(klineMap.keySet());
+        timestamps.sort(Long::compareTo);
     }
 
     @Override

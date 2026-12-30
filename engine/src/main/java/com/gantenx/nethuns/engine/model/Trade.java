@@ -1,20 +1,16 @@
 package com.gantenx.nethuns.engine.model;
 
 
-import com.gantenx.nethuns.commons.annotation.ExcelColumn;
 import com.gantenx.nethuns.commons.enums.Symbol;
 
 public class Trade {
     private long id;
     private Symbol symbol;
     // 买入时间
-    @ExcelColumn(dateFormat = "yyyy-MM-dd HH:mm:ss")
     private long buyTime;
     // 卖出时间
-    @ExcelColumn(dateFormat = "yyyy-MM-dd HH:mm:ss")
     private long sellTime;
     // 持有天数
-    @ExcelColumn(name = "days")
     private long holdDays;
     // 收益率
     private double profitRate;

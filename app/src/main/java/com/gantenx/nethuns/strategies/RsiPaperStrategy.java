@@ -2,8 +2,6 @@ package com.gantenx.nethuns.strategies;
 
 import java.time.LocalDate;
 import java.time.ZoneOffset;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import com.gantenx.nethuns.DefaultMarketData;
@@ -13,6 +11,7 @@ import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DateUtils;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
+import com.gantenx.nethuns.engine.executor.PaperLiveSession;
 import com.gantenx.nethuns.engine.executor.PaperResult;
 import com.gantenx.nethuns.engine.executor.PaperRuntime;
 import com.gantenx.nethuns.engine.executor.SignalConsistency;
@@ -25,9 +24,13 @@ import lombok.extern.slf4j.Slf4j;
 
 /**
  * RSI 仿真盘：真实行情、本地账本，并核对与回测信号是否一致。
+ * 加上 {@code live} 参数后，会预热已收盘日线，并持续等待后续已收盘日线推进本地账户。
  */
 @Slf4j
 public class RsiPaperStrategy {
+
+    private static final long DEFAULT_POLL_SECONDS = 60L;
+    private static final int LIVE_LOOKBACK_DAYS = 180;
 
     public static void main(String[] args) {
         Symbol symbol = Symbol.QQQUSD;
@@ -62,23 +65,46 @@ public class RsiPaperStrategy {
         }
 
         if (args.length > 0 && "live".equalsIgnoreCase(args[0])) {
-            runLive(marketData, symbol, lastPrice);
+            runLive(marketData, symbol, pollSeconds(args));
         }
     }
 
-    private static void runLive(MarketData marketData, Symbol symbol, double lastPrice) {
-        long end = System.currentTimeMillis();
-        long start = end - 180L * 24 * 3600 * 1000;
-        Map<Long, Candle> recent = completedDailyBars(marketData.getKLineMap(symbol, Period.D_1, start, end));
-        ExecutorConfig config = ExecutorConfig.testConfig().setVerboseLogging(true);
-        PaperRuntime runtime = new PaperRuntime(symbol, rsiStrategy(recent, config), config);
-        List<Long> timestamps = new ArrayList<>(recent.keySet());
-        timestamps.sort(Long::compareTo);
-        for (Long timestamp : timestamps) {
-            runtime.onBar(recent.get(timestamp));
+    private static void runLive(MarketData marketData, Symbol symbol, long pollSeconds) {
+        Map<Long, Candle> liveBars = new TreeMap<>(fetchCompletedDailyBars(marketData, symbol));
+        if (liveBars.isEmpty()) {
+            throw new IllegalStateException("No completed daily bars available for paper live session");
         }
-        log.info("PAPER live session warmed up: bars={} lastPrice={} balance={} qty={}", timestamps.size(), lastPrice,
-                runtime.getBroker().getBalance(), runtime.getBroker().snapshot(symbol).getQuantity(symbol));
+
+        ExecutorConfig config = ExecutorConfig.testConfig().setVerboseLogging(true);
+        RsiIndicator rsiIndicator = new RsiIndicator(liveBars);
+        CrossedDownIndicatorRule buyRule = new CrossedDownIndicatorRule(rsiIndicator, 30.0d);
+        CrossedUpIndicatorRule sellRule = new CrossedUpIndicatorRule(rsiIndicator, 70.0d);
+        RuleBasedTradingStrategy strategy =
+                new RuleBasedTradingStrategy("RSI Paper Live Strategy", buyRule, sellRule, config);
+        PaperRuntime runtime = new PaperRuntime(symbol, strategy, config);
+        PaperLiveSession session = new PaperLiveSession(runtime, liveBars, () -> {
+            rsiIndicator.refresh();
+            buyRule.refresh();
+            sellRule.refresh();
+        });
+        session.warmup();
+        log.info("PAPER live session started: bars={} lastPrice={} balance={} qty={} pollSeconds={}", liveBars.size(),
+                marketData.getLastPrice(symbol), runtime.getBroker().getBalance(),
+                runtime.getBroker().snapshot(symbol).getQuantity(symbol), pollSeconds);
+
+        while (true) {
+            sleepQuietly(pollSeconds * 1000L);
+            try {
+                Map<Long, Candle> latest = fetchCompletedDailyBars(marketData, symbol);
+                int added = session.ingest(latest);
+                if (added == 0) {
+                    log.info("PAPER live waiting for next completed daily bar: lastTimestamp={} lastPrice={}",
+                            session.getLastTimestamp(), marketData.getLastPrice(symbol));
+                }
+            } catch (RuntimeException e) {
+                log.warn("PAPER live poll failed, will retry: {}", e.getMessage());
+            }
+        }
     }
 
     static Map<Long, Candle> completedDailyBars(Map<Long, Candle> klineMap) {
@@ -90,6 +116,32 @@ public class RsiPaperStrategy {
             }
         }
         return completed;
+    }
+
+    private static Map<Long, Candle> fetchCompletedDailyBars(MarketData marketData, Symbol symbol) {
+        long end = System.currentTimeMillis();
+        long start = end - LIVE_LOOKBACK_DAYS * 24L * 3600 * 1000;
+        return completedDailyBars(marketData.getKLineMap(symbol, Period.D_1, start, end));
+    }
+
+    private static long pollSeconds(String[] args) {
+        if (args.length < 2) {
+            return DEFAULT_POLL_SECONDS;
+        }
+        long parsed = Long.parseLong(args[1]);
+        if (parsed <= 0) {
+            throw new IllegalArgumentException("Poll seconds must be positive");
+        }
+        return parsed;
+    }
+
+    private static void sleepQuietly(long millis) {
+        try {
+            Thread.sleep(millis);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Paper live session interrupted", e);
+        }
     }
 
     private static RuleBasedTradingStrategy rsiStrategy(Map<Long, Candle> klineMap, ExecutorConfig config) {

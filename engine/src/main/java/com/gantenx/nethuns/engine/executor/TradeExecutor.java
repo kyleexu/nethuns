@@ -17,7 +17,6 @@ import com.gantenx.nethuns.engine.exception.ExportException;
 import com.gantenx.nethuns.engine.executor.strategy.TradingDecision;
 import com.gantenx.nethuns.engine.executor.strategy.TradingStrategy;
 import com.gantenx.nethuns.engine.export.HtmlReportExporter;
-import com.gantenx.nethuns.engine.export.ReportGenerator;
 import com.gantenx.nethuns.engine.model.TradeRecord;
 import com.gantenx.nethuns.engine.result.ExecutionResult;
 import com.gantenx.nethuns.engine.result.ExecutionStatistics;
@@ -25,7 +24,7 @@ import lombok.extern.slf4j.Slf4j;
 
 /**
  * 交易执行器
- * 负责策略回测、Excel 报告和 HTML 图表导出
+ * 负责策略回测和 HTML 报告导出
  */
 @Slf4j
 public class TradeExecutor {
@@ -34,7 +33,6 @@ public class TradeExecutor {
     private final TradingStrategy strategy;
     private final ExecutorConfig config;
 
-    private final ReportGenerator reportGenerator;
     private final HtmlReportExporter htmlReportExporter;
     private final Map<String, Map<Long, Double>> chartIndicators = new LinkedHashMap<>();
 
@@ -55,7 +53,6 @@ public class TradeExecutor {
 
         this.timeList = klineMap.keySet().stream().sorted().collect(Collectors.toList());
         this.broker = new SimulatedBroker(timeList, Collections.singletonMap(symbol, klineMap));
-        this.reportGenerator = new ReportGenerator(config.getExportFilePrefix(), config.isGenerateChart());
         this.htmlReportExporter =
                 new HtmlReportExporter(config.getExportFilePrefix() + "_chart", config.isGenerateChart());
         this.statistics = new ExecutionStatistics();
@@ -179,7 +176,7 @@ public class TradeExecutor {
     }
 
     /**
-     * 导出结果（Excel + HTML 报告）
+     * 导出 HTML 回测报告
      */
     public String export() {
         if (!executed) {
@@ -194,24 +191,13 @@ public class TradeExecutor {
 
         try {
             log.info("Starting result export");
-
-            String reportId = reportGenerator.generateReport(tradeRecord);
-            htmlReportExporter.export(symbol, klineMap, tradeRecord, chartIndicators, reportId);
-
+            String reportId = htmlReportExporter.export(symbol, klineMap, tradeRecord, chartIndicators);
             log.info("Export completed successfully with ID: {}", reportId);
             return reportId;
-
         } catch (Exception e) {
             log.error("Failed to export results", e);
             throw new ExportException("Failed to export results", e);
         }
-    }
-
-    public String exportReport() {
-        if (!executed) {
-            execute();
-        }
-        return reportGenerator.generateReport(tradeRecord);
     }
 
     public String exportChart() {

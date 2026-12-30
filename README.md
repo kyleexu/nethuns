@@ -20,7 +20,6 @@ Nethuns 是一个基于 Java 的量化回测工具，主要用于按规则在历
 - **图表分析**：回测结束后导出可直接打开的静态 HTML 报告
 - **回测系统**：策略只产生买卖意图，由 SimulatedBroker 按“上一根收盘出信号、下一根开盘成交”模拟成交
 - **仿真盘**：PaperBroker 使用真实行情和本地账本模拟成交，不向交易所下单
-- **Excel 导出**：支持交易结果导出为 Excel 格式
 
 ## 📁 项目架构
 
@@ -71,7 +70,6 @@ nethuns/
 - **HTTP 客户端**：Retrofit2 + OkHttp3
 - **WebSocket**：Java-WebSocket
 - **报告展示**：静态 HTML + Canvas
-- **Excel 处理**：Apache POI
 - **JSON 处理**：Gson
 - **日志**：Logback + SLF4J
 - **工具库**：Lombok, Apache Commons
@@ -193,7 +191,7 @@ public class RsiStrategy {
 
 ### RSI 仿真盘
 
-运行 `app` 模块中的 `RsiPaperStrategy`。它会拉取 QQQ 真实行情和最新价，用 `PaperBroker` 在本地记账，再和回测的信号、订单、期末资金比对。仿真盘不会向 Futu 或 Binance 下单。加上 `live` 参数时，会用最近已收盘日线预热本地仿真账户。
+运行 `app` 模块中的 `RsiPaperStrategy`。它会拉取 QQQ 真实行情和最新价，用 `PaperBroker` 在本地记账，再和回测的信号、订单、期末资金比对。仿真盘不会向 Futu 或 Binance 下单。加上 `live` 参数时，会先用最近已收盘日线预热本地仿真账户，然后持续轮询；每出现一根新的已收盘日线，就按同样的“上一根收盘出信号、当前开盘成交”规则推进。可选第二个参数是轮询秒数，默认 60。
 
 ### 实时数据获取
 
@@ -251,7 +249,7 @@ FUTU_AUTYPE=0
 
 ## 📁 数据存储
 
-- **导出数据**：`alpha/export/` 目录下按日期和时间组织，包含 Excel 和 HTML 回测报告。直接用浏览器打开 HTML 即可查看 K 线、成交和 RSI
+- **导出数据**：`alpha/export/` 目录下按日期和时间组织 HTML 回测报告。直接用浏览器打开即可查看 K 线、成交和 RSI
 - **CSV 数据**：`data/` 目录存放历史数据文件
 - **日志文件**：`alpha/logs/` 目录
 
@@ -263,7 +261,7 @@ FUTU_AUTYPE=0
 mvn test
 ```
 
-当前测试覆盖手续费计算、买卖记账、回测成交时点、规则组合、RSI、交易日 CSV 读取、Futu 签名、K 线字段映射、行情快照解析、仿真盘与回测信号一致性，以及 HTML 报告渲染。Binance / Futu 实盘下单仍未纳入自动化测试。
+当前测试覆盖手续费计算、买卖记账、回测成交时点、规则组合、RSI、交易日 CSV 读取、Futu 签名、K 线字段映射、行情快照解析、仿真盘与回测信号一致性、持续仿真盘推进，以及 HTML 报告渲染。Binance / Futu 实盘下单仍未纳入自动化测试。
 
 ## 🔧 故障排除
 
