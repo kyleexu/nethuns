@@ -7,7 +7,9 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
-import com.gantenx.nethuns.engine.TradeEngine;
+import com.gantenx.nethuns.engine.broker.AccountSnapshot;
+import com.gantenx.nethuns.engine.broker.Broker;
+import com.gantenx.nethuns.engine.broker.SimulatedBroker;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.exception.ExecutionException;
 import com.gantenx.nethuns.engine.exception.ExportException;
@@ -27,7 +29,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class TradeExecutor {
 
-    private final TradeEngine tradeEngine;
+    private final Broker broker;
     private final TradingStrategy strategy;
     private final ExecutorConfig config;
 
@@ -50,7 +52,7 @@ public class TradeExecutor {
         this.config = config;
 
         this.timeList = klineMap.keySet().stream().sorted().collect(Collectors.toList());
-        this.tradeEngine = new TradeEngine(timeList, Collections.singletonMap(symbol, klineMap));
+        this.broker = new SimulatedBroker(timeList, Collections.singletonMap(symbol, klineMap));
         this.reportGenerator = new ReportGenerator(config.getExportFilePrefix(), config.isGenerateChart());
         this.htmlReportExporter =
                 new HtmlReportExporter(config.getExportFilePrefix() + "_chart", config.isGenerateChart());
@@ -80,11 +82,10 @@ public class TradeExecutor {
         statistics.startExecution();
 
         try {
-            strategy.initialize(tradeEngine, symbol);
             executeTradeLoop();
-            strategy.cleanup(tradeEngine, symbol);
+            strategy.cleanup(broker.snapshot(symbol), symbol);
 
-            this.tradeRecord = tradeEngine.exit();
+            this.tradeRecord = broker.exit();
             this.executed = true;
 
             statistics.endExecution();
@@ -103,10 +104,16 @@ public class TradeExecutor {
         int tradeCount = 0;
         int maxTrades = config.getMaxTradeCount();
         Long signalTime = null;
+        boolean initialized = false;
 
-        while (tradeEngine.hasNext()) {
-            long currentTime = tradeEngine.next();
+        while (broker.hasNext()) {
+            long currentTime = broker.next();
             statistics.incrementTimeStep();
+
+            if (!initialized) {
+                strategy.initialize(broker.snapshot(symbol), symbol);
+                initialized = true;
+            }
 
             if (maxTrades > 0 && tradeCount >= maxTrades) {
                 log.info("Reached maximum trade count limit: {}", maxTrades);
@@ -119,7 +126,8 @@ public class TradeExecutor {
             }
 
             try {
-                TradingDecision decision = strategy.decide(tradeEngine, symbol, signalTime);
+                AccountSnapshot account = broker.snapshot(symbol);
+                TradingDecision decision = strategy.decide(account, symbol, signalTime);
                 statistics.recordDecision(decision);
 
                 if (executeDecision(decision)) {
@@ -129,7 +137,7 @@ public class TradeExecutor {
 
                 if (config.isVerboseLogging() && !decision.isHold()) {
                     log.debug("Time: {}, Decision: {}, Balance: {}", currentTime, decision,
-                            String.format("%.2f", tradeEngine.getBalance()));
+                            String.format("%.2f", broker.getBalance()));
                 }
 
             } catch (Exception e) {
@@ -151,11 +159,11 @@ public class TradeExecutor {
 
         try {
             if (decision.isBuy()) {
-                tradeEngine.buy(symbol, decision.getProportion());
+                broker.buy(symbol, decision.getProportion());
                 log.debug("Executed BUY: {} - {}", decision.getProportion(), decision.getReason());
                 return true;
             } else if (decision.isSell()) {
-                tradeEngine.sell(symbol, decision.getProportion());
+                broker.sell(symbol, decision.getProportion());
                 log.debug("Executed SELL: {} - {}", decision.getProportion(), decision.getReason());
                 return true;
             }

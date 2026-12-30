@@ -18,7 +18,7 @@ Nethuns 是一个基于 Java 的量化回测工具，主要用于按规则在历
 - **交易策略**：支持自定义交易规则和策略
 - **实时数据**：WebSocket 可订阅 Binance 行情并输出日志
 - **图表分析**：回测结束后导出可直接打开的静态 HTML 报告
-- **回测系统**：按“上一根收盘出信号、下一根开盘成交”执行历史回测
+- **回测系统**：策略只产生买卖意图，由 SimulatedBroker 按“上一根收盘出信号、下一根开盘成交”模拟成交
 - **Excel 导出**：支持交易结果导出为 Excel 格式
 
 ## 📁 项目架构
@@ -50,6 +50,7 @@ nethuns/
 #### ⚙️ Engine 模块
 - 技术指标封装（RSI、交叉指标）
 - 交易规则引擎
+- Broker / SimulatedBroker：策略与成交解耦
 - HTML 回测报告导出
 - 回测执行引擎
 
@@ -162,7 +163,7 @@ public class RsiStrategy {
         long start = DateUtils.getTimestamp(startStr);
         long end = DateUtils.getTimestamp(endStr);
 
-        Map<Long, Candle> klineMap = CandleService.getKLineMap(symbol, Period.D_1, start, end);
+        Map<Long, Candle> klineMap = new DefaultMarketData().getKLineMap(symbol, Period.D_1, start, end);
 
         RsiIndicator rsiIndicator = new RsiIndicator(klineMap);
         CrossedDownIndicatorRule buyRule = new CrossedDownIndicatorRule(rsiIndicator, 30.0d);
