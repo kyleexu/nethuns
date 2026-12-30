@@ -18,6 +18,22 @@ class ReportCatalogTest {
     Path tempDir;
 
     @Test
+    void listsAndLoadsJsonReports() throws Exception {
+        Path report = tempDir.resolve("2026-12-30").resolve("18:49")
+                .resolve("rsi_strategy_result_chart_QQQUSD_f0a962cb-4dc1-48.json");
+        Files.createDirectories(report.getParent());
+        Files.write(report, ("{\"symbol\":\"QQQUSD\",\"startDate\":\"20240102\",\"endDate\":\"20241001\","
+                + "\"summary\":{\"initialBalance\":10000,\"finalBalance\":10579,\"returnPct\":5.79,"
+                + "\"orderCount\":6,\"tradeCount\":3},\"indicators\":[]}").getBytes(StandardCharsets.UTF_8));
+
+        ReportCatalog catalog = catalogFor(tempDir);
+        List<ReportSummary> reports = catalog.list();
+        assertEquals(1, reports.size());
+        Map<String, Object> payload = catalog.load(reports.get(0).getId());
+        assertEquals("QQQUSD", payload.get("symbol"));
+    }
+
+    @Test
     void listsAndLoadsHtmlReports() throws Exception {
         Path report = tempDir.resolve("2026-12-30").resolve("18:49")
                 .resolve("rsi_strategy_result_chart_QQQUSD_f0a962cb-4dc1-48.html");

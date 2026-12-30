@@ -243,6 +243,14 @@ public class TradeEngine {
         return positionManager.getPositions(symbol);
     }
 
+    public List<Order> getOrders() {
+        return orderManager.getAllOrders();
+    }
+
+    public List<Trade> getTrades() {
+        return orderManager.getAllTrades();
+    }
+
     /**
      * 获取持仓总价值
      */

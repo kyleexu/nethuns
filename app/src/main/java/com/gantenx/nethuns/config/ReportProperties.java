@@ -15,6 +15,11 @@ public class ReportProperties {
      */
     private String corsOrigins = "http://localhost:5173";
 
+    /**
+     * SQLite 文件路径。为空时使用 alpha/nethuns.db。
+     */
+    private String dbPath = "";
+
     public String getExportDir() {
         return exportDir;
     }
@@ -29,5 +34,13 @@ public class ReportProperties {
 
     public void setCorsOrigins(String corsOrigins) {
         this.corsOrigins = corsOrigins;
+    }
+
+    public String getDbPath() {
+        return dbPath;
+    }
+
+    public void setDbPath(String dbPath) {
+        this.dbPath = dbPath;
     }
 }

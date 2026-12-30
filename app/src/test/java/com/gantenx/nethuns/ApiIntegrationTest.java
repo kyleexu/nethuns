@@ -1,0 +1,112 @@
+package com.gantenx.nethuns;
+
+import static org.hamcrest.Matchers.greaterThan;
+import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import com.gantenx.nethuns.commons.enums.Period;
+import com.gantenx.nethuns.commons.enums.Symbol;
+import com.gantenx.nethuns.commons.model.Candle;
+import com.gantenx.nethuns.commons.utils.DateUtils;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.when;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class ApiIntegrationTest {
+
+    @BeforeAll
+    static void useTempExportDir() {
+        System.setProperty("nethuns.export-dir", System.getProperty("java.io.tmpdir") + "/nethuns-test-export");
+    }
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockBean
+    private MarketData marketData;
+
+    @Test
+    void listsSymbolsAndKlines() throws Exception {
+        when(marketData.getKLineMap(any(Symbol.class), any(Period.class), anyLong(), anyLong()))
+                .thenReturn(sampleKlines());
+
+        mockMvc.perform(get("/api/symbols")).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(greaterThan(0))));
+        mockMvc.perform(get("/api/klines").param("symbol", "QQQUSD").param("start", "20240101").param("end", "20240110"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.candles", hasSize(greaterThan(0))));
+    }
+
+    @Test
+    void reportsLiveOrdersAreNotImplemented() throws Exception {
+        mockMvc.perform(get("/api/execution")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.liveOrdersImplemented").value(false));
+    }
+
+    @Test
+    void runsBacktestJobAgainstMockedKlines() throws Exception {
+        when(marketData.getKLineMap(any(Symbol.class), any(Period.class), anyLong(), anyLong()))
+                .thenReturn(sampleKlines());
+
+        MvcResult submitted = mockMvc
+                .perform(post("/api/backtests").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"symbol\":\"QQQUSD\",\"startDate\":\"20240101\",\"endDate\":\"20240120\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.id").isString()).andReturn();
+        String body = submitted.getResponse().getContentAsString();
+        String id = body.replaceAll(".*\"id\":\"([^\"]+)\".*", "$1");
+
+        String status = "QUEUED";
+        for (int i = 0; i < 40 && !"SUCCEEDED".equals(status) && !"FAILED".equals(status); i++) {
+            Thread.sleep(100);
+            MvcResult detail = mockMvc.perform(get("/api/backtests/" + id)).andExpect(status().isOk()).andReturn();
+            String detailBody = detail.getResponse().getContentAsString();
+            if (detailBody.contains("\"status\":\"SUCCEEDED\"")) {
+                status = "SUCCEEDED";
+            } else if (detailBody.contains("\"status\":\"FAILED\"")) {
+                status = "FAILED";
+                throw new AssertionError(detailBody);
+            }
+        }
+        org.junit.jupiter.api.Assertions.assertEquals("SUCCEEDED", status);
+        mockMvc.perform(get("/api/reports")).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(greaterThan(0))));
+    }
+
+    @Test
+    void paperSessionStartsAndStops() throws Exception {
+        when(marketData.getKLineMap(any(Symbol.class), any(Period.class), anyLong(), anyLong()))
+                .thenReturn(sampleKlines());
+        when(marketData.getLastPrice(any(Symbol.class))).thenReturn(100.0);
+
+        mockMvc.perform(post("/api/paper/session/start").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"symbol\":\"QQQUSD\",\"pollSeconds\":60}")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("RUNNING"));
+        mockMvc.perform(get("/api/paper/session")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("RUNNING"));
+        mockMvc.perform(post("/api/paper/session/stop")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("STOPPED"));
+    }
+
+    private static Map<Long, Candle> sampleKlines() {
+        Map<Long, Candle> klines = new LinkedHashMap<Long, Candle>();
+        long start = DateUtils.getTimestamp("20240101");
+        for (int i = 0; i < 20; i++) {
+            long timestamp = start + i * 86_400_000L;
+            double close = 100.0 - i;
+            klines.put(timestamp, new Candle(timestamp, close, close + 1, close - 1, close, 1000));
+        }
+        return klines;
+    }
+}
