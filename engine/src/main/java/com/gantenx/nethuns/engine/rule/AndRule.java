@@ -43,6 +43,8 @@ public class AndRule extends AbstractRule {
 
     @Override
     public boolean isSatisfied(long timestamp) {
-        return false;
+        final boolean satisfied = rule1.isSatisfied(timestamp) && rule2.isSatisfied(timestamp);
+        traceIsSatisfied(timestamp, satisfied);
+        return satisfied;
     }
 }

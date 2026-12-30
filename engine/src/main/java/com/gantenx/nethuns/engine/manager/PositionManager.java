@@ -36,15 +36,30 @@ public class PositionManager {
      * @return 新建的仓位
      */
     public Position addPosition(Symbol symbol, Order buyOrder) {
+        return addPosition(symbol, buyOrder, 0.0);
+    }
+
+    /**
+     * 添加新仓位
+     *
+     * @param symbol   交易标的
+     * @param buyOrder 买入订单
+     * @param buyFee   买入手续费
+     * @return 新建的仓位
+     */
+    public Position addPosition(Symbol symbol, Order buyOrder, double buyFee) {
         if (symbol == null) {
             throw new IllegalArgumentException("Symbol cannot be null");
         }
         if (buyOrder == null) {
             throw new IllegalArgumentException("Buy order cannot be null");
         }
+        if (buyFee < 0) {
+            throw new IllegalArgumentException("Buy fee cannot be negative");
+        }
 
         Position position = new Position(symbol, buyOrder.getOrderId(), buyOrder.getPrice(), buyOrder.getQuantity(),
-                buyOrder.getTimestamp());
+                buyFee, buyOrder.getTimestamp());
 
         positions.computeIfAbsent(symbol, k -> new ArrayList<>()).add(position);
         return position;
@@ -92,6 +107,22 @@ public class PositionManager {
      */
     public SellResult sellQuantity(Symbol symbol, double sellQuantity, double sellPrice, long sellOrderId,
             long timestamp) {
+        return sellQuantity(symbol, sellQuantity, sellPrice, sellOrderId, timestamp, 0.0);
+    }
+
+    /**
+     * 卖出指定数量的仓位
+     *
+     * @param symbol        交易标的
+     * @param sellQuantity  卖出数量
+     * @param sellPrice     卖出价格
+     * @param sellOrderId   卖出订单ID
+     * @param timestamp     卖出时间戳
+     * @param feeRate       卖出手续费率
+     * @return 卖出结果
+     */
+    public SellResult sellQuantity(Symbol symbol, double sellQuantity, double sellPrice, long sellOrderId,
+            long timestamp, double feeRate) {
         if (symbol == null) {
             throw new IllegalArgumentException("Symbol cannot be null");
         }
@@ -101,13 +132,16 @@ public class PositionManager {
         if (sellPrice <= 0) {
             throw new IllegalArgumentException("Sell price must be positive");
         }
+        if (feeRate < 0 || feeRate > 1) {
+            throw new IllegalArgumentException("Fee rate must be between 0 and 1");
+        }
 
         List<Position> symbolPositions = positions.get(symbol);
         if (symbolPositions == null || symbolPositions.isEmpty()) {
             return SellResult.empty();
         }
 
-        return executeSell(symbolPositions, sellQuantity, sellPrice, sellOrderId, timestamp);
+        return executeSell(symbolPositions, sellQuantity, sellPrice, sellOrderId, timestamp, feeRate);
     }
 
     /**
@@ -146,7 +180,7 @@ public class PositionManager {
      * 执行卖出操作
      */
     private SellResult executeSell(List<Position> positions, double sellQuantity, double sellPrice, long sellOrderId,
-            long timestamp) {
+            long timestamp, double feeRate) {
         List<Trade> trades = new ArrayList<>();
         double remainingQuantity = sellQuantity;
         Iterator<Position> iterator = positions.iterator();
@@ -161,14 +195,17 @@ public class PositionManager {
             }
 
             double quantityToSell = Math.min(position.getQuantity(), remainingQuantity);
+            double allocatedBuyFee = allocateBuyFee(position, quantityToSell);
 
             // 创建交易记录
-            Trade trade = createTrade(position, quantityToSell, sellPrice, sellOrderId, timestamp);
+            Trade trade = createTrade(position, quantityToSell, sellPrice, sellOrderId, timestamp, allocatedBuyFee,
+                    feeRate);
             trades.add(trade);
 
-            // 更新仓位数量
+            // 更新仓位数量和剩余买入手续费
             double newQuantity = position.getQuantity() - quantityToSell;
             position.setQuantity(newQuantity);
+            position.setBuyFee(Math.max(0.0, position.getBuyFee() - allocatedBuyFee));
             remainingQuantity -= quantityToSell;
 
             // 如果仓位清空，从列表中移除
@@ -180,11 +217,21 @@ public class PositionManager {
         return new SellResult(trades, sellQuantity - remainingQuantity);
     }
 
+    private double allocateBuyFee(Position position, double quantityToSell) {
+        if (position.getQuantity() <= epsilon) {
+            return 0.0;
+        }
+        if (Math.abs(position.getQuantity() - quantityToSell) < epsilon) {
+            return position.getBuyFee();
+        }
+        return position.getBuyFee() * (quantityToSell / position.getQuantity());
+    }
+
     /**
      * 创建交易记录
      */
     private Trade createTrade(Position position, double sellQuantity, double sellPrice, long sellOrderId,
-            long timestamp) {
+            long timestamp, double allocatedBuyFee, double feeRate) {
         Trade trade = new Trade();
         trade.setId(++recordIdCounter);
         trade.setSymbol(position.getSymbol());
@@ -197,15 +244,16 @@ public class PositionManager {
         trade.setQuantity(sellQuantity);
         trade.setHoldDays(DateUtils.getDaysBetween(position.getTimestamp(), timestamp));
 
-        // 计算成本、收入和利润
-        double cost = sellQuantity * position.getPrice();
-        double revenue = sellQuantity * sellPrice;
+        double cost = sellQuantity * position.getPrice() + allocatedBuyFee;
+        double grossRevenue = sellQuantity * sellPrice;
+        double sellFee = grossRevenue * feeRate;
+        double revenue = grossRevenue - sellFee;
         double profit = revenue - cost;
 
         trade.setCost(cost);
         trade.setRevenue(revenue);
         trade.setProfit(profit);
-        trade.setProfitRate(sellPrice / position.getPrice());
+        trade.setProfitRate(cost > 0 ? profit / cost : 0.0);
 
         return trade;
     }
@@ -215,7 +263,7 @@ public class PositionManager {
      */
     private Position copyPosition(Position original) {
         return new Position(original.getSymbol(), original.getOrderId(), original.getPrice(), original.getQuantity(),
-                original.getTimestamp());
+                original.getBuyFee(), original.getTimestamp());
     }
 
     @Override

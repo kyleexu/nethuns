@@ -30,11 +30,7 @@ public class FeeCalculator {
      */
     public double calculateTotalCost(double quantity, double price) {
         validateQuantityAndPrice(quantity, price);
-
-        double cost = quantity * price;
-        double fee = cost * feeRate;
-        totalFees += fee;
-        return cost + fee;
+        return quantity * price + calculateFee(quantity, price);
     }
 
     /**
@@ -46,11 +42,7 @@ public class FeeCalculator {
      */
     public double calculateRevenue(double quantity, double price) {
         validateQuantityAndPrice(quantity, price);
-
-        double grossRevenue = quantity * price;
-        double fee = grossRevenue * feeRate;
-        totalFees += fee;
-        return grossRevenue - fee;
+        return quantity * price - calculateFee(quantity, price);
     }
 
     /**
@@ -75,6 +67,18 @@ public class FeeCalculator {
     public double calculateFee(double quantity, double price) {
         validateQuantityAndPrice(quantity, price);
         return quantity * price * feeRate;
+    }
+
+    /**
+     * 累计一笔已成交手续费
+     *
+     * @param fee 手续费金额
+     */
+    public void addFee(double fee) {
+        if (fee < 0 || Double.isNaN(fee) || Double.isInfinite(fee)) {
+            throw new IllegalArgumentException("Fee must be a non-negative valid number: " + fee);
+        }
+        totalFees += fee;
     }
 
     /**

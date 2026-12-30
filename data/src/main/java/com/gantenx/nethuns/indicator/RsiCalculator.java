@@ -50,8 +50,7 @@ public class RsiCalculator {
 
         // 第三步：使用Wilder's smoothing计算后续的RSI值
         // 添加第一个RSI值
-        double rs = avgGain / (avgLoss == 0 ? 1 : avgLoss);
-        double rsi = 100 - (100 / (1 + rs));
+        double rsi = toRsi(avgGain, avgLoss);
         rsiMap.put(timestamps.get(RSI_PERIOD), rsi);
 
         // 计算剩余的RSI值
@@ -64,15 +63,19 @@ public class RsiCalculator {
             avgGain = ((avgGain * (RSI_PERIOD - 1)) + gain) / RSI_PERIOD;
             avgLoss = ((avgLoss * (RSI_PERIOD - 1)) + loss) / RSI_PERIOD;
 
-            // 避免除以零
-            rs = avgGain / (avgLoss == 0 ? 1e-10 : avgLoss);
-            rsi = 100 - (100 / (1 + rs));
-
-            // 确保RSI在0-100范围内
-            rsi = Math.min(100, Math.max(0, rsi));
+            rsi = toRsi(avgGain, avgLoss);
             rsiMap.put(timestamps.get(i + 1), rsi);
         }
 
         return rsiMap;
+    }
+
+    private static double toRsi(double avgGain, double avgLoss) {
+        if (avgLoss == 0) {
+            return avgGain == 0 ? 50.0 : 100.0;
+        }
+        double rs = avgGain / avgLoss;
+        double rsi = 100 - (100 / (1 + rs));
+        return Math.min(100, Math.max(0, rsi));
     }
 }

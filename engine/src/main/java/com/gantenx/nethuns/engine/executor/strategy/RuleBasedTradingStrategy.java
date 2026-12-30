@@ -4,6 +4,7 @@ import com.gantenx.nethuns.commons.enums.Proportion;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.engine.TradeEngine;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
+import com.gantenx.nethuns.engine.model.Position;
 import com.gantenx.nethuns.engine.rule.Rule;
 
 
@@ -82,15 +83,18 @@ public class RuleBasedTradingStrategy implements TradingStrategy {
             return TradingDecision.hold("No stop loss/take profit configured");
         }
 
-        // 这里需要计算当前持仓的盈亏百分比
-        // 简化实现，实际应该计算持仓的平均成本和当前价格
-        double currentBalance = engine.getBalance();
-        double positionValue = engine.getPositionAsset();
-        double totalValue = currentBalance + positionValue;
+        double quantity = engine.getQuantity(symbol);
+        if (quantity <= 0) {
+            return TradingDecision.hold("No position to evaluate stop loss/take profit");
+        }
 
-        // 假设初始资金来自配置或引擎
-        double initialBalance = engine.getConfig().getInitialBalance();
-        double profitLossPercentage = ((totalValue - initialBalance) / initialBalance) * 100;
+        double averageCost = Position.getAveragePrice(engine.getPositions(symbol), Long.MAX_VALUE);
+        if (averageCost <= 0) {
+            return TradingDecision.hold("Unable to determine position cost");
+        }
+
+        double currentPrice = engine.getCurrentPrice(symbol);
+        double profitLossPercentage = ((currentPrice - averageCost) / averageCost) * 100;
 
         if (stopLoss > 0 && profitLossPercentage <= -stopLoss) {
             return TradingDecision.sell(Proportion.PROPORTION_OF_100,

@@ -1,0 +1,58 @@
+package com.gantenx.nethuns.engine.executor;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import com.gantenx.nethuns.commons.enums.Proportion;
+import com.gantenx.nethuns.commons.enums.Symbol;
+import com.gantenx.nethuns.commons.model.Candle;
+import com.gantenx.nethuns.engine.TradeEngine;
+import com.gantenx.nethuns.engine.config.ExecutorConfig;
+import com.gantenx.nethuns.engine.executor.strategy.TradingDecision;
+import com.gantenx.nethuns.engine.executor.strategy.TradingStrategy;
+import com.gantenx.nethuns.engine.model.Order;
+import com.gantenx.nethuns.engine.model.TradeRecord;
+
+class TradeExecutorLookaheadTest {
+
+    private static final long DAY = 24L * 3600 * 1000;
+    private static final long T1 = 1_704_067_200_000L;
+    private static final long T2 = T1 + DAY;
+    private static final long T3 = T2 + DAY;
+
+    @Test
+    void signalOnCloseIsFilledAtNextOpen() {
+        Map<Long, Candle> klines = new LinkedHashMap<>();
+        klines.put(T1, new Candle(T1, 10.0, 10.0, 10.0, 10.0, 1.0));
+        klines.put(T2, new Candle(T2, 11.0, 20.0, 11.0, 20.0, 1.0));
+        klines.put(T3, new Candle(T3, 30.0, 30.0, 30.0, 30.0, 1.0));
+
+        TradingStrategy strategy = new TradingStrategy() {
+            @Override
+            public String getName() {
+                return "close-breakout";
+            }
+
+            @Override
+            public TradingDecision decide(TradeEngine engine, Symbol symbol, long timestamp) {
+                Candle candle = klines.get(timestamp);
+                if (candle.getClose() > 15.0 && engine.getQuantity(symbol) <= 0) {
+                    return TradingDecision.buy(Proportion.PROPORTION_OF_100, "close breakout");
+                }
+                return TradingDecision.hold("wait");
+            }
+        };
+
+        TradeExecutor executor =
+                new TradeExecutor(klines, Symbol.QQQUSD, strategy, ExecutorConfig.testConfig());
+        executor.execute();
+        TradeRecord record = executor.getTradeRecord();
+
+        assertFalse(record.getOrders().isEmpty());
+        Order buyOrder = record.getOrders().get(0);
+        assertEquals(T3, buyOrder.getTimestamp());
+        assertEquals(30.0, buyOrder.getPrice(), 1e-9);
+    }
+}

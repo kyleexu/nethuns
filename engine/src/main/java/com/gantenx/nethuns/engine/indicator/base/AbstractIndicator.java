@@ -3,10 +3,8 @@ package com.gantenx.nethuns.engine.indicator.base;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
-import org.jfree.chart.JFreeChart;
 import com.gantenx.nethuns.commons.model.Candle;
 import lombok.extern.slf4j.Slf4j;
-
 
 @Slf4j
 public abstract class AbstractIndicator<T> implements Indicator<T> {
@@ -30,11 +28,9 @@ public abstract class AbstractIndicator<T> implements Indicator<T> {
         return getClass().getSimpleName();
     }
 
-
     protected List<Long> getTimestamps() {
         return timestamps;
     }
-
 
     protected abstract Map<Long, T> calculate();
 
@@ -43,5 +39,7 @@ public abstract class AbstractIndicator<T> implements Indicator<T> {
         return resultMap.get(timestamp);
     }
 
-    public abstract JFreeChart getChart();
+    public Map<Long, T> getResultMap() {
+        return resultMap;
+    }
 }

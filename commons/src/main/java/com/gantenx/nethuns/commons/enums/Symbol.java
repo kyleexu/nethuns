@@ -2,12 +2,12 @@ package com.gantenx.nethuns.commons.enums;
 
 import static com.gantenx.nethuns.commons.enums.Currency.*;
 import static com.gantenx.nethuns.commons.enums.From.BINANCE;
-import static com.gantenx.nethuns.commons.enums.From.CSV;
+import static com.gantenx.nethuns.commons.enums.From.FUTU;
 
 public enum Symbol {
-    QQQUSD(QQQ, USD, CSV, "data/QQQ.csv"),
-    TQQQUSD(TQQQ, USD, CSV, "data/TQQQ.csv"),
-    SQQQUSD(SQQQ, USD, CSV, "data/SQQQ.csv"),
+    QQQUSD(QQQ, USD, FUTU, "US.QQQ"),
+    TQQQUSD(TQQQ, USD, FUTU, "US.TQQQ"),
+    SQQQUSD(SQQQ, USD, FUTU, "US.SQQQ"),
     BTCUSDT(BTC, USDT, BINANCE, null),
     ETHUSDT(ETH, USDT, BINANCE, null),
     DOGEUSDT(DOGE, USDT, BINANCE, null),

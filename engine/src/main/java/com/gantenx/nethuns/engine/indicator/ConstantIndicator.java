@@ -3,7 +3,6 @@ package com.gantenx.nethuns.engine.indicator;
 
 import java.util.HashMap;
 import java.util.Map;
-import org.jfree.chart.JFreeChart;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.engine.indicator.base.AbstractIndicator;
 
@@ -39,10 +38,5 @@ public class ConstantIndicator<T> extends AbstractIndicator<T> {
             map.put(timestamp, value);
         }
         return map;
-    }
-
-    @Override
-    public JFreeChart getChart() {
-        return null;
     }
 }

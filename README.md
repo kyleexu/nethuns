@@ -6,19 +6,19 @@
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/xukyle-area/nethuns/pulls)
 
-> 自动化交易系统
+> 量化回测工具
 
 ## 📋 项目概述
-Nethuns 是一个基于 Java 和 Spring Boot 构建的自动化交易系统，主要用于加密货币交易策略的回测和实盘交易。该系统支持多种技术指标分析，并提供了完整的数据获取、策略执行和图表分析功能。
+Nethuns 是一个基于 Java 的量化回测工具，主要用于按规则在历史 K 线上执行交易策略，并导出结果。当前可用能力是历史数据获取、指标计算、规则回测和图表导出。实盘下单尚未实现。
 
 ## 🚀 主要功能
 
-- **多数据源支持**：支持 Binance API 和 CSV 文件数据源
-- **技术指标分析**：内置 RSI、移动平均线、交叉指标等多种技术指标
+- **多数据源支持**：支持 Binance API、Futu OpenAPI 和 CSV 文件数据源
+- **技术指标分析**：内置 RSI、交叉指标，以及 MACD 计算
 - **交易策略**：支持自定义交易规则和策略
-- **实时数据**：WebSocket 实时数据推送
-- **图表分析**：基于 JFreeChart 的可视化图表生成
-- **回测系统**：完整的历史数据回测功能
+- **实时数据**：WebSocket 可订阅 Binance 行情并输出日志
+- **图表分析**：回测结束后导出可直接打开的静态 HTML 报告
+- **回测系统**：按“上一根收盘出信号、下一根开盘成交”执行历史回测
 - **Excel 导出**：支持交易结果导出为 Excel 格式
 
 ## 📁 项目架构
@@ -28,10 +28,9 @@ Nethuns 是一个基于 Java 和 Spring Boot 构建的自动化交易系统，�
 ```
 nethuns/
 ├── commons/          # 公共组件和工具类
-├── data/            # 数据获取和处理模块
-├── engine/          # 交易引擎和图表生成
-├── strategy/        # 交易策略和应用入口
-└── trade/          # 交易执行相关功能
+├── data/             # 数据获取和处理模块
+├── engine/           # 回测引擎和图表生成
+└── strategy/         # 交易策略和应用入口
 ```
 
 ### 模块详细说明
@@ -43,14 +42,15 @@ nethuns/
 
 #### 📊 Data 模块
 - Binance API 集成（REST 和 WebSocket）
+- Futu OpenAPI 历史 K 线
 - CSV 数据读取
 - Retrofit HTTP 客户端配置
 - 数据转换和处理
 
 #### ⚙️ Engine 模块
-- 技术指标计算（RSI、移动平均等）
+- 技术指标封装（RSI、交叉指标）
 - 交易规则引擎
-- 图表生成和可视化
+- HTML 回测报告导出
 - 回测执行引擎
 
 #### 🎯 Strategy 模块
@@ -59,11 +59,6 @@ nethuns/
 - REST API 控制器
 - 应用配置和日志
 
-#### 💰 Trade 模块
-- 交易执行逻辑
-- 订单管理
-- 风险控制
-
 ## 🛠️ 技术栈
 
 - **框架**：Spring Boot 2.7.18
@@ -71,7 +66,7 @@ nethuns/
 - **Java 版本**：Java 8
 - **HTTP 客户端**：Retrofit2 + OkHttp3
 - **WebSocket**：Java-WebSocket
-- **图表库**：JFreeChart
+- **报告展示**：静态 HTML + Canvas
 - **Excel 处理**：Apache POI
 - **JSON 处理**：Gson
 - **日志**：Logback + SLF4J
@@ -83,7 +78,8 @@ nethuns/
 
 - Java 8 或更高版本
 - Maven 3.6+
-- Binance API 密钥（如需实盘交易）
+- Binance API 密钥（仅签名接口需要；加密货币公共行情可不配置）
+- Futu AppKey 和 Ed25519 私钥（美股 ETF 回测需要）
 
 ### 安装步骤
 
@@ -98,12 +94,14 @@ nethuns/
    mvn clean install
    ```
 
-3. **配置 API 密钥**（如需实盘交易）
+3. **配置 API 密钥**（仅签名接口需要）
 
    **方法 1：使用环境变量（推荐）**
    ```bash
    export BINANCE_API_KEY=your_api_key_here
    export BINANCE_API_SECRET=your_api_secret_here
+   export FUTU_APP_KEY=your_futu_app_key_here
+   export FUTU_PRIVATE_KEY_FILE=/absolute/path/to/futu-private.pem
    ```
    
    **方法 2：使用 .env 文件**
@@ -114,6 +112,8 @@ nethuns/
    # 编辑 .env 文件，填入真实的 API 密钥
    # BINANCE_API_KEY=your_api_key_here
    # BINANCE_API_SECRET=your_api_secret_here
+   # FUTU_APP_KEY=your_futu_app_key_here
+   # FUTU_PRIVATE_KEY_FILE=/absolute/path/to/futu-private.pem
    ```
    
    **方法 3：使用启动脚本**
@@ -156,28 +156,36 @@ nethuns/
 ```java
 public class RsiStrategy {
     public static void main(String[] args) {
-        Symbol symbol = Symbol.BTCUSDT;
+        Symbol symbol = Symbol.QQQUSD;
         String startStr = "20240101";
         String endStr = "20241001";
         long start = DateUtils.getTimestamp(startStr);
         long end = DateUtils.getTimestamp(endStr);
-        
-        // 获取历史K线数据
-        Map<Long, Kline> klineMap = KlineService.getKLineMap(symbol, Period.D_1, start, end);
-        
-        // 创建RSI指标
+
+        Map<Long, Candle> klineMap = CandleService.getKLineMap(symbol, Period.D_1, start, end);
+
         RsiIndicator rsiIndicator = new RsiIndicator(klineMap);
-        
-        // 定义交易规则
         CrossedDownIndicatorRule buyRule = new CrossedDownIndicatorRule(rsiIndicator, 30.0d);
         CrossedUpIndicatorRule sellRule = new CrossedUpIndicatorRule(rsiIndicator, 70.0d);
-        
-        // 执行回测
-        TradeExecutor tradeExecutor = new TradeExecutor(klineMap, symbol, buyRule, sellRule);
+
+        ExecutorConfig config = ExecutorConfig.defaultConfig()
+                .setVerboseLogging(true)
+                .setExportFilePrefix("rsi_strategy_result");
+        RuleBasedTradingStrategy strategy =
+                new RuleBasedTradingStrategy("RSI Strategy", buyRule, sellRule, config);
+
+        TradeExecutor tradeExecutor = new TradeExecutor(klineMap, symbol, strategy, config);
+        tradeExecutor.addIndicator("RSI", rsiIndicator.getResultMap());
         TradeExecutor.processAndExport(tradeExecutor);
     }
 }
 ```
+
+回测约定：
+
+- 指标使用当日收盘价计算
+- 买卖信号在下一根 K 线开盘价成交
+- 手续费计入账户余额和单笔盈亏
 
 ### 实时数据获取
 
@@ -195,7 +203,7 @@ public class SocketMain {
 ## 📊 支持的交易对
 
 - **加密货币**：BTC/USDT, ETH/USDT, DOGE/USDT, PEPE/USDT, SOL/USDT
-- **美股 ETF**：QQQ/USD, TQQQ/USD, SQQQ/USD
+- **美股 ETF**：QQQ/USD, TQQQ/USD, SQQQ/USD（通过 Futu `US.QQQ` / `US.TQQQ` / `US.SQQQ` 拉取）
 
 ## 🔧 配置说明
 
@@ -207,10 +215,23 @@ public class SocketMain {
 
 ### API 配置
 
-Binance API 配置位于 `Constants.java` 文件中：
+Binance REST 地址位于 `Constants.java`：
 ```java
 public static final String BINANCE_URL = "https://api.binance.com";
 ```
+
+签名接口读取环境变量 `BINANCE_API_KEY` 和 `BINANCE_API_SECRET`。公共 K 线接口不需要密钥。
+
+美股历史 K 线走 Futu HTTP OpenAPI：
+
+```bash
+FUTU_APP_KEY=your_futu_app_key_here
+FUTU_PRIVATE_KEY_FILE=/absolute/path/to/futu-private.pem
+FUTU_HOST=https://webapi.futunn.com
+FUTU_AUTYPE=0
+```
+
+`FUTU_AUTYPE`：`0` 不复权，`1` 前复权，`2` 后复权。默认 `0`，与原先 CSV 未复权价格对齐。
 
 ### 性能参数
 
@@ -222,16 +243,19 @@ public static final String BINANCE_URL = "https://api.binance.com";
 
 ## 📁 数据存储
 
-- **导出数据**：`alpha/export/` 目录下按日期和时间组织
+- **导出数据**：`alpha/export/` 目录下按日期和时间组织，包含 Excel 和 HTML 回测报告。直接用浏览器打开 HTML 即可查看 K 线、成交和 RSI
 - **CSV 数据**：`data/` 目录存放历史数据文件
 - **日志文件**：`alpha/logs/` 目录
 
-## � 测试
+## 测试
 
-目前项目暂未包含单元测试，这是一个待改进的方面。建议：
-- 为核心交易逻辑添加单元测试
-- 为技术指标计算添加测试用例
-- 添加集成测试验证 API 调用
+运行全部单元测试：
+
+```bash
+mvn test
+```
+
+当前测试覆盖手续费计算、买卖记账、回测成交时点、规则组合、RSI、交易日 CSV 读取、Futu 签名和 K 线字段映射，以及 HTML 报告渲染。Binance / Futu 实盘接口仍未纳入自动化测试。
 
 ## 🔧 故障排除
 
@@ -260,24 +284,22 @@ A: 确保系统支持图形界面，或在无头模式下运行：`-Djava.awt.he
 ## 🗺️ 发展路线图
 
 ### 已完成
-- ✅ 基础交易系统架构
-- ✅ Binance API 集成
+- ✅ 基础回测架构
+- ✅ Binance 行情 API 集成
 - ✅ RSI 策略实现
 - ✅ 图表生成和数据导出
-- ✅ WebSocket 实时数据支持
+- ✅ WebSocket 行情订阅
+- ✅ 核心回测单元测试
 
 ### 进行中
 - 🔄 更多技术指标（MACD、布林带等）
-- 🔄 风险管理模块优化
-- 🔄 Web UI 界面开发
+- 🔄 回测报告中的风险指标
 
 ### 计划中
-- 📋 单元测试覆盖
 - 📋 数据库持久化
+- 📋 实盘下单与对账
 - 📋 多交易所支持
-- 📋 机器学习策略集成
 - 📋 实时告警系统
-- 📋 策略回测报告优化
 
 ## ⚠️ 免责声明
 

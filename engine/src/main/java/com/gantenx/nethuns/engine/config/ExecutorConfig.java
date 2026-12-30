@@ -20,7 +20,7 @@ public class ExecutorConfig {
     // 导出文件前缀
     private String exportFilePrefix = "trade_result";
 
-    // 是否生成图表
+    // 是否生成 HTML 回测报告
     private boolean generateChart = true;
 
     // 是否启用详细日志
