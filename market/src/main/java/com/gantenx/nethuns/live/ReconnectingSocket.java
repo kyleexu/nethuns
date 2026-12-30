@@ -55,6 +55,10 @@ public abstract class ReconnectingSocket {
 
     protected abstract void onText(WebSocket webSocket, String text);
 
+    protected OkHttpClient httpClient() {
+        return HTTP;
+    }
+
     protected void onClosed() {}
 
     private void loop() {
@@ -64,7 +68,7 @@ public abstract class ReconnectingSocket {
             final AtomicBoolean opened = new AtomicBoolean(false);
             final AtomicBoolean closed = new AtomicBoolean(false);
             Request request = new Request.Builder().url(url()).build();
-            socket = HTTP.newWebSocket(request, new WebSocketListener() {
+            socket = httpClient().newWebSocket(request, new WebSocketListener() {
                 @Override
                 public void onOpen(WebSocket webSocket, Response response) {
                     opened.set(true);

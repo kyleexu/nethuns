@@ -16,7 +16,9 @@ public class RetrofitClient {
 
     public static Retrofit getRetrofitInstance() {
         if (retrofit == null) {
-            okHttpClient = new OkHttpClient.Builder().addInterceptor(new AuthInterceptor()).build();
+            OkHttpClient.Builder builder = new OkHttpClient.Builder().addInterceptor(new AuthInterceptor());
+            BinanceEndpoints.applyProxy(builder);
+            okHttpClient = builder.build();
 
             retrofit = new Retrofit.Builder().baseUrl(withSlash(BINANCE_URL))
                     .addConverterFactory(GsonConverterFactory.create()).client(okHttpClient).build();
@@ -26,7 +28,9 @@ public class RetrofitClient {
 
     public static Retrofit getMarketRetrofit() {
         if (marketRetrofit == null) {
-            marketHttpClient = new OkHttpClient.Builder().build();
+            OkHttpClient.Builder builder = new OkHttpClient.Builder();
+            BinanceEndpoints.applyProxy(builder);
+            marketHttpClient = builder.build();
             marketRetrofit = new Retrofit.Builder().baseUrl(withSlash(BinanceEndpoints.restBase()))
                     .addConverterFactory(GsonConverterFactory.create()).client(marketHttpClient).build();
         }

@@ -55,7 +55,8 @@ public class MarketController {
         Symbol symbol = Symbol.valueOf(rawSymbol.trim().toUpperCase());
         Period period = Period.fromDesc(rawPeriod);
         long startTs = BacktestService.parseDate(start);
-        long endTs = BacktestService.parseDate(end);
+        // Inclusive end-of-day so REST history covers the whole requested end date.
+        long endTs = BacktestService.parseDate(end) + Period.D_1.getMillisecond() - 1L;
         Map<Long, Candle> klineMap = new TreeMap<Long, Candle>(marketData.getKLineMap(symbol, period, startTs, endTs));
         List<Map<String, Object>> candles = new ArrayList<Map<String, Object>>();
         for (Map.Entry<Long, Candle> entry : klineMap.entrySet()) {

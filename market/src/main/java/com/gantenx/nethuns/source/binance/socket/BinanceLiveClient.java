@@ -2,6 +2,7 @@ package com.gantenx.nethuns.source.binance.socket;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import com.gantenx.nethuns.QuoteSnapshot;
 import com.gantenx.nethuns.commons.enums.From;
 import com.gantenx.nethuns.commons.enums.Period;
@@ -10,12 +11,27 @@ import com.gantenx.nethuns.live.LiveMarketHub;
 import com.gantenx.nethuns.live.LiveMarketParser;
 import com.gantenx.nethuns.live.ReconnectingSocket;
 import com.gantenx.nethuns.source.binance.BinanceEndpoints;
+import okhttp3.OkHttpClient;
 import okhttp3.WebSocket;
 
 public class BinanceLiveClient extends ReconnectingSocket {
 
+    private static final OkHttpClient HTTP = proxiedClient();
+
     public BinanceLiveClient() {
         super("binance-live");
+    }
+
+    @Override
+    protected OkHttpClient httpClient() {
+        return HTTP;
+    }
+
+    private static OkHttpClient proxiedClient() {
+        OkHttpClient.Builder builder = new OkHttpClient.Builder().pingInterval(20, TimeUnit.SECONDS)
+                .readTimeout(0, TimeUnit.MILLISECONDS);
+        BinanceEndpoints.applyProxy(builder);
+        return builder.build();
     }
 
     @Override

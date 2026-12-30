@@ -206,7 +206,7 @@ public class RsiStrategy {
 ```java
 public class SocketMain {
     public static void main(String[] args) {
-        String binanceUrl = "wss://data-stream.binance.vision/stream";
+        String binanceUrl = "wss://stream.binance.com:9443/stream";
         SocketTask.startSocketJob(binanceUrl, Callback::klineCallback, 
                                 Collections.singleton(Symbol.BTCUSDT),
                                 Subscriber::subscribeKline);
@@ -270,7 +270,7 @@ NETHUNS_EXECUTION=paper
 - **报告 API**：`GET /api/reports` 列出已导出报告，`GET /api/reports/{id}` 返回报告 JSON（含摘要、K 线、资金曲线、订单和成交）。前端仓库 [nethuns-front](https://github.com/kyleexu/nethuns-front) 通过这些接口浏览报告
 - **回测 API**：`POST /api/backtests` 提交 RSI 回测，`GET /api/backtests/{id}` 查询任务状态
 - **行情 API**：`GET /api/symbols`、`GET /api/quote?symbol=`、`GET /api/klines?symbol=&period=&start=&end=`、`GET /api/stream?symbol=&period=`（SSE 实时推送）
-- **Binance 行情入口**：优先 `api.binance.com` / `stream.binance.com`，不可达时改用 `data-api.binance.vision` / `data-stream.binance.vision`。可用 `BINANCE_MARKET_URL`、`BINANCE_STREAM_URL` 覆盖
+- **Binance 行情入口**：使用原来的 `https://api.binance.com` 和 `wss://stream.binance.com:9443/stream`。若设置了 `HTTPS_PROXY` / `HTTP_PROXY`，REST 和 WebSocket 会走该代理。主站不可达时仍可回退到 `data-api.binance.vision` / `data-stream.binance.vision`。可用 `BINANCE_MARKET_URL`、`BINANCE_STREAM_URL` 覆盖
 - **仿真盘 API**：`GET /api/paper/session`，`POST /api/paper/session/start`，`POST /api/paper/session/stop`。仿真盘不下真单
 - **执行源 API**：`GET /api/execution` 报告当前执行源；Binance / Futu 实盘下单仍未实现
 - **CSV 数据**：`data/` 目录存放历史数据文件
