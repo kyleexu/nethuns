@@ -39,7 +39,6 @@ class HtmlReportExporterTest {
         assertTrue(html.contains("Nethuns 回测报告"));
         assertTrue(html.contains("\"symbol\":\"QQQUSD\""));
         assertTrue(html.contains("\"side\":\"BUY\""));
-        assertTrue(html.contains("\"name\":\"RSI\""));
         assertTrue(html.contains("priceChart"));
         assertTrue(html.contains("\"winRate\":"));
         assertTrue(html.contains("\"buyHoldReturnPct\":"));

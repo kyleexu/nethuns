@@ -87,9 +87,10 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$.reportId").isString()).andReturn();
         String reportId = job.getResponse().getContentAsString().replaceAll(".*\"reportId\":\"([^\"]+)\".*", "$1");
         mockMvc.perform(get("/api/reports/" + reportId)).andExpect(status().isOk())
-                .andExpect(jsonPath("$.strategy").value("RSI")).andExpect(jsonPath("$.period").value("1d"))
-                .andExpect(jsonPath("$.params.rsiBuy").value(30.0)).andExpect(jsonPath("$.indicators[0].name").value("RSI"))
-                .andExpect(jsonPath("$.indicators[0].values", hasSize(greaterThan(0))))
+                .andExpect(jsonPath("$.period").value("1d"))
+                .andExpect(jsonPath("$.strategy").doesNotExist())
+                .andExpect(jsonPath("$.params").doesNotExist())
+                .andExpect(jsonPath("$.indicators", hasSize(0)))
                 .andExpect(jsonPath("$.equity", hasSize(greaterThan(0))))
                 .andExpect(jsonPath("$.buyHoldEquity", hasSize(greaterThan(0))))
                 .andExpect(jsonPath("$.summary.winRate").isNumber())

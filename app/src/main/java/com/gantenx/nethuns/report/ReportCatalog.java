@@ -55,13 +55,13 @@ public class ReportCatalog {
         syncFromDisk();
         if (repository != null) {
             try {
-                return repository.load(id);
+                return withoutRsi(repository.load(id));
             } catch (ReportNotFoundException ignored) {
                 // Fall through to files so a just-exported report is still readable.
             }
         }
         Path file = resolveFile(id);
-        return readPayload(file);
+        return withoutRsi(readPayload(file));
     }
 
     public void syncFromDisk() {
@@ -220,6 +220,35 @@ public class ReportCatalog {
             log.warn("Skip unreadable report {}", file, e);
             return null;
         }
+    }
+
+    @SuppressWarnings("unchecked")
+    static Map<String, Object> withoutRsi(Map<String, Object> payload) {
+        if (payload == null) {
+            return null;
+        }
+        Object indicators = payload.get("indicators");
+        if (indicators instanceof List) {
+            List<Object> kept = new ArrayList<Object>();
+            for (Object item : (List<Object>) indicators) {
+                if (!(item instanceof Map)) {
+                    kept.add(item);
+                    continue;
+                }
+                Object name = ((Map<String, Object>) item).get("name");
+                if (name != null && "RSI".equalsIgnoreCase(String.valueOf(name))) {
+                    continue;
+                }
+                kept.add(item);
+            }
+            payload.put("indicators", kept);
+        }
+        Object strategy = payload.get("strategy");
+        if (strategy != null && "RSI".equalsIgnoreCase(String.valueOf(strategy))) {
+            payload.remove("strategy");
+        }
+        payload.remove("params");
+        return payload;
     }
 
     private Map<String, Object> readPayload(Path file) {

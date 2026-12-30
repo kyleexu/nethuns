@@ -103,7 +103,6 @@ public class BacktestService {
                     new RuleBasedTradingStrategy("RSI Strategy", buyRule, sellRule, config);
             TradeExecutor tradeExecutor = new TradeExecutor(klineMap, symbol, strategy, config,
                     BrokerFactory.createBacktest(symbol, klineMap));
-            tradeExecutor.addIndicator("RSI", rsiIndicator.getResultMap());
             tradeExecutor.setReportMeta(reportMeta(request, period));
             TradeExecutor.processAndExport(tradeExecutor);
             reports.syncFromDisk();

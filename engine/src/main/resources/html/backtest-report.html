@@ -39,7 +39,7 @@
     .panel { padding: 14px; margin-top: 16px; overflow-x: auto; }
     .panel h2 { margin: 0 0 10px; font-size: 15px; }
     canvas { width: 100%; height: 360px; display: block; background: #10161d; border-radius: 8px; }
-    #rsiChart { height: 180px; }
+    #equityChart { height: 220px; }
     .hint { color: var(--muted); font-size: 12px; margin-top: 8px; }
     table { width: 100%; border-collapse: collapse; }
     th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); }
@@ -58,14 +58,15 @@
     <div class="cards" id="cards"></div>
   </header>
   <main>
+    <section class="panel" id="equityPanel" hidden>
+      <h2>资金曲线</h2>
+      <canvas id="equityChart"></canvas>
+      <div class="hint">与 K 线共用时间轴。蓝线是策略资金，灰线是同期买入持有。</div>
+    </section>
     <section class="panel">
       <h2>K 线与成交</h2>
       <canvas id="priceChart"></canvas>
       <div class="hint">滚轮缩放，拖动平移，悬停查看开高低收。绿色标记买入，橙色标记卖出。</div>
-    </section>
-    <section class="panel" id="rsiPanel" hidden>
-      <h2>RSI</h2>
-      <canvas id="rsiChart"></canvas>
     </section>
     <section class="panel">
       <h2>订单</h2>
@@ -106,13 +107,7 @@
     function renderSummary() {
       const s = REPORT.summary || {};
       document.getElementById("title").textContent = REPORT.title || "Nethuns 回测报告";
-      const params = REPORT.params || {};
       const strategyBits = [REPORT.symbol || "", REPORT.period || ""];
-      if (params.rsiBuy != null && params.rsiSell != null) {
-        strategyBits.push("RSI " + fmt(params.rsiBuy, 0) + "/" + fmt(params.rsiSell, 0));
-      } else if (REPORT.strategy) {
-        strategyBits.push(REPORT.strategy);
-      }
       document.getElementById("subtitle").textContent =
         strategyBits.filter(Boolean).join(" · ") + " · " + fmtDate(REPORT.startDate) + " ~ " + fmtDate(REPORT.endDate);
       const items = [
@@ -246,45 +241,14 @@
       }
     }
 
-    function indicatorSeries(name) {
-      return (REPORT.indicators || []).find(function (item) { return item.name === name; });
+    function seriesByTime(points) {
+      const byTime = {};
+      (points || []).forEach(function (p) { byTime[p.t] = p.v; });
+      return byTime;
     }
 
-    function drawRsi() {
-      const rsi = indicatorSeries("RSI");
-      const panel = document.getElementById("rsiPanel");
-      if (!rsi) {
-        panel.hidden = true;
-        return;
-      }
-      panel.hidden = false;
-      const canvas = document.getElementById("rsiChart");
-      const box = resizeCanvas(canvas);
-      const ctx = box.ctx;
-      const candles = visibleCandles();
-      ctx.clearRect(0, 0, box.width, box.height);
-      if (!candles.length) return;
-
-      const pad = { l: 58, r: 16, t: 12, b: 22 };
-      const plotW = box.width - pad.l - pad.r;
-      const plotH = box.height - pad.t - pad.b;
-      function yOf(v) { return pad.t + (100 - v) / 100 * plotH; }
-
-      ctx.strokeStyle = "#243140";
-      ctx.fillStyle = "#8b98a8";
-      ctx.font = "11px sans-serif";
-      [30, 50, 70].forEach(function (level) {
-        const y = yOf(level);
-        ctx.beginPath();
-        ctx.moveTo(pad.l, y);
-        ctx.lineTo(pad.l + plotW, y);
-        ctx.stroke();
-        ctx.fillText(String(level), 18, y + 4);
-      });
-
-      const byTime = {};
-      (rsi.values || []).forEach(function (p) { byTime[p.t] = p.v; });
-      ctx.strokeStyle = "#60a5fa";
+    function drawLine(ctx, candles, byTime, pad, plotW, plotH, yOf, color) {
+      ctx.strokeStyle = color;
       ctx.beginPath();
       let started = false;
       candles.forEach(function (c, i) {
@@ -296,6 +260,76 @@
         else ctx.lineTo(x, y);
       });
       ctx.stroke();
+    }
+
+    function drawEquity() {
+      const panel = document.getElementById("equityPanel");
+      const equity = REPORT.equity || [];
+      if (!equity.length) {
+        panel.hidden = true;
+        return;
+      }
+      panel.hidden = false;
+      const canvas = document.getElementById("equityChart");
+      const box = resizeCanvas(canvas);
+      const ctx = box.ctx;
+      const candles = visibleCandles();
+      ctx.clearRect(0, 0, box.width, box.height);
+      if (!candles.length) return;
+
+      const equityByTime = seriesByTime(equity);
+      const buyHoldByTime = seriesByTime(REPORT.buyHoldEquity || []);
+      const pad = { l: 58, r: 16, t: 16, b: 28 };
+      const plotW = box.width - pad.l - pad.r;
+      const plotH = box.height - pad.t - pad.b;
+      let min = Infinity, max = -Infinity;
+      candles.forEach(function (c) {
+        [equityByTime[c.t], buyHoldByTime[c.t]].forEach(function (v) {
+          if (v == null) return;
+          min = Math.min(min, v);
+          max = Math.max(max, v);
+        });
+      });
+      if (!isFinite(min) || !isFinite(max)) return;
+      const span = Math.max(max - min, 1e-9);
+      min -= span * 0.06;
+      max += span * 0.06;
+      function yOf(v) { return pad.t + (max - v) / (max - min) * plotH; }
+
+      ctx.strokeStyle = "#243140";
+      ctx.fillStyle = "#8b98a8";
+      ctx.font = "11px sans-serif";
+      for (let i = 0; i <= 4; i++) {
+        const y = pad.t + plotH * i / 4;
+        const value = max - (max - min) * i / 4;
+        ctx.beginPath();
+        ctx.moveTo(pad.l, y);
+        ctx.lineTo(pad.l + plotW, y);
+        ctx.stroke();
+        ctx.fillText(fmt(value), 8, y + 4);
+      }
+
+      drawLine(ctx, candles, buyHoldByTime, pad, plotW, plotH, yOf, "#8b98a8");
+      drawLine(ctx, candles, equityByTime, pad, plotW, plotH, yOf, "#60a5fa");
+
+      ctx.fillStyle = "#8b98a8";
+      const ticks = Math.max(2, Math.min(6, Math.floor(plotW / 92), candles.length));
+      for (let i = 0; i < ticks; i++) {
+        const idx = Math.round(i * (candles.length - 1) / Math.max(ticks - 1, 1));
+        const label = fmtDate(candles[idx].date);
+        const x = xOf(idx, pad.l, plotW, candles.length);
+        ctx.fillText(label, Math.max(pad.l, Math.min(x - 32, box.width - 70)), box.height - 8);
+      }
+
+      if (state.hover >= 0 && state.hover < candles.length) {
+        const c = candles[state.hover];
+        const x = xOf(state.hover, pad.l, plotW, candles.length);
+        ctx.strokeStyle = "#60a5fa";
+        ctx.beginPath();
+        ctx.moveTo(x, pad.t);
+        ctx.lineTo(x, pad.t + plotH);
+        ctx.stroke();
+      }
     }
 
     function table(headers, rows) {
@@ -324,8 +358,8 @@
     }
 
     function redraw() {
+      drawEquity();
       drawPrice();
-      drawRsi();
     }
 
     function bindChart(canvas) {
@@ -377,7 +411,7 @@
     renderSummary();
     renderTables();
     bindChart(document.getElementById("priceChart"));
-    bindChart(document.getElementById("rsiChart"));
+    bindChart(document.getElementById("equityChart"));
     window.addEventListener("resize", redraw);
     redraw();
   </script>
