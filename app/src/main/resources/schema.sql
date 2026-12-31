@@ -17,7 +17,13 @@ CREATE TABLE IF NOT EXISTS report (
   order_count BIGINT,
   exported_at TEXT,
   modified_at BIGINT,
-  payload_json TEXT NOT NULL
+  payload_json TEXT NOT NULL,
+  params_json TEXT,
+  fees DOUBLE PRECISION,
+  win_count BIGINT,
+  loss_count BIGINT,
+  win_rate DOUBLE PRECISION,
+  max_drawdown_pct DOUBLE PRECISION
 );
 
 CREATE TABLE IF NOT EXISTS backtest_job (
@@ -65,6 +71,22 @@ CREATE TABLE IF NOT EXISTS backtest_order (
   price DOUBLE PRECISION,
   quantity DOUBLE PRECISION,
   PRIMARY KEY (report_id, order_index)
+);
+
+CREATE TABLE IF NOT EXISTS backtest_trade (
+  report_id TEXT NOT NULL,
+  trade_index INTEGER NOT NULL,
+  buy_time BIGINT,
+  sell_time BIGINT,
+  buy_date TEXT,
+  sell_date TEXT,
+  buy_price DOUBLE PRECISION,
+  sell_price DOUBLE PRECISION,
+  quantity DOUBLE PRECISION,
+  profit DOUBLE PRECISION,
+  profit_rate DOUBLE PRECISION,
+  hold_days BIGINT,
+  PRIMARY KEY (report_id, trade_index)
 );
 
 CREATE TABLE IF NOT EXISTS paper_order (

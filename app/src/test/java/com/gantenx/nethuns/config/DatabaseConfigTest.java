@@ -29,7 +29,9 @@ class DatabaseConfigTest {
         new DatabaseConfig().dataSource(properties);
         new DatabaseConfig().dataSource(properties);
 
-        jdbc.update("UPDATE report SET strategy='s', strategy_id='1', period='1d' WHERE id='a'");
+        jdbc.update("UPDATE report SET strategy='s', strategy_id='1', period='1d', params_json='{}', win_rate=50 WHERE id='a'");
         assertEquals("s", jdbc.queryForObject("SELECT strategy FROM report", String.class));
+        assertEquals("{}", jdbc.queryForObject("SELECT params_json FROM report", String.class));
+        jdbc.queryForObject("SELECT COUNT(*) FROM backtest_trade", Integer.class);
     }
 }

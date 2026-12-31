@@ -61,7 +61,7 @@ public final class ReportPayloadBuilder {
         return payload;
     }
 
-    static Map<String, Object> buildSummary(Symbol symbol, Map<Long, Candle> klineMap, List<Long> timestamps,
+    public static Map<String, Object> buildSummary(Symbol symbol, Map<Long, Candle> klineMap, List<Long> timestamps,
             TradeRecord tradeRecord) {
         double initial = tradeRecord == null ? 0.0 : tradeRecord.getInitialBalance();
         return buildSummary(symbol, klineMap, timestamps, tradeRecord,
@@ -171,6 +171,63 @@ public final class ReportPayloadBuilder {
             }
         }
         return maxDrawdown;
+    }
+
+    public static List<Map<String, Object>> candleRows(Map<Long, Candle> klineMap) {
+        List<Map<String, Object>> candles = new ArrayList<Map<String, Object>>();
+        if (klineMap == null || klineMap.isEmpty()) {
+            return candles;
+        }
+        List<Long> timestamps = new ArrayList<Long>(klineMap.keySet());
+        Collections.sort(timestamps);
+        for (Long timestamp : timestamps) {
+            Candle candle = klineMap.get(timestamp);
+            Map<String, Object> row = new LinkedHashMap<String, Object>();
+            row.put("t", timestamp);
+            row.put("date", DateUtils.getDate(timestamp));
+            row.put("open", candle.getOpen());
+            row.put("high", candle.getHigh());
+            row.put("low", candle.getLow());
+            row.put("close", candle.getClose());
+            row.put("volume", candle.getVolume());
+            candles.add(row);
+        }
+        return candles;
+    }
+
+    public static List<Map<String, Object>> orderRows(TradeRecord tradeRecord) {
+        return buildOrders(tradeRecord);
+    }
+
+    public static List<Map<String, Object>> tradeRows(TradeRecord tradeRecord) {
+        return buildTrades(tradeRecord);
+    }
+
+    public static List<Map<String, Object>> indicatorRows(Map<String, Map<Long, Double>> indicators) {
+        return buildIndicators(indicators);
+    }
+
+    public static List<Map<String, Object>> equityRows(Symbol symbol, Map<Long, Candle> klineMap, List<Order> orders,
+            double initial) {
+        List<Long> timestamps = sortedTimestamps(klineMap);
+        TradeRecord record = new TradeRecord();
+        record.setOrders(orders);
+        record.setInitialBalance(initial);
+        return toSeries(timestamps, equityMap(symbol, klineMap, timestamps, record, initial));
+    }
+
+    public static List<Map<String, Object>> buyHoldEquityRows(Map<Long, Candle> klineMap, double initial) {
+        List<Long> timestamps = sortedTimestamps(klineMap);
+        return toSeries(timestamps, buyHoldEquityMap(klineMap, timestamps, initial));
+    }
+
+    private static List<Long> sortedTimestamps(Map<Long, Candle> klineMap) {
+        if (klineMap == null || klineMap.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<Long> timestamps = new ArrayList<Long>(klineMap.keySet());
+        Collections.sort(timestamps);
+        return timestamps;
     }
 
     private static List<Map<String, Object>> buildOrders(TradeRecord tradeRecord) {

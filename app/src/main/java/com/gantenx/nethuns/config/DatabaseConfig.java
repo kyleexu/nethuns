@@ -33,8 +33,10 @@ public class DatabaseConfig {
                 ? postgresDataSource(postgres) : sqliteDataSource(properties.getDbPath());
         ResourceDatabasePopulator populator = new ResourceDatabasePopulator(new ClassPathResource("schema.sql"));
         populator.execute(dataSource);
-        addMissingColumns(dataSource, "report", "TEXT", "strategy", "strategy_id", "period");
-        addMissingColumns(dataSource, "report", "DOUBLE PRECISION", "buy_hold_return_pct");
+        addMissingColumns(dataSource, "report", "TEXT", "strategy", "strategy_id", "period", "params_json");
+        addMissingColumns(dataSource, "report", "DOUBLE PRECISION", "buy_hold_return_pct", "fees", "win_rate",
+                "max_drawdown_pct");
+        addMissingColumns(dataSource, "report", "BIGINT", "win_count", "loss_count");
         addMissingColumns(dataSource, "paper_session", "TEXT", "strategy_id", "period", "fee_template_id", "fee_template_name",
                 "fee_mode");
         addMissingColumns(dataSource, "paper_session", "DOUBLE PRECISION", "initial_balance", "fee_value", "add_pct");

@@ -72,8 +72,15 @@ class JdbcReportRepositoryTest {
         summary.setOrderCount(6);
         summary.setExportedAt("2026-12-30 18:49");
         summary.setModifiedAt(NOW);
-        repository.upsert(summary,
-                "{\"symbol\":\"QQQUSD\",\"summary\":{\"returnPct\":5.79},\"orders\":[{\"t\":1,\"date\":\"20240102\",\"side\":\"BUY\",\"price\":10.5,\"quantity\":2}]}");
+        Map<String, Object> order = new java.util.LinkedHashMap<String, Object>();
+        order.put("t", 1L);
+        order.put("date", "20240102");
+        order.put("side", "BUY");
+        order.put("price", 10.5);
+        order.put("quantity", 2d);
+        repository.save(summary, null,
+                "{\"symbol\":\"QQQUSD\",\"summary\":{\"returnPct\":5.79},\"orders\":[{\"t\":1,\"date\":\"20240102\",\"side\":\"BUY\",\"price\":10.5,\"quantity\":2}]}",
+                java.util.Collections.singletonList(order), java.util.Collections.<Map<String, Object>>emptyList());
 
         assertEquals(1, repository.list().size());
         assertEquals(NOW, repository.list().get(0).getModifiedAt());
@@ -92,15 +99,25 @@ class JdbcReportRepositoryTest {
         other.setFileName("other.json");
         other.setRelativePath("other.json");
         other.setModifiedAt(NOW);
-        repository.upsert(other,
-                "{\"symbol\":\"BTCUSDT\",\"orders\":[{\"t\":2,\"date\":\"20240103\",\"side\":\"SELL\",\"price\":20,\"quantity\":1}]}");
+        Map<String, Object> otherOrder = new java.util.LinkedHashMap<String, Object>();
+        otherOrder.put("t", 2L);
+        otherOrder.put("date", "20240103");
+        otherOrder.put("side", "SELL");
+        otherOrder.put("price", 20d);
+        otherOrder.put("quantity", 1d);
+        repository.save(other, null,
+                "{\"symbol\":\"BTCUSDT\",\"orders\":[{\"t\":2,\"date\":\"20240103\",\"side\":\"SELL\",\"price\":20,\"quantity\":1}]}",
+                java.util.Collections.singletonList(otherOrder), java.util.Collections.<Map<String, Object>>emptyList());
         assertEquals("SELL", ((Map<?, ?>) ((List<?>) repository.load("def").get("orders")).get(0)).get("side"));
         assertEquals("BUY", ((Map<?, ?>) ((List<?>) repository.load("abc").get("orders")).get(0)).get("side"));
         repository.delete("def");
 
+        summary.setSymbol("BTCUSDT");
         summary.setReturnPct(null);
         summary.setTradeCount(null);
-        repository.upsert(summary, "{\"symbol\":\"BTCUSDT\"}");
+        repository.save(summary, null, "{\"symbol\":\"BTCUSDT\"}",
+                java.util.Collections.<Map<String, Object>>emptyList(),
+                java.util.Collections.<Map<String, Object>>emptyList());
         assertEquals(1, repository.list().size());
         assertNull(repository.list().get(0).getReturnPct());
         assertNull(repository.list().get(0).getTradeCount());
@@ -140,6 +157,7 @@ class JdbcReportRepositoryTest {
     }
 
     private void clean() {
+        jdbc.update("DELETE FROM backtest_trade");
         jdbc.update("DELETE FROM backtest_order");
         jdbc.update("DELETE FROM report");
         jdbc.update("DELETE FROM paper_session");

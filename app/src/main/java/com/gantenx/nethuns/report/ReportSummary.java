@@ -18,6 +18,12 @@ public class ReportSummary {
     private Integer orderCount;
     private String exportedAt;
     private long modifiedAt;
+    private String paramsJson;
+    private Double fees;
+    private Integer winCount;
+    private Integer lossCount;
+    private Double winRate;
+    private Double maxDrawdownPct;
 
     public String getId() {
         return id;
@@ -153,5 +159,53 @@ public class ReportSummary {
 
     public void setBuyHoldReturnPct(Double buyHoldReturnPct) {
         this.buyHoldReturnPct = buyHoldReturnPct;
+    }
+
+    public String getParamsJson() {
+        return paramsJson;
+    }
+
+    public void setParamsJson(String paramsJson) {
+        this.paramsJson = paramsJson;
+    }
+
+    public Double getFees() {
+        return fees;
+    }
+
+    public void setFees(Double fees) {
+        this.fees = fees;
+    }
+
+    public Integer getWinCount() {
+        return winCount;
+    }
+
+    public void setWinCount(Integer winCount) {
+        this.winCount = winCount;
+    }
+
+    public Integer getLossCount() {
+        return lossCount;
+    }
+
+    public void setLossCount(Integer lossCount) {
+        this.lossCount = lossCount;
+    }
+
+    public Double getWinRate() {
+        return winRate;
+    }
+
+    public void setWinRate(Double winRate) {
+        this.winRate = winRate;
+    }
+
+    public Double getMaxDrawdownPct() {
+        return maxDrawdownPct;
+    }
+
+    public void setMaxDrawdownPct(Double maxDrawdownPct) {
+        this.maxDrawdownPct = maxDrawdownPct;
     }
 }

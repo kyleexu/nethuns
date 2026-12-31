@@ -1,44 +1,49 @@
 package com.gantenx.nethuns.report;
 
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.DirectoryStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
+import com.gantenx.nethuns.MarketData;
 import com.gantenx.nethuns.backtest.BacktestJob;
 import com.gantenx.nethuns.backtest.BacktestJobRepository;
-import com.gantenx.nethuns.config.ReportProperties;
+import com.gantenx.nethuns.backtest.BacktestRequest;
+import com.gantenx.nethuns.backtest.BacktestService;
+import com.gantenx.nethuns.backtest.CompiledStrategy;
+import com.gantenx.nethuns.backtest.IndicatorSpec;
+import com.gantenx.nethuns.backtest.RuleSpec;
+import com.gantenx.nethuns.backtest.StrategyCompiler;
+import com.gantenx.nethuns.commons.enums.Period;
+import com.gantenx.nethuns.commons.enums.Side;
+import com.gantenx.nethuns.commons.enums.Symbol;
+import com.gantenx.nethuns.commons.model.Candle;
+import com.gantenx.nethuns.commons.utils.DateUtils;
+import com.gantenx.nethuns.engine.config.ExecutorConfig;
+import com.gantenx.nethuns.engine.export.ReportPayloadBuilder;
+import com.gantenx.nethuns.engine.model.Order;
+import com.gantenx.nethuns.engine.model.TradeRecord;
+import com.google.gson.Gson;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @Service
 public class ReportCatalog {
 
-    private final ReportProperties properties;
+    private static final Gson GSON = new Gson();
+
     private final ReportRepository repository;
+    private final MarketData marketData;
     private BacktestJobRepository jobs;
 
-    public ReportCatalog(ReportProperties properties) {
-        this(properties, null);
-    }
-
-    @Autowired
-    public ReportCatalog(ReportProperties properties, ReportRepository repository) {
-        this.properties = properties;
+    public ReportCatalog(ReportRepository repository, MarketData marketData) {
         this.repository = repository;
+        this.marketData = marketData;
     }
 
     @Autowired(required = false)
@@ -46,306 +51,434 @@ public class ReportCatalog {
         this.jobs = jobs;
     }
 
-    /** Fills columns for reports stored before those columns existed. */
+    /** Fills columns, params and orders for reports stored before those tables existed. */
     @EventListener(ApplicationReadyEvent.class)
-    public void backfillStrategies() {
-        if (repository == null) {
-            return;
-        }
-        syncFromDisk();
+    public void backfillStoredReports() {
         for (ReportSummary report : repository.list()) {
-            if (report.getStrategy() != null && report.getBuyHoldReturnPct() != null) {
-                continue;
-            }
             try {
-                Map<String, Object> payload = repository.load(report.getId());
-                fillStrategy(report, payload);
-                report.setBuyHoldReturnPct(asDouble(asMap(payload.get("summary")).get("buyHoldReturnPct")));
-                if (report.getStrategy() != null || report.getBuyHoldReturnPct() != null) {
-                    repository.upsert(report, ReportJson.toJson(payload));
-                }
+                backfill(report);
             } catch (RuntimeException e) {
-                log.warn("Skip backfilling strategy for report {}", report.getId(), e);
+                log.warn("Skip backfilling report {}", report.getId(), e);
             }
         }
     }
 
-    private void fillStrategy(ReportSummary report, Map<String, Object> payload) {
-        report.setStrategy(asString(payload.get("strategy")));
-        report.setPeriod(asString(payload.get("period")));
-        report.setStrategyId(asString(asMap(payload.get("params")).get("strategyId")));
-        if (report.getStrategy() != null || jobs == null) {
-            return;
+    public String save(String reportId, BacktestRequest request, Period period, CompiledStrategy compiled,
+            TradeRecord record, Map<Long, Candle> klineMap) {
+        if (reportId == null || reportId.trim().isEmpty()) {
+            throw new IllegalArgumentException("report id is required");
         }
-        for (BacktestJob job : jobs.list()) {
-            if (report.getId().equals(job.getReportId())) {
-                report.setStrategy(job.getStrategy());
-                report.setPeriod(job.getPeriod());
-                try {
-                    report.setStrategyId(asString(ReportJson.parse(job.getParamsJson()).get("strategyId")));
-                } catch (RuntimeException ignored) {
-                    // Older jobs may have no params.
-                }
-                return;
-            }
+        if (klineMap == null || klineMap.isEmpty()) {
+            throw new IllegalStateException("no kline data to save");
         }
+        List<Long> timestamps = new ArrayList<Long>(klineMap.keySet());
+        Collections.sort(timestamps);
+        Symbol symbol = Symbol.valueOf(request.getSymbol());
+        Map<String, Object> summary = ReportPayloadBuilder.buildSummary(symbol, klineMap, timestamps, record);
+        long now = System.currentTimeMillis();
+        ReportSummary row = new ReportSummary();
+        row.setId(reportId);
+        row.setFileName(reportId + ".json");
+        row.setRelativePath(reportId);
+        row.setSymbol(request.getSymbol());
+        row.setStrategy(compiled.getName());
+        row.setStrategyId(request.getStrategyId());
+        row.setPeriod(period.getDesc());
+        row.setStartDate(DateUtils.getDate(timestamps.get(0)));
+        row.setEndDate(DateUtils.getDate(timestamps.get(timestamps.size() - 1)));
+        row.setInitialBalance(asDouble(summary.get("initialBalance")));
+        row.setFinalBalance(asDouble(summary.get("finalBalance")));
+        row.setReturnPct(asDouble(summary.get("returnPct")));
+        row.setBuyHoldReturnPct(asDouble(summary.get("buyHoldReturnPct")));
+        row.setTradeCount(asInt(summary.get("tradeCount")));
+        row.setOrderCount(asInt(summary.get("orderCount")));
+        row.setFees(asDouble(summary.get("fees")));
+        row.setWinCount(asInt(summary.get("winCount")));
+        row.setLossCount(asInt(summary.get("lossCount")));
+        row.setWinRate(asDouble(summary.get("winRate")));
+        row.setMaxDrawdownPct(asDouble(summary.get("maxDrawdownPct")));
+        row.setExportedAt(exportedAt(now));
+        row.setModifiedAt(now);
+        row.setParamsJson(GSON.toJson(request));
+        repository.save(row, row.getParamsJson(), "{}", ReportPayloadBuilder.orderRows(record),
+                ReportPayloadBuilder.tradeRows(record));
+        return reportId;
     }
 
     public List<ReportSummary> list() {
-        syncFromDisk();
-        if (repository != null) {
-            return repository.list();
-        }
-        List<ReportSummary> reports = new ArrayList<ReportSummary>(scanFiles().values());
-        Collections.sort(reports, new Comparator<ReportSummary>() {
-            @Override
-            public int compare(ReportSummary left, ReportSummary right) {
-                return Long.compare(right.getModifiedAt(), left.getModifiedAt());
-            }
-        });
-        return reports;
+        return repository.list();
     }
 
     public Map<String, Object> load(String id) {
-        syncFromDisk();
-        if (repository != null) {
-            try {
-                Map<String, Object> payload = repository.load(id);
-                ReportSummary stored = repository.find(id);
-                if (stored != null) {
-                    payload.put("strategyId", stored.getStrategyId());
-                    if (payload.get("strategy") == null) {
-                        payload.put("strategy", stored.getStrategy());
-                    }
-                    if (payload.get("period") == null) {
-                        payload.put("period", stored.getPeriod());
-                    }
-                }
-                return payload;
-            } catch (ReportNotFoundException ignored) {
-                // Fall through to files so a just-exported report is still readable.
-            }
+        requireId(id);
+        ReportSummary stored = repository.find(id);
+        if (stored == null) {
+            throw new ReportNotFoundException("report not found");
         }
-        Path file = resolveFile(id);
-        Map<String, Object> payload = readPayload(file);
-        payload.put("strategyId", asString(asMap(payload.get("params")).get("strategyId")));
+        Map<String, Object> payload = repository.load(id);
+        payload.put("strategyId", stored.getStrategyId());
+        if (payload.get("strategy") == null) {
+            payload.put("strategy", stored.getStrategy());
+        }
+        if (payload.get("period") == null) {
+            payload.put("period", stored.getPeriod());
+        }
+        payload.put("title", "Nethuns 回测报告");
+        attachChart(stored, payload);
+        payload.remove("paramsJson");
         return payload;
     }
 
-    /** Removes the exported files first, otherwise the next disk sync would import the report again. */
     public synchronized void delete(String id) {
-        String relative = stripExtension(ReportIds.decode(id));
-        if (relative.startsWith("/") || relative.contains("..")) {
-            throw new IllegalArgumentException("report id is invalid");
-        }
-        boolean found = repository != null && repository.find(id) != null;
-        try {
-            for (Path root : resolveRoots()) {
-                Path file = root.resolve(relative + ".json").normalize();
-                if (file.startsWith(root) && Files.isRegularFile(file)) {
-                    Files.delete(file);
-                    found = true;
-                }
-                Path leftoverHtml = root.resolve(relative + ".html").normalize();
-                if (leftoverHtml.startsWith(root) && Files.isRegularFile(leftoverHtml)) {
-                    Files.delete(leftoverHtml);
-                }
-            }
-        } catch (IOException e) {
-            throw new IllegalStateException("failed to delete report files", e);
-        }
-        if (!found) {
+        requireId(id);
+        if (repository.find(id) == null) {
             throw new ReportNotFoundException("report not found");
         }
-        if (repository != null) {
-            repository.delete(id);
-        }
+        repository.delete(id);
         if (jobs != null) {
             jobs.deleteByReportId(id);
         }
     }
 
-    public synchronized void syncFromDisk() {
-        if (repository == null) {
+    private void backfill(ReportSummary report) {
+        Map<String, Object> payload = repository.load(report.getId());
+        boolean changed = false;
+        if (report.getStrategy() == null || report.getBuyHoldReturnPct() == null || report.getWinRate() == null
+                || report.getParamsJson() == null || report.getParamsJson().trim().isEmpty()) {
+            fillFromPayload(report, payload);
+            fillFromJob(report);
+            changed = true;
+        }
+        if (changed) {
+            repository.save(report, report.getParamsJson(), null, JdbcReportRepository.ordersOf(payload),
+                    JdbcReportRepository.tradesOf(payload));
+        }
+    }
+
+    private void fillFromPayload(ReportSummary report, Map<String, Object> payload) {
+        if (report.getStrategy() == null) {
+            report.setStrategy(asString(payload.get("strategy")));
+        }
+        if (report.getPeriod() == null) {
+            report.setPeriod(asString(payload.get("period")));
+        }
+        Map<String, Object> params = asMap(payload.get("params"));
+        if (report.getStrategyId() == null) {
+            report.setStrategyId(asString(params.get("strategyId")));
+        }
+        Map<String, Object> stats = asMap(payload.get("summary"));
+        if (report.getBuyHoldReturnPct() == null) {
+            report.setBuyHoldReturnPct(asDouble(stats.get("buyHoldReturnPct")));
+        }
+        if (report.getFees() == null) {
+            report.setFees(asDouble(stats.get("fees")));
+        }
+        if (report.getWinCount() == null) {
+            report.setWinCount(asInt(stats.get("winCount")));
+        }
+        if (report.getLossCount() == null) {
+            report.setLossCount(asInt(stats.get("lossCount")));
+        }
+        if (report.getWinRate() == null) {
+            report.setWinRate(asDouble(stats.get("winRate")));
+        }
+        if (report.getMaxDrawdownPct() == null) {
+            report.setMaxDrawdownPct(asDouble(stats.get("maxDrawdownPct")));
+        }
+        if ((report.getParamsJson() == null || report.getParamsJson().trim().isEmpty()) && !params.isEmpty()) {
+            report.setParamsJson(GSON.toJson(requestFrom(report, payload, params)));
+        }
+    }
+
+    private void fillFromJob(ReportSummary report) {
+        if (jobs == null) {
             return;
         }
-        for (Map.Entry<String, ReportSummary> entry : scanFiles().entrySet()) {
-            try {
-                Path file = resolveExisting(entry.getValue().getRelativePath());
-                Map<String, Object> payload = readPayload(file);
-                fillStrategy(entry.getValue(), payload);
-                repository.upsert(entry.getValue(), ReportJson.toJson(payload));
-            } catch (RuntimeException e) {
-                log.warn("Skip importing report {}", entry.getKey(), e);
+        for (BacktestJob job : jobs.list()) {
+            if (!report.getId().equals(job.getReportId())) {
+                continue;
             }
-        }
-    }
-
-    List<Path> resolveRoots() {
-        List<Path> roots = new ArrayList<Path>();
-        Set<String> seen = new LinkedHashSet<String>();
-        String configured = properties == null ? null : properties.getExportDir();
-        if (configured != null && !configured.trim().isEmpty()) {
-            String[] parts = configured.split(",");
-            for (int i = 0; i < parts.length; i++) {
-                addRoot(roots, seen, Paths.get(parts[i].trim()));
+            if (report.getStrategy() == null) {
+                report.setStrategy(job.getStrategy());
             }
-            return roots;
-        }
-        Path cwd = Paths.get("").toAbsolutePath().normalize();
-        addRoot(roots, seen, cwd.resolve("alpha/export"));
-        addRoot(roots, seen, cwd.resolve("app/alpha/export"));
-        Path parent = cwd.getParent();
-        if (parent != null) {
-            addRoot(roots, seen, parent.resolve("alpha/export"));
-            addRoot(roots, seen, parent.resolve("app/alpha/export"));
-        }
-        return roots;
-    }
-
-    Path resolveFile(String id) {
-        String relative = ReportIds.decode(id);
-        if (relative.startsWith("/") || relative.contains("..")) {
-            throw new IllegalArgumentException("report id is invalid");
-        }
-        Path found = resolveExisting(relative);
-        if (found != null) {
-            return found;
-        }
-        throw new ReportNotFoundException("report not found");
-    }
-
-    private Path resolveExisting(String relative) {
-        String normalized = relative;
-        if (normalized.endsWith(".json")) {
-            normalized = normalized.substring(0, normalized.lastIndexOf('.'));
-        }
-        for (Path root : resolveRoots()) {
-            Path json = root.resolve(normalized + ".json").normalize();
-            if (json.startsWith(root) && Files.isRegularFile(json)) {
-                return json;
+            if (report.getPeriod() == null) {
+                report.setPeriod(job.getPeriod());
             }
-        }
-        return null;
-    }
-
-    private Map<String, ReportSummary> scanFiles() {
-        Map<String, ReportSummary> reports = new LinkedHashMap<String, ReportSummary>();
-        Set<String> seen = new LinkedHashSet<String>();
-        for (Path root : resolveRoots()) {
-            collect(root, root, reports, seen);
-        }
-        return reports;
-    }
-
-    private void addRoot(List<Path> roots, Set<String> seen, Path candidate) {
-        if (candidate == null) {
-            return;
-        }
-        Path normalized = candidate.toAbsolutePath().normalize();
-        if (!Files.isDirectory(normalized)) {
-            return;
-        }
-        String key = normalized.toString();
-        if (seen.add(key)) {
-            roots.add(normalized);
-        }
-    }
-
-    private void collect(Path root, Path current, Map<String, ReportSummary> reports, Set<String> seen) {
-        DirectoryStream<Path> stream = null;
-        try {
-            stream = Files.newDirectoryStream(current);
-            for (Path child : stream) {
-                if (Files.isDirectory(child)) {
-                    collect(root, child, reports, seen);
-                    continue;
-                }
-                if (!Files.isRegularFile(child)) {
-                    continue;
-                }
-                String fileName = child.getFileName().toString();
-                if (!fileName.endsWith(".json")) {
-                    continue;
-                }
-                Path relative = root.relativize(child);
-                String relativePath = relative.toString().replace('\\', '/');
-                String withoutExt = stripExtension(relativePath);
-                if (!seen.add(withoutExt)) {
-                    continue;
-                }
-                ReportSummary summary = toSummary(child, withoutExt + ".json");
-                if (summary != null) {
-                    reports.put(withoutExt, summary);
-                }
-            }
-        } catch (IOException e) {
-            log.warn("Failed to scan report directory {}", current, e);
-        } finally {
-            if (stream != null) {
+            if ((report.getParamsJson() == null || report.getParamsJson().trim().isEmpty())
+                    && job.getParamsJson() != null) {
+                report.setParamsJson(job.getParamsJson());
                 try {
-                    stream.close();
-                } catch (IOException ignored) {
-                    // ignore
+                    if (report.getStrategyId() == null) {
+                        report.setStrategyId(asString(ReportJson.parse(job.getParamsJson()).get("strategyId")));
+                    }
+                } catch (RuntimeException ignored) {
+                    // Older jobs may have no params.
                 }
             }
+            return;
         }
     }
 
-    private ReportSummary toSummary(Path file, String relativePath) {
+    private void attachChart(ReportSummary stored, Map<String, Object> payload) {
+        Map<String, Object> params = paramsOf(stored, payload);
+        payload.put("params", params);
         try {
-            Map<String, Object> payload = readPayload(file);
-            ReportSummary summary = new ReportSummary();
-            String withoutExt = stripExtension(relativePath);
-            summary.setId(ReportIds.encode(withoutExt));
-            summary.setFileName(file.getFileName().toString());
-            summary.setRelativePath(relativePath);
-            summary.setSymbol(asString(payload.get("symbol")));
-            summary.setStrategy(asString(payload.get("strategy")));
-            summary.setPeriod(asString(payload.get("period")));
-            summary.setStrategyId(asString(asMap(payload.get("params")).get("strategyId")));
-            summary.setStartDate(asString(payload.get("startDate")));
-            summary.setEndDate(asString(payload.get("endDate")));
-            Map<String, Object> stats = asMap(payload.get("summary"));
-            summary.setInitialBalance(asDouble(stats.get("initialBalance")));
-            summary.setFinalBalance(asDouble(stats.get("finalBalance")));
-            summary.setReturnPct(asDouble(stats.get("returnPct")));
-            summary.setBuyHoldReturnPct(asDouble(stats.get("buyHoldReturnPct")));
-            summary.setTradeCount(asInt(stats.get("tradeCount")));
-            summary.setOrderCount(asInt(stats.get("orderCount")));
-            summary.setExportedAt(exportedAt(withoutExt, file));
-            summary.setModifiedAt(Files.getLastModifiedTime(file).toMillis());
-            return summary;
-        } catch (Exception e) {
-            log.warn("Skip unreadable report {}", file, e);
+            Map<Long, Candle> klineMap = loadKlines(stored);
+            if (klineMap == null || klineMap.isEmpty()) {
+                fallbackChart(payload);
+                return;
+            }
+            BacktestRequest request = requestFrom(stored, payload, params);
+            ExecutorConfig config = ExecutorConfig.defaultConfig();
+            StrategyCompiler.applyRiskAndSize(request, config);
+            CompiledStrategy compiled = StrategyCompiler.compile(request, klineMap, config);
+            payload.put("candles", ReportPayloadBuilder.candleRows(klineMap));
+            payload.put("indicators", ReportPayloadBuilder.indicatorRows(compiled.getChartIndicators()));
+            double initial = stored.getInitialBalance() == null ? 0.0 : stored.getInitialBalance();
+            List<Order> orders = ordersFrom(stored.getSymbol(), JdbcReportRepository.ordersOf(payload));
+            payload.put("equity", ReportPayloadBuilder.equityRows(Symbol.valueOf(stored.getSymbol()), klineMap, orders,
+                    initial));
+            payload.put("buyHoldEquity", ReportPayloadBuilder.buyHoldEquityRows(klineMap, initial));
+            if (params.isEmpty()) {
+                payload.put("params", reportParams(request, compiled));
+            }
+        } catch (RuntimeException e) {
+            log.warn("Live chart data unavailable for report {}", stored.getId(), e);
+            fallbackChart(payload);
+        }
+    }
+
+    private Map<Long, Candle> loadKlines(ReportSummary stored) {
+        if (stored.getSymbol() == null || stored.getPeriod() == null || stored.getStartDate() == null
+                || stored.getEndDate() == null) {
+            return Collections.emptyMap();
+        }
+        Symbol symbol = Symbol.valueOf(stored.getSymbol());
+        Period period = Period.fromDesc(stored.getPeriod());
+        return marketData.getKLineMap(symbol, period, BacktestService.parseDate(stored.getStartDate()),
+                BacktestService.parseDate(stored.getEndDate()));
+    }
+
+    private static void fallbackChart(Map<String, Object> payload) {
+        if (!(payload.get("candles") instanceof List)) {
+            payload.put("candles", Collections.emptyList());
+        }
+        if (!(payload.get("indicators") instanceof List)) {
+            payload.put("indicators", Collections.emptyList());
+        }
+        if (!(payload.get("equity") instanceof List)) {
+            payload.put("equity", Collections.emptyList());
+        }
+        if (!(payload.get("buyHoldEquity") instanceof List)) {
+            payload.put("buyHoldEquity", Collections.emptyList());
+        }
+    }
+
+    private Map<String, Object> paramsOf(ReportSummary stored, Map<String, Object> payload) {
+        if (stored.getParamsJson() != null && !stored.getParamsJson().trim().isEmpty()) {
+            try {
+                return reportParams(GSON.fromJson(stored.getParamsJson(), BacktestRequest.class), null);
+            } catch (RuntimeException ignored) {
+                // Fall through to payload params.
+            }
+        }
+        Map<String, Object> params = asMap(payload.get("params"));
+        return params.isEmpty() ? new LinkedHashMap<String, Object>() : new LinkedHashMap<String, Object>(params);
+    }
+
+    private BacktestRequest requestFrom(ReportSummary stored, Map<String, Object> payload, Map<String, Object> params) {
+        BacktestRequest request = null;
+        if (stored.getParamsJson() != null && !stored.getParamsJson().trim().isEmpty()) {
+            try {
+                request = GSON.fromJson(stored.getParamsJson(), BacktestRequest.class);
+            } catch (RuntimeException ignored) {
+                request = null;
+            }
+        }
+        if (request == null) {
+            request = new BacktestRequest();
+            copyParams(request, params);
+        }
+        if (stored.getSymbol() != null) {
+            request.setSymbol(stored.getSymbol());
+        }
+        if (stored.getPeriod() != null) {
+            request.setPeriod(stored.getPeriod());
+        }
+        if (stored.getStartDate() != null) {
+            request.setStartDate(stored.getStartDate());
+        }
+        if (stored.getEndDate() != null) {
+            request.setEndDate(stored.getEndDate());
+        }
+        if (stored.getStrategyId() != null) {
+            request.setStrategyId(stored.getStrategyId());
+        }
+        if (stored.getStrategy() != null) {
+            request.setStrategy(stored.getStrategy());
+        }
+        if (stored.getInitialBalance() != null) {
+            request.setInitialBalance(stored.getInitialBalance());
+        }
+        return request;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void copyParams(BacktestRequest request, Map<String, Object> params) {
+        if (params == null || params.isEmpty()) {
+            return;
+        }
+        request.setRsiPeriod(asInt(params.get("rsiPeriod")));
+        request.setRsiBuy(asDouble(params.get("rsiBuy")));
+        request.setRsiSell(asDouble(params.get("rsiSell")));
+        request.setStopLossPct(asDouble(params.get("stopLossPct")));
+        request.setTakeProfitPct(asDouble(params.get("takeProfitPct")));
+        request.setTrailStopPct(asDouble(params.get("trailStopPct")));
+        request.setBuyPct(asDouble(params.get("buyPct")));
+        request.setAddPct(asDouble(params.get("addPct")));
+        request.setSellPct(asDouble(params.get("sellPct")));
+        request.setMaxPositionPct(asDouble(params.get("maxPositionPct")));
+        request.setFeeTemplateId(asString(params.get("feeTemplateId")));
+        request.setFeeTemplateName(asString(params.get("feeTemplateName")));
+        request.setFeeMode(asString(params.get("feeMode")));
+        request.setFeeValue(asDouble(params.get("feeValue")));
+        request.setStrategyName(asString(params.get("strategyName")));
+        Object indicators = params.get("indicators");
+        if (indicators instanceof List) {
+            List<IndicatorSpec> specs = new ArrayList<IndicatorSpec>();
+            for (Object item : (List<Object>) indicators) {
+                if (item instanceof Map) {
+                    specs.add(indicatorFrom((Map<String, Object>) item));
+                }
+            }
+            request.setIndicators(specs);
+        }
+        request.setEntry(ruleFrom(params.get("entry")));
+        request.setExit(ruleFrom(params.get("exit")));
+    }
+
+    private static IndicatorSpec indicatorFrom(Map<String, Object> map) {
+        IndicatorSpec spec = new IndicatorSpec();
+        spec.setId(asString(map.get("id")));
+        spec.setType(asString(map.get("type")));
+        spec.setSource(asString(map.get("source")));
+        spec.setPeriod(asInt(map.get("period")));
+        spec.setFast(asInt(map.get("fast")));
+        spec.setSlow(asInt(map.get("slow")));
+        spec.setSignal(asInt(map.get("signal")));
+        spec.setMultiplier(asDouble(map.get("multiplier")));
+        spec.setLine(asString(map.get("line")));
+        spec.setFormula(asString(map.get("formula")));
+        spec.setName(asString(map.get("name")));
+        spec.setLibraryId(asString(map.get("libraryId")));
+        return spec;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static RuleSpec ruleFrom(Object raw) {
+        if (!(raw instanceof Map)) {
             return null;
         }
+        Map<String, Object> map = (Map<String, Object>) raw;
+        RuleSpec spec = new RuleSpec();
+        spec.setOp(asString(map.get("op")));
+        spec.setType(asString(map.get("type")));
+        spec.setLeft(map.get("left"));
+        spec.setRight(map.get("right"));
+        spec.setRule(ruleFrom(map.get("rule")));
+        Object rules = map.get("rules");
+        if (rules instanceof List) {
+            List<RuleSpec> children = new ArrayList<RuleSpec>();
+            for (Object item : (List<Object>) rules) {
+                RuleSpec child = ruleFrom(item);
+                if (child != null) {
+                    children.add(child);
+                }
+            }
+            spec.setRules(children);
+        }
+        return spec;
     }
 
-    private Map<String, Object> readPayload(Path file) {
-        try {
-            String text = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
-            return ReportJson.parse(text);
-        } catch (IOException e) {
-            throw new ReportNotFoundException("failed to read report", e);
-        } catch (IllegalArgumentException e) {
-            throw new ReportNotFoundException("report payload is invalid", e);
+    private static Map<String, Object> reportParams(BacktestRequest request, CompiledStrategy compiled) {
+        Map<String, Object> params = new LinkedHashMap<String, Object>();
+        if (compiled != null && compiled.getParams() != null) {
+            params.putAll(compiled.getParams());
+        } else if (request != null) {
+            if (request.getRsiPeriod() != null) {
+                params.put("rsiPeriod", request.getRsiPeriod());
+            }
+            if (request.getRsiBuy() != null) {
+                params.put("rsiBuy", request.getRsiBuy());
+            }
+            if (request.getRsiSell() != null) {
+                params.put("rsiSell", request.getRsiSell());
+            }
+            if (request.getIndicators() != null) {
+                params.put("indicators", request.getIndicators());
+            }
+            if (request.getEntry() != null) {
+                params.put("entry", request.getEntry());
+            }
+            if (request.getExit() != null) {
+                params.put("exit", request.getExit());
+            }
+        }
+        if (request == null) {
+            return params;
+        }
+        if (request.getStrategyId() != null && !request.getStrategyId().trim().isEmpty()) {
+            params.put("strategyId", request.getStrategyId());
+        }
+        if (request.getStrategyName() != null && !request.getStrategyName().trim().isEmpty()) {
+            params.put("strategyName", request.getStrategyName());
+        }
+        if (request.getInitialBalance() != null) {
+            params.put("initialBalance", request.getInitialBalance());
+        }
+        if (request.getFeeTemplateId() != null) {
+            params.put("feeTemplateId", request.getFeeTemplateId());
+        }
+        if (request.getFeeTemplateName() != null) {
+            params.put("feeTemplateName", request.getFeeTemplateName());
+        }
+        if (request.getFeeMode() != null) {
+            params.put("feeMode", request.getFeeMode());
+        }
+        if (request.getFeeValue() != null) {
+            params.put("feeValue", request.getFeeValue());
+        }
+        return params;
+    }
+
+    private static List<Order> ordersFrom(String symbolName, List<Map<String, Object>> rows) {
+        List<Order> orders = new ArrayList<Order>();
+        if (rows == null || symbolName == null) {
+            return orders;
+        }
+        Symbol symbol = Symbol.valueOf(symbolName);
+        long orderId = 1L;
+        for (Map<String, Object> row : rows) {
+            Long timestamp = asLong(row.get("t"));
+            String side = asString(row.get("side"));
+            Double price = asDouble(row.get("price"));
+            Double quantity = asDouble(row.get("quantity"));
+            if (timestamp == null || side == null || price == null || quantity == null) {
+                continue;
+            }
+            orders.add(new Order(orderId++, symbol, Side.valueOf(side), price, quantity, timestamp));
+        }
+        return orders;
+    }
+
+    private static void requireId(String id) {
+        if (id == null || id.trim().isEmpty()) {
+            throw new IllegalArgumentException("report id is empty");
         }
     }
 
-    private static String stripExtension(String relativePath) {
-        if (relativePath.endsWith(".json")) {
-            return relativePath.substring(0, relativePath.length() - 5);
-        }
-        return relativePath;
-    }
-
-    private static String exportedAt(String relativePath, Path file) throws IOException {
-        String[] parts = relativePath.split("/");
-        if (parts.length >= 3) {
-            return parts[0] + " " + parts[1];
-        }
-        return String.valueOf(Files.getLastModifiedTime(file).toMillis());
+    private static String exportedAt(long timestamp) {
+        return DateUtils.getDateTimeForExport(timestamp, ZoneOffset.ofHours(8)).replace('/', ' ');
     }
 
     @SuppressWarnings("unchecked")
@@ -370,6 +503,13 @@ public class ReportCatalog {
     private static Integer asInt(Object value) {
         if (value instanceof Number) {
             return ((Number) value).intValue();
+        }
+        return null;
+    }
+
+    private static Long asLong(Object value) {
+        if (value instanceof Number) {
+            return ((Number) value).longValue();
         }
         return null;
     }

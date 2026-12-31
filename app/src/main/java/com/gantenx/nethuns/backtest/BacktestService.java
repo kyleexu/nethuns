@@ -21,7 +21,6 @@ import com.gantenx.nethuns.execution.BrokerFactory;
 import com.gantenx.nethuns.fee.FeeTemplate;
 import com.gantenx.nethuns.fee.FeeTemplateService;
 import com.gantenx.nethuns.report.ReportCatalog;
-import com.gantenx.nethuns.report.ReportIds;
 import com.gantenx.nethuns.strategy.StrategyService;
 import com.gantenx.nethuns.symbol.ListedSymbol;
 import com.gantenx.nethuns.symbol.SymbolCatalog;
@@ -109,20 +108,15 @@ public class BacktestService {
             if (klineMap == null || klineMap.isEmpty()) {
                 throw new IllegalStateException("no kline data for " + symbol);
             }
-            ExecutorConfig config = ExecutorConfig.defaultConfig().setExportFilePrefix("strategy_result");
+            ExecutorConfig config = ExecutorConfig.defaultConfig();
             StrategyCompiler.applyRiskAndSize(request, config);
             CompiledStrategy compiled = StrategyCompiler.compile(request, klineMap, config);
             TradingConfig trading = tradingConfig(request);
             TradeExecutor tradeExecutor = new TradeExecutor(klineMap, symbol, compiled.getStrategy(), config,
                     BrokerFactory.createBacktest(symbol, klineMap, trading));
-            for (Map.Entry<String, Map<Long, Double>> indicator : compiled.getChartIndicators().entrySet()) {
-                tradeExecutor.addIndicator(indicator.getKey(), indicator.getValue());
-            }
-            tradeExecutor.setReportMeta(reportMeta(request, period, compiled));
-            TradeExecutor.processAndExport(tradeExecutor);
-            reports.syncFromDisk();
-            String relativeId = tradeExecutor.getLastRelativeReportId();
-            job.setReportId(relativeId == null ? null : ReportIds.encode(relativeId));
+            tradeExecutor.execute();
+            reports.save(jobId, request, period, compiled, tradeExecutor.getTradeRecord(), klineMap);
+            job.setReportId(jobId);
             job.setStatus("SUCCEEDED");
             job.setError(null);
         } catch (Exception e) {
