@@ -20,9 +20,9 @@ public class IndicatorRepository {
     }
 
     public void insert(SavedIndicator indicator) {
-        jdbc.update("INSERT INTO indicator (id, name, kind, spec_json, created_at, updated_at) VALUES (?,?,?,?,?,?)",
+        jdbc.update("INSERT INTO indicator (id, name, kind, spec_json, builtin, created_at, updated_at) VALUES (?,?,?,?,?,?,?)",
                 indicator.getId(), indicator.getName(), indicator.getKind(), GSON.toJson(indicator.toSpec()),
-                indicator.getCreatedAt(), indicator.getUpdatedAt());
+                indicator.isBuiltin() ? 1 : 0, indicator.getCreatedAt(), indicator.getUpdatedAt());
     }
 
     public void update(SavedIndicator indicator) {
@@ -40,7 +40,7 @@ public class IndicatorRepository {
     }
 
     public List<SavedIndicator> list() {
-        return jdbc.query("SELECT * FROM indicator ORDER BY updated_at DESC", mapper());
+        return jdbc.query("SELECT * FROM indicator ORDER BY builtin DESC, updated_at DESC", mapper());
     }
 
     private static RowMapper<SavedIndicator> mapper() {
@@ -63,6 +63,7 @@ public class IndicatorRepository {
                     indicator.setFormula(spec.getFormula());
                     indicator.setInputs(spec.getInputs());
                 }
+                indicator.setBuiltin(rs.getInt("builtin") != 0);
                 indicator.setCreatedAt(rs.getLong("created_at"));
                 indicator.setUpdatedAt(rs.getLong("updated_at"));
                 return indicator;

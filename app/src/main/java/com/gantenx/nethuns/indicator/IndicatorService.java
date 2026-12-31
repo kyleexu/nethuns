@@ -8,21 +8,42 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import javax.annotation.PostConstruct;
 import org.springframework.stereotype.Service;
+import com.gantenx.nethuns.MarketData;
 import com.gantenx.nethuns.backtest.BacktestRequest;
+import com.gantenx.nethuns.backtest.BacktestService;
+import com.gantenx.nethuns.backtest.CompiledStrategy;
 import com.gantenx.nethuns.backtest.IndicatorSpec;
 import com.gantenx.nethuns.backtest.RuleSpec;
 import com.gantenx.nethuns.backtest.StrategyCompiler;
+import com.gantenx.nethuns.commons.enums.Period;
+import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
+import com.gantenx.nethuns.symbol.SymbolCatalog;
 
 @Service
 public class IndicatorService {
 
     private final IndicatorRepository indicators;
+    private final MarketData marketData;
+    private final SymbolCatalog symbols;
 
-    public IndicatorService(IndicatorRepository indicators) {
+    public IndicatorService(IndicatorRepository indicators, MarketData marketData, SymbolCatalog symbols) {
         this.indicators = indicators;
+        this.marketData = marketData;
+        this.symbols = symbols;
+    }
+
+    @PostConstruct
+    public void ensureBuiltins() {
+        seed("syssma20", "SMA(20)", "SMA", null, 20, null, null, null, null);
+        seed("sysema20", "EMA(20)", "EMA", "close", 20, null, null, null, null);
+        seed("sysboll20", "BOLL(20,2)", "BOLL", null, 20, null, null, null, 2.0);
+        seed("sysrsi14", "RSI(14)", "RSI", null, 14, null, null, null, null);
+        seed("sysmacd", "MACD(12,26,9)", "MACD", null, null, 12, 26, 9, null);
+        seed("sysatr14", "ATR(14)", "ATR", null, 14, null, null, null, null);
     }
 
     public List<SavedIndicator> list() {
@@ -60,7 +81,10 @@ public class IndicatorService {
     }
 
     public void delete(String id) {
-        get(id);
+        SavedIndicator existing = get(id);
+        if (existing.isBuiltin()) {
+            throw new IllegalArgumentException("builtin indicator cannot be deleted");
+        }
         for (SavedIndicator item : indicators.list()) {
             if (item.getInputs() == null) {
                 continue;
@@ -74,10 +98,135 @@ public class IndicatorService {
         indicators.delete(id);
     }
 
+    public List<Map<String, Object>> series(String rawSymbol, String rawPeriod, String start, String end, String ids) {
+        if (ids == null || ids.trim().isEmpty()) {
+            return new ArrayList<Map<String, Object>>();
+        }
+        Symbol symbol = symbols.requireMarketSymbol(rawSymbol);
+        Period period = symbols.requirePeriod(rawSymbol, rawPeriod);
+        long startTs = BacktestService.parseDate(start);
+        long endTs = BacktestService.parseDate(end) + Period.D_1.getMillisecond() - 1L;
+        Map<Long, Candle> klines = marketData.getKLineMap(symbol, period, startTs, endTs);
+        List<Map<String, Object>> rows = new ArrayList<Map<String, Object>>();
+        for (String id : ids.split(",")) {
+            String indicatorId = id.trim();
+            if (indicatorId.isEmpty()) {
+                continue;
+            }
+            rows.add(seriesOf(get(indicatorId), klines));
+        }
+        return rows;
+    }
+
     public List<IndicatorSpec> snapshot(String id) {
         List<IndicatorSpec> specs = new ArrayList<IndicatorSpec>();
         expand(get(id), specs, new LinkedHashSet<String>());
         return specs;
+    }
+
+    private void seed(String id, String name, String type, String source, Integer period, Integer fast, Integer slow,
+            Integer signal, Double multiplier) {
+        if (indicators.find(id) != null) {
+            return;
+        }
+        SavedIndicator indicator = new SavedIndicator();
+        indicator.setId(id);
+        indicator.setName(name);
+        indicator.setKind("RAW");
+        indicator.setType(type);
+        indicator.setSource(source);
+        indicator.setPeriod(period);
+        indicator.setFast(fast);
+        indicator.setSlow(slow);
+        indicator.setSignal(signal);
+        indicator.setMultiplier(multiplier);
+        indicator.setBuiltin(true);
+        long now = System.currentTimeMillis();
+        indicator.setCreatedAt(now);
+        indicator.setUpdatedAt(now);
+        indicators.insert(indicator);
+    }
+
+    private Map<String, Object> seriesOf(SavedIndicator indicator, Map<Long, Candle> klines) {
+        List<IndicatorSpec> specs = snapshot(indicator.getId());
+        IndicatorSpec output = specs.get(specs.size() - 1);
+        BacktestRequest request = new BacktestRequest();
+        request.setStrategy("RULES");
+        request.setIndicators(specs);
+        request.setEntry(rule(output.getId()));
+        request.setExit(rule(output.getId()));
+        CompiledStrategy compiled = StrategyCompiler.compile(request, klines, ExecutorConfig.defaultConfig());
+        compiled.refresh();
+        List<Map<String, Object>> lines = new ArrayList<Map<String, Object>>();
+        for (Map.Entry<String, Map<Long, Double>> entry : compiled.getChartIndicators().entrySet()) {
+            String seriesId = seriesId(entry.getKey());
+            if (!seriesId.equals(output.getId()) && !seriesId.startsWith(output.getId() + ".")) {
+                continue;
+            }
+            Map<String, Object> line = new LinkedHashMap<String, Object>();
+            line.put("name", lineName(indicator, output, seriesId));
+            line.put("values", points(entry.getValue()));
+            lines.add(line);
+        }
+        Map<String, Object> row = new LinkedHashMap<String, Object>();
+        row.put("id", indicator.getId());
+        row.put("name", indicator.getName());
+        row.put("overlay", overlay(output));
+        row.put("lines", lines);
+        return row;
+    }
+
+    private static String seriesId(String chartKey) {
+        int split = chartKey.lastIndexOf(" · ");
+        return split < 0 ? chartKey : chartKey.substring(split + 3);
+    }
+
+    private static String lineName(SavedIndicator indicator, IndicatorSpec output, String seriesId) {
+        if (seriesId.endsWith(".signal")) {
+            return indicator.getName() + " 信号线";
+        }
+        if (seriesId.endsWith(".hist")) {
+            return indicator.getName() + " 柱";
+        }
+        if (seriesId.endsWith(".upper")) {
+            return indicator.getName() + " 上轨";
+        }
+        if (seriesId.endsWith(".lower")) {
+            return indicator.getName() + " 下轨";
+        }
+        if ("BOLL".equals(output.getType())) {
+            return indicator.getName() + " 中轨";
+        }
+        return indicator.getName();
+    }
+
+    private static boolean overlay(IndicatorSpec output) {
+        String type = output.getType() == null ? "" : output.getType().trim().toUpperCase(Locale.ROOT);
+        if ("SMA".equals(type) || "EMA".equals(type) || "BOLL".equals(type) || "BOLLINGER".equals(type)) {
+            return true;
+        }
+        if ("PRICE".equals(type)) {
+            String source = output.getSource() == null ? "CLOSE" : output.getSource().trim().toUpperCase(Locale.ROOT);
+            return !"VOLUME".equals(source);
+        }
+        return false;
+    }
+
+    private static List<Map<String, Object>> points(Map<Long, Double> values) {
+        List<Map<String, Object>> points = new ArrayList<Map<String, Object>>();
+        if (values == null) {
+            return points;
+        }
+        for (Map.Entry<Long, Double> entry : values.entrySet()) {
+            if (entry.getValue() == null) {
+                continue;
+            }
+            Map<String, Object> point = new LinkedHashMap<String, Object>();
+            point.put("t", entry.getKey());
+            point.put("v", entry.getValue());
+            points.add(point);
+        }
+        return points;
     }
 
     private SavedIndicator fromRequest(IndicatorWriteRequest request, String selfId) {

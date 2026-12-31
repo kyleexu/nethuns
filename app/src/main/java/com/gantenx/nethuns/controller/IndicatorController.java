@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import com.gantenx.nethuns.backtest.IndicatorSpec;
 import com.gantenx.nethuns.indicator.IndicatorService;
@@ -29,6 +30,14 @@ public class IndicatorController {
     @GetMapping
     public List<SavedIndicator> list() {
         return indicators.list();
+    }
+
+    @GetMapping("/series")
+    public List<Map<String, Object>> series(@RequestParam("symbol") String symbol,
+            @RequestParam(value = "period", required = false, defaultValue = "1d") String period,
+            @RequestParam("start") String start, @RequestParam("end") String end,
+            @RequestParam(value = "ids", required = false, defaultValue = "") String ids) {
+        return indicators.series(symbol, period, start, end, ids);
     }
 
     @PostMapping

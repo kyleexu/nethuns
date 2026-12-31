@@ -312,6 +312,19 @@ class ApiIntegrationTest {
     }
 
     @Test
+    void listsBuiltinIndicatorsAndRejectsDeletingThem() throws Exception {
+        mockMvc.perform(get("/api/indicators")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id=='syssma20')].name").value("SMA(20)"))
+                .andExpect(jsonPath("$[?(@.id=='sysrsi14')].builtin").value(true));
+        mockMvc.perform(delete("/api/indicators/syssma20")).andExpect(status().isBadRequest());
+        when(marketData.getKLineMap(any(Symbol.class), any(Period.class), anyLong(), anyLong()))
+                .thenReturn(sampleKlines());
+        mockMvc.perform(get("/api/indicators/series").param("symbol", "QQQUSD").param("start", "20240101")
+                .param("end", "20240120").param("ids", "syssma20,sysrsi14")).andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2))).andExpect(jsonPath("$[0].lines[0].values", hasSize(greaterThan(0))));
+    }
+
+    @Test
     void feeTemplatesCanBeListedAndUpdated() throws Exception {
         mockMvc.perform(get("/api/fee-templates")).andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(greaterThanOrEqualTo(3))))

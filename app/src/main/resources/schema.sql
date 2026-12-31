@@ -100,6 +100,7 @@ CREATE TABLE IF NOT EXISTS indicator (
   name TEXT NOT NULL,
   kind TEXT NOT NULL,
   spec_json TEXT NOT NULL,
+  builtin INTEGER NOT NULL DEFAULT 0,
   created_at BIGINT,
   updated_at BIGINT
 );

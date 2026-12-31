@@ -16,6 +16,7 @@ public class SavedIndicator {
     private Double multiplier;
     private String formula;
     private List<IndicatorInput> inputs;
+    private boolean builtin;
     private long createdAt;
     private long updatedAt;
 
@@ -113,6 +114,14 @@ public class SavedIndicator {
 
     public void setInputs(List<IndicatorInput> inputs) {
         this.inputs = inputs;
+    }
+
+    public boolean isBuiltin() {
+        return builtin;
+    }
+
+    public void setBuiltin(boolean builtin) {
+        this.builtin = builtin;
     }
 
     public long getCreatedAt() {

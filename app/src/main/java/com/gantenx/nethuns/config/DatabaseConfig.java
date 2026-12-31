@@ -38,6 +38,7 @@ public class DatabaseConfig {
         addMissingColumns(dataSource, "paper_session", "TEXT", "strategy_id", "period", "fee_template_id", "fee_template_name",
                 "fee_mode");
         addMissingColumns(dataSource, "paper_session", "DOUBLE PRECISION", "initial_balance", "fee_value", "add_pct");
+        addMissingColumns(dataSource, "indicator", "INTEGER", "builtin");
         return dataSource;
     }
 
