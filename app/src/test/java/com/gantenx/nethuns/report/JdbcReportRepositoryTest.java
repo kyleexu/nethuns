@@ -67,6 +67,7 @@ class JdbcReportRepositoryTest {
         summary.setInitialBalance(10000d);
         summary.setFinalBalance(10579d);
         summary.setReturnPct(5.79);
+        summary.setBuyHoldReturnPct(19.5);
         summary.setTradeCount(3);
         summary.setOrderCount(6);
         summary.setExportedAt("2026-12-30 18:49");
@@ -79,6 +80,7 @@ class JdbcReportRepositoryTest {
         assertEquals("s1", repository.find("abc").getStrategyId());
         assertEquals("1d", repository.list().get(0).getPeriod());
         assertNull(repository.find("missing"));
+        assertEquals(19.5, repository.find("abc").getBuyHoldReturnPct());
         Map<String, Object> payload = repository.load("abc");
         assertEquals("QQQUSD", payload.get("symbol"));
 
@@ -89,6 +91,8 @@ class JdbcReportRepositoryTest {
         assertNull(repository.list().get(0).getReturnPct());
         assertNull(repository.list().get(0).getTradeCount());
         assertEquals("BTCUSDT", repository.load("abc").get("symbol"));
+        repository.delete("abc");
+        assertNull(repository.find("abc"));
     }
 
     @Test

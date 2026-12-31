@@ -13,6 +13,7 @@ public class ReportSummary {
     private Double initialBalance;
     private Double finalBalance;
     private Double returnPct;
+    private Double buyHoldReturnPct;
     private Integer tradeCount;
     private Integer orderCount;
     private String exportedAt;
@@ -144,5 +145,13 @@ public class ReportSummary {
 
     public void setPeriod(String period) {
         this.period = period;
+    }
+
+    public Double getBuyHoldReturnPct() {
+        return buyHoldReturnPct;
+    }
+
+    public void setBuyHoldReturnPct(Double buyHoldReturnPct) {
+        this.buyHoldReturnPct = buyHoldReturnPct;
     }
 }

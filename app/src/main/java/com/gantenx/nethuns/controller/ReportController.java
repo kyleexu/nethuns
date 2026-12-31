@@ -1,8 +1,10 @@
 package com.gantenx.nethuns.controller;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -36,6 +38,12 @@ public class ReportController {
             }
         }
         return matched;
+    }
+
+    @DeleteMapping("/{id}")
+    public Map<String, String> delete(@PathVariable("id") String id) {
+        catalog.delete(id);
+        return Collections.singletonMap("id", id);
     }
 
     @GetMapping("/{id}")

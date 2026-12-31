@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS report (
   initial_balance DOUBLE PRECISION,
   final_balance DOUBLE PRECISION,
   return_pct DOUBLE PRECISION,
+  buy_hold_return_pct DOUBLE PRECISION,
   trade_count BIGINT,
   order_count BIGINT,
   exported_at TEXT,

@@ -271,7 +271,7 @@ NETHUNS_EXECUTION=paper
   - PostgreSQL：设置环境变量 `NETHUNS_DB_URL=jdbc:postgresql://127.0.0.1:5432/nethuns`、`NETHUNS_DB_USER`、`NETHUNS_DB_PASSWORD`
   - SQLite：未设置 `NETHUNS_DB_URL` 时使用 `alpha/nethuns.db`，可用 `NETHUNS_DB_PATH` 覆盖
   - 从 SQLite 迁移：停掉后端后执行 `python3 scripts/sqlite_to_postgres.py alpha/nethuns.db | psql -v ON_ERROR_STOP=1 -d nethuns`，脚本会建表并导入数据，目标表必须为空
-- **报告 API**：`GET /api/reports` 列出已导出报告（含 `strategy`、`strategyId`、`period`，可用 `?strategy=` 按策略 id 或名称筛选），`GET /api/reports/{id}` 返回报告 JSON（含摘要、K 线、资金曲线、订单和成交）。前端仓库 [nethuns-front](https://github.com/kyleexu/nethuns-front) 通过这些接口浏览报告
+- **报告 API**：`GET /api/reports` 列出已导出报告（含 `strategy`、`strategyId`、`period`，可用 `?strategy=` 按策略 id 或名称筛选），`DELETE /api/reports/{id}` 删除报告，`GET /api/reports/{id}` 返回报告 JSON（含摘要、K 线、资金曲线、订单和成交）。前端仓库 [nethuns-front](https://github.com/kyleexu/nethuns-front) 通过这些接口浏览报告
 - **策略 API**：`GET/POST /api/strategies`，`GET/PUT/DELETE /api/strategies/{id}`。策略保存名称、指标和买卖规则，不含交易对和时间
 - **回测 API**：`POST /api/backtests` 可提交 `strategyId` 以及交易对、周期、起止日期；也可继续提交 RSI 或内联 `indicators` / `entry` / `exit`。`GET /api/backtests/{id}` 查询任务状态
 - **行情 API**：`GET /api/symbols`、`GET /api/quote?symbol=`、`GET /api/klines?symbol=&period=&start=&end=`、`GET /api/stream?symbol=&period=`（SSE 实时推送）

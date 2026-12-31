@@ -12,4 +12,6 @@ public interface ReportRepository {
     Map<String, Object> load(String id);
 
     ReportSummary find(String id);
+
+    void delete(String id);
 }

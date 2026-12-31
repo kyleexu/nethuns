@@ -52,6 +52,19 @@ class ReportCatalogTest {
     }
 
     @Test
+    void deletesBothExportedFiles() throws Exception {
+        Files.write(tempDir.resolve("demo.json"), "{\"symbol\":\"QQQUSD\"}".getBytes(StandardCharsets.UTF_8));
+        Files.write(tempDir.resolve("demo.html"), sampleHtml().getBytes(StandardCharsets.UTF_8));
+        ReportCatalog catalog = catalogFor(tempDir);
+        String id = catalog.list().get(0).getId();
+        catalog.delete(id);
+        assertTrue(catalog.list().isEmpty());
+        assertTrue(!Files.exists(tempDir.resolve("demo.html")));
+        assertThrows(ReportNotFoundException.class, () -> catalog.delete(id));
+        assertThrows(IllegalArgumentException.class, () -> catalog.delete(ReportIds.encode("../x")));
+    }
+
+    @Test
     void rejectsPathTraversalId() {
         ReportCatalog catalog = catalogFor(tempDir);
         String evil = ReportIds.encode("../secret");

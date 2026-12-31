@@ -31,6 +31,10 @@ public class BacktestJobRepository {
                 job.getStatus(), job.getReportId(), job.getError(), job.getUpdatedAt(), job.getId());
     }
 
+    public void deleteByReportId(String reportId) {
+        jdbc.update("DELETE FROM backtest_job WHERE report_id = ?", reportId);
+    }
+
     public BacktestJob find(String id) {
         List<BacktestJob> rows = jdbc.query("SELECT * FROM backtest_job WHERE id = ?", mapper(), id);
         return rows.isEmpty() ? null : rows.get(0);

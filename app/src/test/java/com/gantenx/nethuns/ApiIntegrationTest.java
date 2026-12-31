@@ -117,6 +117,11 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$.summary.winRate").isNumber())
                 .andExpect(jsonPath("$.summary.maxDrawdownPct").isNumber())
                 .andExpect(jsonPath("$.summary.buyHoldReturnPct").isNumber());
+        mockMvc.perform(get("/api/reports").param("strategy", "RSI"))
+                .andExpect(jsonPath("$[?(@.id=='" + reportId + "')].buyHoldReturnPct").isNotEmpty());
+        mockMvc.perform(delete("/api/reports/" + reportId)).andExpect(status().isOk());
+        mockMvc.perform(get("/api/reports/" + reportId)).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/backtests/" + id)).andExpect(status().isNotFound());
     }
 
     @Test

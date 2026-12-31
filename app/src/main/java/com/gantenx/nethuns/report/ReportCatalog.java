@@ -46,7 +46,7 @@ public class ReportCatalog {
         this.jobs = jobs;
     }
 
-    /** Fills strategy columns for reports stored before those columns existed. */
+    /** Fills columns for reports stored before those columns existed. */
     @EventListener(ApplicationReadyEvent.class)
     public void backfillStrategies() {
         if (repository == null) {
@@ -54,13 +54,14 @@ public class ReportCatalog {
         }
         syncFromDisk();
         for (ReportSummary report : repository.list()) {
-            if (report.getStrategy() != null) {
+            if (report.getStrategy() != null && report.getBuyHoldReturnPct() != null) {
                 continue;
             }
             try {
                 Map<String, Object> payload = repository.load(report.getId());
                 fillStrategy(report, payload);
-                if (report.getStrategy() != null) {
+                report.setBuyHoldReturnPct(asDouble(asMap(payload.get("summary")).get("buyHoldReturnPct")));
+                if (report.getStrategy() != null || report.getBuyHoldReturnPct() != null) {
                     repository.upsert(report, ReportJson.toJson(payload));
                 }
             } catch (RuntimeException e) {
@@ -131,7 +132,38 @@ public class ReportCatalog {
         return payload;
     }
 
-    public void syncFromDisk() {
+    /** Removes the exported files first, otherwise the next disk sync would import the report again. */
+    public synchronized void delete(String id) {
+        String relative = stripExtension(ReportIds.decode(id));
+        if (relative.startsWith("/") || relative.contains("..")) {
+            throw new IllegalArgumentException("report id is invalid");
+        }
+        boolean found = repository != null && repository.find(id) != null;
+        try {
+            for (Path root : resolveRoots()) {
+                for (String extension : new String[] {".json", ".html"}) {
+                    Path file = root.resolve(relative + extension).normalize();
+                    if (file.startsWith(root) && Files.isRegularFile(file)) {
+                        Files.delete(file);
+                        found = true;
+                    }
+                }
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException("failed to delete report files", e);
+        }
+        if (!found) {
+            throw new ReportNotFoundException("report not found");
+        }
+        if (repository != null) {
+            repository.delete(id);
+        }
+        if (jobs != null) {
+            jobs.deleteByReportId(id);
+        }
+    }
+
+    public synchronized void syncFromDisk() {
         if (repository == null) {
             return;
         }
@@ -282,6 +314,7 @@ public class ReportCatalog {
             summary.setInitialBalance(asDouble(stats.get("initialBalance")));
             summary.setFinalBalance(asDouble(stats.get("finalBalance")));
             summary.setReturnPct(asDouble(stats.get("returnPct")));
+            summary.setBuyHoldReturnPct(asDouble(stats.get("buyHoldReturnPct")));
             summary.setTradeCount(asInt(stats.get("tradeCount")));
             summary.setOrderCount(asInt(stats.get("orderCount")));
             summary.setExportedAt(exportedAt(withoutExt, file));

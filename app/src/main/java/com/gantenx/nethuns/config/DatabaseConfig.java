@@ -33,12 +33,13 @@ public class DatabaseConfig {
                 ? postgresDataSource(postgres) : sqliteDataSource(properties.getDbPath());
         ResourceDatabasePopulator populator = new ResourceDatabasePopulator(new ClassPathResource("schema.sql"));
         populator.execute(dataSource);
-        addMissingColumns(dataSource, "report", "strategy", "strategy_id", "period");
+        addMissingColumns(dataSource, "report", "TEXT", "strategy", "strategy_id", "period");
+        addMissingColumns(dataSource, "report", "DOUBLE PRECISION", "buy_hold_return_pct");
         return dataSource;
     }
 
     /** CREATE TABLE IF NOT EXISTS leaves older tables untouched, so add columns introduced later. */
-    static void addMissingColumns(DataSource dataSource, String table, String... columns) {
+    static void addMissingColumns(DataSource dataSource, String table, String type, String... columns) {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         Set<String> existing = jdbc.query("SELECT * FROM " + table + " WHERE 1 = 0", rs -> {
             Set<String> names = new HashSet<String>();
@@ -50,7 +51,7 @@ public class DatabaseConfig {
         });
         for (String column : columns) {
             if (!existing.contains(column)) {
-                jdbc.execute("ALTER TABLE " + table + " ADD COLUMN " + column + " TEXT");
+                jdbc.execute("ALTER TABLE " + table + " ADD COLUMN " + column + " " + type);
             }
         }
     }
