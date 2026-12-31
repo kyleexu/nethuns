@@ -1,8 +1,6 @@
 -- Shared by PostgreSQL and SQLite.
 CREATE TABLE IF NOT EXISTS report (
   id TEXT PRIMARY KEY,
-  file_name TEXT,
-  relative_path TEXT NOT NULL UNIQUE,
   symbol TEXT,
   strategy TEXT,
   strategy_id TEXT,
@@ -17,7 +15,6 @@ CREATE TABLE IF NOT EXISTS report (
   order_count BIGINT,
   exported_at TEXT,
   modified_at BIGINT,
-  payload_json TEXT NOT NULL,
   params_json TEXT,
   fees NUMERIC,
   win_count BIGINT,

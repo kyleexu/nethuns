@@ -98,7 +98,8 @@ class ReportCatalogTest {
         assertTrue(payload.getCandles().size() > 0);
         assertTrue(payload.getIndicators().size() > 0);
         assertTrue(payload.getEquity().size() > 0);
-        assertEquals("{}", repository.payloadJson("job1"));
+        assertEquals("job1", reports.get(0).getId());
+        assertTrue(reports.get(0).getParamsJson() != null && reports.get(0).getParamsJson().contains("QQQUSD"));
     }
 
     @Test

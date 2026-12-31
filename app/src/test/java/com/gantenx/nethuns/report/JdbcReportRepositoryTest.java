@@ -61,8 +61,6 @@ class JdbcReportRepositoryTest {
 
         ReportSummary summary = new ReportSummary();
         summary.setId("abc");
-        summary.setFileName("demo.json");
-        summary.setRelativePath("demo.json");
         summary.setSymbol("QQQUSD");
         summary.setStrategy("均线交叉");
         summary.setStrategyId("s1");
@@ -83,9 +81,7 @@ class JdbcReportRepositoryTest {
         order.setSide("BUY");
         order.setPrice(DecimalUtils.of("10.5"));
         order.setQuantity(DecimalUtils.of(2));
-        repository.save(summary, null,
-                "{\"symbol\":\"QQQUSD\",\"summary\":{\"returnPct\":5.79},\"orders\":[{\"t\":1,\"date\":\"20240102\",\"side\":\"BUY\",\"price\":10.5,\"quantity\":2}]}",
-                Collections.singletonList(order), Collections.<ReportTrade>emptyList());
+        repository.save(summary, null, Collections.singletonList(order), Collections.<ReportTrade>emptyList());
 
         assertEquals(1, repository.list().size());
         assertEquals(NOW, repository.list().get(0).getModifiedAt());
@@ -101,8 +97,6 @@ class JdbcReportRepositoryTest {
 
         ReportSummary other = new ReportSummary();
         other.setId("def");
-        other.setFileName("other.json");
-        other.setRelativePath("other.json");
         other.setModifiedAt(NOW);
         ReportOrder otherOrder = new ReportOrder();
         otherOrder.setT(2L);
@@ -110,9 +104,7 @@ class JdbcReportRepositoryTest {
         otherOrder.setSide("SELL");
         otherOrder.setPrice(DecimalUtils.of(20));
         otherOrder.setQuantity(DecimalUtils.of(1));
-        repository.save(other, null,
-                "{\"symbol\":\"BTCUSDT\",\"orders\":[{\"t\":2,\"date\":\"20240103\",\"side\":\"SELL\",\"price\":20,\"quantity\":1}]}",
-                Collections.singletonList(otherOrder), Collections.<ReportTrade>emptyList());
+        repository.save(other, null, Collections.singletonList(otherOrder), Collections.<ReportTrade>emptyList());
         assertEquals("SELL", repository.load("def").getOrders().get(0).getSide());
         assertEquals("BUY", repository.load("abc").getOrders().get(0).getSide());
         repository.delete("def");
@@ -120,8 +112,7 @@ class JdbcReportRepositoryTest {
         summary.setSymbol("BTCUSDT");
         summary.setReturnPct(null);
         summary.setTradeCount(null);
-        repository.save(summary, null, "{\"symbol\":\"BTCUSDT\"}",
-                Collections.<ReportOrder>emptyList(), Collections.<ReportTrade>emptyList());
+        repository.save(summary, null, Collections.<ReportOrder>emptyList(), Collections.<ReportTrade>emptyList());
         assertEquals(1, repository.list().size());
         assertNull(repository.list().get(0).getReturnPct());
         assertNull(repository.list().get(0).getTradeCount());

@@ -7,8 +7,6 @@ public class ReportSummary {
     private String strategy;
     private String strategyId;
     private String period;
-    private String fileName;
-    private String relativePath;
     private String symbol;
     private String startDate;
     private String endDate;
@@ -33,22 +31,6 @@ public class ReportSummary {
 
     public void setId(String id) {
         this.id = id;
-    }
-
-    public String getFileName() {
-        return fileName;
-    }
-
-    public void setFileName(String fileName) {
-        this.fileName = fileName;
-    }
-
-    public String getRelativePath() {
-        return relativePath;
-    }
-
-    public void setRelativePath(String relativePath) {
-        this.relativePath = relativePath;
     }
 
     public String getSymbol() {

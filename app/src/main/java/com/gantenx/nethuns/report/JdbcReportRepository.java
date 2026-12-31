@@ -21,18 +21,12 @@ public class JdbcReportRepository implements ReportRepository {
     }
 
     @Override
-    public void save(ReportSummary summary, String paramsJson, String payloadJson, List<ReportOrder> orders,
-            List<ReportTrade> trades) {
-        if (payloadJson == null || payloadJson.trim().isEmpty()) {
-            String existing = payloadJson(summary.getId());
-            payloadJson = existing == null || existing.trim().isEmpty() ? "{}" : existing;
-        }
+    public void save(ReportSummary summary, String paramsJson, List<ReportOrder> orders, List<ReportTrade> trades) {
         jdbc.update(
-                "INSERT INTO report (id, file_name, relative_path, symbol, strategy, strategy_id, period, start_date, end_date, "
+                "INSERT INTO report (id, symbol, strategy, strategy_id, period, start_date, end_date, "
                         + "initial_balance, final_balance, return_pct, buy_hold_return_pct, trade_count, order_count, exported_at, "
-                        + "modified_at, payload_json, params_json, fees, win_count, loss_count, win_rate, max_drawdown_pct) "
-                        + "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT (id) DO UPDATE SET "
-                        + "file_name=excluded.file_name, relative_path=excluded.relative_path, "
+                        + "modified_at, params_json, fees, win_count, loss_count, win_rate, max_drawdown_pct) "
+                        + "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT (id) DO UPDATE SET "
                         + "symbol=excluded.symbol, strategy=excluded.strategy, "
                         + "strategy_id=excluded.strategy_id, period=excluded.period, "
                         + "start_date=excluded.start_date, end_date=excluded.end_date, "
@@ -40,21 +34,20 @@ public class JdbcReportRepository implements ReportRepository {
                         + "return_pct=excluded.return_pct, buy_hold_return_pct=excluded.buy_hold_return_pct, "
                         + "trade_count=excluded.trade_count, order_count=excluded.order_count, "
                         + "exported_at=excluded.exported_at, modified_at=excluded.modified_at, "
-                        + "payload_json=excluded.payload_json, params_json=excluded.params_json, fees=excluded.fees, "
+                        + "params_json=excluded.params_json, fees=excluded.fees, "
                         + "win_count=excluded.win_count, loss_count=excluded.loss_count, win_rate=excluded.win_rate, "
                         + "max_drawdown_pct=excluded.max_drawdown_pct",
-                summary.getId(), summary.getFileName(), summary.getRelativePath(), summary.getSymbol(),
-                summary.getStrategy(), summary.getStrategyId(), summary.getPeriod(), summary.getStartDate(),
-                summary.getEndDate(), summary.getInitialBalance(), summary.getFinalBalance(), summary.getReturnPct(),
-                summary.getBuyHoldReturnPct(), summary.getTradeCount(), summary.getOrderCount(), summary.getExportedAt(),
-                summary.getModifiedAt(), payloadJson, paramsJson, summary.getFees(), summary.getWinCount(),
+                summary.getId(), summary.getSymbol(), summary.getStrategy(), summary.getStrategyId(), summary.getPeriod(),
+                summary.getStartDate(), summary.getEndDate(), summary.getInitialBalance(), summary.getFinalBalance(),
+                summary.getReturnPct(), summary.getBuyHoldReturnPct(), summary.getTradeCount(), summary.getOrderCount(),
+                summary.getExportedAt(), summary.getModifiedAt(), paramsJson, summary.getFees(), summary.getWinCount(),
                 summary.getLossCount(), summary.getWinRate(), summary.getMaxDrawdownPct());
         replaceOrders(summary.getId(), orders);
         replaceTrades(summary.getId(), trades);
     }
 
     private static final String SELECT =
-            "SELECT id, file_name, relative_path, symbol, strategy, strategy_id, period, start_date, end_date, initial_balance, "
+            "SELECT id, symbol, strategy, strategy_id, period, start_date, end_date, initial_balance, "
                     + "final_balance, return_pct, buy_hold_return_pct, trade_count, order_count, exported_at, modified_at, "
                     + "params_json, fees, win_count, loss_count, win_rate, max_drawdown_pct FROM report";
 
@@ -63,8 +56,6 @@ public class JdbcReportRepository implements ReportRepository {
         public ReportSummary mapRow(ResultSet rs, int rowNum) throws SQLException {
             ReportSummary summary = new ReportSummary();
             summary.setId(rs.getString("id"));
-            summary.setFileName(rs.getString("file_name"));
-            summary.setRelativePath(rs.getString("relative_path"));
             summary.setSymbol(rs.getString("symbol"));
             summary.setStrategy(rs.getString("strategy"));
             summary.setStrategyId(rs.getString("strategy_id"));
@@ -108,17 +99,12 @@ public class JdbcReportRepository implements ReportRepository {
     }
 
     @Override
-    public String payloadJson(String id) {
-        return payloadJsonInternal(id);
-    }
-
-    @Override
     public BacktestReport load(String id) {
         ReportSummary summary = find(id);
         if (summary == null) {
             throw new ReportNotFoundException("report not found");
         }
-        BacktestReport payload = leftover(id);
+        BacktestReport payload = new BacktestReport();
         payload.setId(summary.getId());
         payload.setSymbol(summary.getSymbol());
         payload.setStrategy(summary.getStrategy());
@@ -126,75 +112,25 @@ public class JdbcReportRepository implements ReportRepository {
         payload.setPeriod(summary.getPeriod());
         payload.setStartDate(summary.getStartDate());
         payload.setEndDate(summary.getEndDate());
-        payload.setSummary(statsOf(summary, payload.getSummary()));
-        List<ReportOrder> orders = loadOrders(id);
-        if (orders.isEmpty() && payload.getOrders() != null && !payload.getOrders().isEmpty()) {
-            orders = payload.getOrders();
-            replaceOrders(id, orders);
-        }
-        List<ReportTrade> trades = loadTrades(id);
-        if (trades.isEmpty() && payload.getTrades() != null && !payload.getTrades().isEmpty()) {
-            trades = payload.getTrades();
-            replaceTrades(id, trades);
-        }
-        payload.setOrders(orders);
-        payload.setTrades(trades);
+        payload.setSummary(statsOf(summary));
+        payload.setOrders(loadOrders(id));
+        payload.setTrades(loadTrades(id));
         return payload;
     }
 
-    private BacktestReport leftover(String id) {
-        String storedPayload = payloadJsonInternal(id);
-        if (storedPayload == null || storedPayload.trim().isEmpty() || "{}".equals(storedPayload.trim())) {
-            return new BacktestReport();
-        }
-        return ReportJson.parse(storedPayload);
-    }
-
-    private String payloadJsonInternal(String id) {
-        List<String> rows = jdbc.query("SELECT payload_json FROM report WHERE id = ?", new RowMapper<String>() {
-            @Override
-            public String mapRow(ResultSet rs, int rowNum) throws SQLException {
-                return rs.getString("payload_json");
-            }
-        }, id);
-        return rows.isEmpty() ? null : rows.get(0);
-    }
-
-    private Summary statsOf(ReportSummary summary, Summary stored) {
-        Summary stats = stored == null ? new Summary() : stored;
-        if (summary.getInitialBalance() != null) {
-            stats.setInitialBalance(summary.getInitialBalance());
-        }
-        if (summary.getFinalBalance() != null) {
-            stats.setFinalBalance(summary.getFinalBalance());
-        }
-        if (summary.getReturnPct() != null) {
-            stats.setReturnPct(summary.getReturnPct());
-        }
-        if (summary.getBuyHoldReturnPct() != null) {
-            stats.setBuyHoldReturnPct(summary.getBuyHoldReturnPct());
-        }
-        if (summary.getTradeCount() != null) {
-            stats.setTradeCount(summary.getTradeCount());
-        }
-        if (summary.getOrderCount() != null) {
-            stats.setOrderCount(summary.getOrderCount());
-        }
-        if (summary.getFees() != null) {
-            stats.setFees(summary.getFees());
-        }
-        if (summary.getWinCount() != null) {
-            stats.setWinCount(summary.getWinCount());
-        }
-        if (summary.getLossCount() != null) {
-            stats.setLossCount(summary.getLossCount());
-        }
-        if (summary.getWinRate() != null) {
-            stats.setWinRate(summary.getWinRate());
-        }
-        if (summary.getMaxDrawdownPct() != null) {
-            stats.setMaxDrawdownPct(summary.getMaxDrawdownPct());
-        }
+    private Summary statsOf(ReportSummary summary) {
+        Summary stats = new Summary();
+        stats.setInitialBalance(summary.getInitialBalance());
+        stats.setFinalBalance(summary.getFinalBalance());
+        stats.setReturnPct(summary.getReturnPct());
+        stats.setBuyHoldReturnPct(summary.getBuyHoldReturnPct());
+        stats.setTradeCount(summary.getTradeCount() == null ? 0 : summary.getTradeCount());
+        stats.setOrderCount(summary.getOrderCount() == null ? 0 : summary.getOrderCount());
+        stats.setFees(summary.getFees());
+        stats.setWinCount(summary.getWinCount() == null ? 0 : summary.getWinCount());
+        stats.setLossCount(summary.getLossCount() == null ? 0 : summary.getLossCount());
+        stats.setWinRate(summary.getWinRate());
+        stats.setMaxDrawdownPct(summary.getMaxDrawdownPct());
         return stats;
     }
 

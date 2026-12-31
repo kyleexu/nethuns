@@ -80,8 +80,6 @@ public class ReportCatalog {
         long now = System.currentTimeMillis();
         ReportSummary row = new ReportSummary();
         row.setId(reportId);
-        row.setFileName(reportId + ".json");
-        row.setRelativePath(reportId);
         row.setSymbol(request.getSymbol());
         row.setStrategy(compiled.getName());
         row.setStrategyId(request.getStrategyId());
@@ -102,7 +100,7 @@ public class ReportCatalog {
         row.setExportedAt(exportedAt(now));
         row.setModifiedAt(now);
         row.setParamsJson(GSON.toJson(request));
-        repository.save(row, row.getParamsJson(), "{}", ReportPayloadBuilder.orderRows(record),
+        repository.save(row, row.getParamsJson(), ReportPayloadBuilder.orderRows(record),
                 ReportPayloadBuilder.tradeRows(record));
         return reportId;
     }
@@ -151,7 +149,7 @@ public class ReportCatalog {
             changed = true;
         }
         if (changed) {
-            repository.save(report, report.getParamsJson(), null, payload.getOrders(), payload.getTrades());
+            repository.save(report, report.getParamsJson(), payload.getOrders(), payload.getTrades());
         }
     }
 
