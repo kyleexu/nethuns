@@ -46,11 +46,7 @@ public class PaperController {
         if (body != null && body.get("feeValue") instanceof Number) {
             feeValue = ((Number) body.get("feeValue")).doubleValue();
         }
-        Double addPct = null;
-        if (body != null && body.get("addPct") instanceof Number) {
-            addPct = ((Number) body.get("addPct")).doubleValue();
-        }
-        return paper.start(symbol, strategyId, pollSeconds, initialBalance, feeTemplateId, feeMode, feeValue, period, addPct);
+        return paper.start(symbol, strategyId, pollSeconds, initialBalance, feeTemplateId, feeMode, feeValue, period);
     }
 
     @GetMapping("/{id}")

@@ -56,11 +56,7 @@ public class BacktestService {
         if (request == null) {
             request = new BacktestRequest();
         }
-        Double requestedAddPct = request.getAddPct();
         strategies.applyTo(request);
-        if (requestedAddPct != null) {
-            request.setAddPct(requestedAddPct);
-        }
         BacktestRequest normalized = normalize(request);
         BacktestJob job = new BacktestJob();
         job.setId(UUID.randomUUID().toString().replace("-", "").substring(0, 16));

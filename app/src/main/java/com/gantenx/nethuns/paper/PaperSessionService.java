@@ -77,13 +77,6 @@ public class PaperSessionService {
 
     public synchronized Map<String, Object> start(String rawSymbol, String rawStrategyId, Long rawPollSeconds,
             Double rawInitialBalance, String rawFeeTemplateId, String rawFeeMode, Double rawFeeValue, String rawPeriod) {
-        return start(rawSymbol, rawStrategyId, rawPollSeconds, rawInitialBalance, rawFeeTemplateId, rawFeeMode, rawFeeValue,
-                rawPeriod, null);
-    }
-
-    public synchronized Map<String, Object> start(String rawSymbol, String rawStrategyId, Long rawPollSeconds,
-            Double rawInitialBalance, String rawFeeTemplateId, String rawFeeMode, Double rawFeeValue, String rawPeriod,
-            Double rawAddPct) {
         if (rawStrategyId == null || rawStrategyId.trim().isEmpty()) {
             throw new IllegalArgumentException("strategyId is required");
         }
@@ -104,9 +97,6 @@ public class PaperSessionService {
         BacktestRequest request = new BacktestRequest();
         request.setStrategyId(saved.getId());
         strategies.applyTo(request);
-        if (rawAddPct != null) {
-            request.setAddPct(rawAddPct);
-        }
         ExecutorConfig config = ExecutorConfig.defaultConfig().setAutoExport(false).setGenerateChart(false)
                 .setVerboseLogging(true);
         StrategyCompiler.applyRiskAndSize(request, config);
