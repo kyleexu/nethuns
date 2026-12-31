@@ -19,6 +19,7 @@ import com.gantenx.nethuns.execution.BrokerFactory;
 import com.gantenx.nethuns.report.ReportCatalog;
 import com.gantenx.nethuns.report.ReportIds;
 import com.gantenx.nethuns.strategy.StrategyService;
+import com.gantenx.nethuns.symbol.SymbolCatalog;
 import com.google.gson.Gson;
 import lombok.extern.slf4j.Slf4j;
 
@@ -32,14 +33,16 @@ public class BacktestService {
     private final BacktestJobRepository jobs;
     private final ReportCatalog reports;
     private final StrategyService strategies;
+    private final SymbolCatalog symbols;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
     public BacktestService(MarketData marketData, BacktestJobRepository jobs, ReportCatalog reports,
-            StrategyService strategies) {
+            StrategyService strategies, SymbolCatalog symbols) {
         this.marketData = marketData;
         this.jobs = jobs;
         this.reports = reports;
         this.strategies = strategies;
+        this.symbols = symbols;
     }
 
     public BacktestJob submit(BacktestRequest request) {
@@ -91,8 +94,8 @@ public class BacktestService {
         job.setUpdatedAt(System.currentTimeMillis());
         jobs.update(job);
         try {
-            Symbol symbol = Symbol.valueOf(request.getSymbol());
-            Period period = Period.fromDesc(request.getPeriod());
+            Symbol symbol = symbols.requireMarketSymbol(request.getSymbol());
+            Period period = symbols.requirePeriod(request.getSymbol(), request.getPeriod());
             long start = parseDate(request.getStartDate());
             long end = parseDate(request.getEndDate());
             Map<Long, Candle> klineMap = marketData.getKLineMap(symbol, period, start, end);
@@ -128,7 +131,7 @@ public class BacktestService {
         jobs.update(job);
     }
 
-    private static BacktestRequest normalize(BacktestRequest request) {
+    private BacktestRequest normalize(BacktestRequest request) {
         if (request == null) {
             request = new BacktestRequest();
         }
@@ -164,9 +167,9 @@ public class BacktestService {
         if (request.hasRuleSpec()) {
             request.setStrategy(strategyLabel(request));
         }
-        Symbol.valueOf(request.getSymbol().trim().toUpperCase());
-        request.setSymbol(request.getSymbol().trim().toUpperCase());
-        Period.fromDesc(request.getPeriod());
+        request.setSymbol(symbols.require(request.getSymbol()).getSymbol());
+        symbols.requirePeriod(request.getSymbol(), request.getPeriod());
+        request.setPeriod(Period.fromDesc(request.getPeriod()).getDesc());
         parseDate(request.getStartDate());
         parseDate(request.getEndDate());
         return request;

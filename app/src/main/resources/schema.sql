@@ -75,3 +75,12 @@ CREATE TABLE IF NOT EXISTS strategy (
   created_at BIGINT,
   updated_at BIGINT
 );
+
+CREATE TABLE IF NOT EXISTS symbol (
+  symbol TEXT PRIMARY KEY,
+  base TEXT NOT NULL,
+  quote TEXT NOT NULL,
+  source TEXT NOT NULL,
+  periods TEXT NOT NULL,
+  sort_order INTEGER NOT NULL
+);

@@ -24,6 +24,7 @@ import com.gantenx.nethuns.commons.utils.DateUtils;
 import com.gantenx.nethuns.live.LiveMarketHub;
 import com.gantenx.nethuns.live.MarketStreamSupervisor;
 import com.gantenx.nethuns.market.QuoteService;
+import com.gantenx.nethuns.symbol.SymbolCatalog;
 
 @RestController
 @RequestMapping("/api")
@@ -52,16 +53,18 @@ public class MarketStreamController {
     }
 
     private final QuoteService quotes;
+    private final SymbolCatalog symbols;
 
-    public MarketStreamController(QuoteService quotes) {
+    public MarketStreamController(QuoteService quotes, SymbolCatalog symbols) {
         this.quotes = quotes;
+        this.symbols = symbols;
     }
 
     @GetMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter stream(@RequestParam("symbol") String rawSymbol,
             @RequestParam(value = "period", required = false, defaultValue = "1d") String rawPeriod) {
-        Symbol symbol = Symbol.valueOf(rawSymbol.trim().toUpperCase());
-        Period period = Period.fromDesc(rawPeriod);
+        Symbol symbol = symbols.requireMarketSymbol(rawSymbol);
+        Period period = symbols.requirePeriod(rawSymbol, rawPeriod);
         // Resolve the first quote before opening the stream so failures surface as normal HTTP errors.
         Map<String, Object> initial = quotes.quote(symbol.name());
         final Stream stream = new Stream(symbol, period);

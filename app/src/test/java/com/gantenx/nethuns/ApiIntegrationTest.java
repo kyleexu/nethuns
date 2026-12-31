@@ -47,7 +47,11 @@ class ApiIntegrationTest {
         when(marketData.getKLineMap(any(Symbol.class), any(Period.class), anyLong(), anyLong()))
                 .thenReturn(sampleKlines());
 
-        mockMvc.perform(get("/api/symbols")).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(greaterThan(0))));
+        mockMvc.perform(get("/api/symbols")).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(greaterThan(0))))
+                .andExpect(jsonPath("$[0].periods", hasSize(greaterThan(0))))
+                .andExpect(jsonPath("$[0].periods[0]").value("1m"));
+        mockMvc.perform(get("/api/klines").param("symbol", "QQQUSD").param("period", "2h").param("start", "20240101")
+                .param("end", "20240110")).andExpect(status().isBadRequest());
         mockMvc.perform(get("/api/klines").param("symbol", "QQQUSD").param("start", "20240101").param("end", "20240110"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.candles", hasSize(greaterThan(0))));
         when(marketData.getQuote(Symbol.QQQUSD)).thenReturn(

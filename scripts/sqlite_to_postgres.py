@@ -11,7 +11,7 @@ import sys
 
 SCHEMA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app", "src", "main", "resources",
                       "schema.sql")
-TABLES = ["report", "backtest_job", "strategy", "paper_session", "paper_order", "paper_position"]
+TABLES = ["report", "backtest_job", "strategy", "paper_session", "paper_order", "paper_position", "symbol"]
 
 
 def literal(value):

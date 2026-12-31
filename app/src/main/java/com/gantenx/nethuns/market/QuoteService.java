@@ -8,6 +8,7 @@ import com.gantenx.nethuns.MarketData;
 import com.gantenx.nethuns.QuoteSnapshot;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.live.LiveMarketHub;
+import com.gantenx.nethuns.symbol.SymbolCatalog;
 
 @Service
 public class QuoteService {
@@ -15,17 +16,16 @@ public class QuoteService {
     private static final long CACHE_MS = 1000L;
 
     private final MarketData marketData;
+    private final SymbolCatalog symbols;
     private final ConcurrentHashMap<String, CachedQuote> cache = new ConcurrentHashMap<String, CachedQuote>();
 
-    public QuoteService(MarketData marketData) {
+    public QuoteService(MarketData marketData, SymbolCatalog symbols) {
         this.marketData = marketData;
+        this.symbols = symbols;
     }
 
     public Map<String, Object> quote(String rawSymbol) {
-        if (rawSymbol == null || rawSymbol.trim().isEmpty()) {
-            throw new IllegalArgumentException("symbol is required");
-        }
-        Symbol symbol = Symbol.valueOf(rawSymbol.trim().toUpperCase());
+        Symbol symbol = symbols.requireMarketSymbol(rawSymbol);
         long now = System.currentTimeMillis();
         QuoteSnapshot live = LiveMarketHub.get().quote(symbol.name());
         if (live != null && now - live.getTs() < 60_000L) {

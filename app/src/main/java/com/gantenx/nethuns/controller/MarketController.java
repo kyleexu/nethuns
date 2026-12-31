@@ -16,6 +16,8 @@ import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DateUtils;
 import com.gantenx.nethuns.market.QuoteService;
+import com.gantenx.nethuns.symbol.ListedSymbol;
+import com.gantenx.nethuns.symbol.SymbolCatalog;
 
 @RestController
 @RequestMapping("/api")
@@ -23,10 +25,12 @@ public class MarketController {
 
     private final MarketData marketData;
     private final QuoteService quotes;
+    private final SymbolCatalog symbols;
 
-    public MarketController(MarketData marketData, QuoteService quotes) {
+    public MarketController(MarketData marketData, QuoteService quotes, SymbolCatalog symbols) {
         this.marketData = marketData;
         this.quotes = quotes;
+        this.symbols = symbols;
     }
 
     @GetMapping("/quote")
@@ -37,12 +41,13 @@ public class MarketController {
     @GetMapping("/symbols")
     public List<Map<String, Object>> symbols() {
         List<Map<String, Object>> rows = new ArrayList<Map<String, Object>>();
-        for (Symbol symbol : Symbol.values()) {
+        for (ListedSymbol symbol : symbols.list()) {
             Map<String, Object> row = new LinkedHashMap<String, Object>();
-            row.put("symbol", symbol.name());
-            row.put("base", symbol.getBase().name());
-            row.put("quote", symbol.getQuote().name());
-            row.put("source", symbol.getFrom().name());
+            row.put("symbol", symbol.getSymbol());
+            row.put("base", symbol.getBase());
+            row.put("quote", symbol.getQuote());
+            row.put("source", symbol.getSource());
+            row.put("periods", symbol.getPeriods());
             rows.add(row);
         }
         return rows;
@@ -52,8 +57,8 @@ public class MarketController {
     public Map<String, Object> klines(@RequestParam("symbol") String rawSymbol,
             @RequestParam(value = "period", required = false, defaultValue = "1d") String rawPeriod,
             @RequestParam("start") String start, @RequestParam("end") String end) {
-        Symbol symbol = Symbol.valueOf(rawSymbol.trim().toUpperCase());
-        Period period = Period.fromDesc(rawPeriod);
+        Symbol symbol = symbols.requireMarketSymbol(rawSymbol);
+        Period period = symbols.requirePeriod(rawSymbol, rawPeriod);
         long startTs = BacktestService.parseDate(start);
         // Inclusive end-of-day so REST history covers the whole requested end date.
         long endTs = BacktestService.parseDate(end) + Period.D_1.getMillisecond() - 1L;

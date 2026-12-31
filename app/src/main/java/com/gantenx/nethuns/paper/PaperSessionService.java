@@ -18,6 +18,7 @@ import com.gantenx.nethuns.engine.broker.AccountSnapshot;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.executor.PaperLiveSession;
 import com.gantenx.nethuns.engine.executor.PaperRuntime;
+import com.gantenx.nethuns.symbol.SymbolCatalog;
 import com.gantenx.nethuns.engine.executor.strategy.RuleBasedTradingStrategy;
 import com.gantenx.nethuns.engine.indicator.RsiIndicator;
 import com.gantenx.nethuns.engine.model.Order;
@@ -38,6 +39,7 @@ public class PaperSessionService {
 
     private final MarketData marketData;
     private final PaperSessionRepository repository;
+    private final SymbolCatalog symbols;
     private final AtomicBoolean running = new AtomicBoolean(false);
 
     private Thread worker;
@@ -47,17 +49,19 @@ public class PaperSessionService {
     private long pollSeconds = DEFAULT_POLL_SECONDS;
     private long startedAt;
 
-    public PaperSessionService(MarketData marketData, PaperSessionRepository repository) {
+    public PaperSessionService(MarketData marketData, PaperSessionRepository repository, SymbolCatalog symbols) {
         this.marketData = marketData;
         this.repository = repository;
+        this.symbols = symbols;
     }
 
     public synchronized Map<String, Object> start(String rawSymbol, Long rawPollSeconds) {
         if (running.get()) {
             throw new IllegalStateException("paper session is already running");
         }
-        this.symbol = rawSymbol == null || rawSymbol.trim().isEmpty() ? Symbol.QQQUSD
-                : Symbol.valueOf(rawSymbol.trim().toUpperCase());
+        this.symbol = rawSymbol == null || rawSymbol.trim().isEmpty() ? symbols.requireMarketSymbol("QQQUSD")
+                : symbols.requireMarketSymbol(rawSymbol);
+        symbols.requirePeriod(this.symbol.name(), "1d");
         this.pollSeconds = rawPollSeconds == null || rawPollSeconds <= 0 ? DEFAULT_POLL_SECONDS : rawPollSeconds;
         Map<Long, Candle> liveBars = new TreeMap<Long, Candle>(fetchCompletedDailyBars());
         if (liveBars.isEmpty()) {

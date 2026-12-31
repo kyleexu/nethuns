@@ -1,0 +1,65 @@
+package com.gantenx.nethuns.symbol;
+
+import java.lang.reflect.Type;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.stereotype.Repository;
+import com.google.gson.Gson;
+import com.google.gson.reflect.TypeToken;
+
+@Repository
+public class SymbolRepository {
+
+    private static final Gson GSON = new Gson();
+    private static final Type PERIODS_TYPE = new TypeToken<List<String>>() {}.getType();
+
+    private final JdbcTemplate jdbc;
+
+    public SymbolRepository(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    public void insert(ListedSymbol symbol) {
+        jdbc.update(
+                "INSERT INTO symbol (symbol, base, quote, source, periods, sort_order) VALUES (?,?,?,?,?,?)",
+                symbol.getSymbol(), symbol.getBase(), symbol.getQuote(), symbol.getSource(),
+                GSON.toJson(symbol.getPeriods()), symbol.getSortOrder());
+    }
+
+    public ListedSymbol find(String symbol) {
+        List<ListedSymbol> rows = jdbc.query("SELECT * FROM symbol WHERE symbol = ?", mapper(), symbol);
+        return rows.isEmpty() ? null : rows.get(0);
+    }
+
+    public List<ListedSymbol> list() {
+        return jdbc.query("SELECT * FROM symbol ORDER BY sort_order, symbol", mapper());
+    }
+
+    private static RowMapper<ListedSymbol> mapper() {
+        return new RowMapper<ListedSymbol>() {
+            @Override
+            public ListedSymbol mapRow(ResultSet rs, int rowNum) throws SQLException {
+                ListedSymbol symbol = new ListedSymbol();
+                symbol.setSymbol(rs.getString("symbol"));
+                symbol.setBase(rs.getString("base"));
+                symbol.setQuote(rs.getString("quote"));
+                symbol.setSource(rs.getString("source"));
+                symbol.setPeriods(parsePeriods(rs.getString("periods")));
+                symbol.setSortOrder(rs.getInt("sort_order"));
+                return symbol;
+            }
+        };
+    }
+
+    static List<String> parsePeriods(String raw) {
+        if (raw == null || raw.trim().isEmpty()) {
+            return new ArrayList<String>();
+        }
+        List<String> periods = GSON.fromJson(raw, PERIODS_TYPE);
+        return periods == null ? new ArrayList<String>() : periods;
+    }
+}
