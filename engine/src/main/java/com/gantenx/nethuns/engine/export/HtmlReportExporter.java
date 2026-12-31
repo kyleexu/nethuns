@@ -72,16 +72,6 @@ public class HtmlReportExporter {
         }
     }
 
-    String render(Symbol symbol, Map<Long, Candle> klineMap, TradeRecord tradeRecord,
-            Map<String, Map<Long, Double>> indicators) throws IOException {
-        return renderHtml(toJson(symbol, klineMap, tradeRecord, indicators, null));
-    }
-
-    String toJson(Symbol symbol, Map<Long, Candle> klineMap, TradeRecord tradeRecord,
-            Map<String, Map<Long, Double>> indicators) {
-        return toJson(symbol, klineMap, tradeRecord, indicators, null);
-    }
-
     String toJson(Symbol symbol, Map<Long, Candle> klineMap, TradeRecord tradeRecord,
             Map<String, Map<Long, Double>> indicators, Map<String, Object> meta) {
         return GSON.toJson(ReportPayloadBuilder.build(symbol, klineMap, tradeRecord, indicators, meta)).replace("<",

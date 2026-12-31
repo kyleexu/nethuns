@@ -18,17 +18,6 @@ public class TradingConfig {
         this(10000.0, FeeMode.RATE, 0.001, 1e-6);
     }
 
-    /**
-     * 自定义配置构造器
-     *
-     * @param initialBalance 初始余额
-     * @param feeRate        手续费率 (0-1之间)
-     * @param epsilon        精度值
-     */
-    public TradingConfig(double initialBalance, double feeRate, double epsilon) {
-        this(initialBalance, FeeMode.RATE, feeRate, epsilon);
-    }
-
     public TradingConfig(double initialBalance, FeeMode feeMode, double feeValue, double epsilon) {
         if (initialBalance <= 0) {
             throw new IllegalArgumentException("Initial balance must be positive");

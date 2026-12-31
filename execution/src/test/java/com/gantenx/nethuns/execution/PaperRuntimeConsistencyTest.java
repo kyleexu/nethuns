@@ -10,6 +10,7 @@ import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.engine.broker.AccountSnapshot;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
+import com.gantenx.nethuns.engine.config.TradingConfig;
 import com.gantenx.nethuns.engine.executor.PaperResult;
 import com.gantenx.nethuns.engine.executor.PaperRuntime;
 import com.gantenx.nethuns.engine.executor.SignalConsistency;
@@ -39,7 +40,7 @@ class PaperRuntimeConsistencyTest {
         backtest.execute();
 
         PaperRuntime paper = new PaperRuntime(Symbol.QQQUSD, breakoutStrategy(klines), ExecutorConfig.testConfig(),
-                new PaperBroker());
+                new PaperBroker(new TradingConfig()));
         PaperResult paperResult = paper.replay(klines);
 
         SignalConsistency.Report report =

@@ -17,13 +17,11 @@ class AndRuleTest {
     }
 
     @Test
-    void orXorAndNotRulesEvaluateOperands() {
+    void orAndNotRulesEvaluateOperands() {
         Rule alwaysTrue = timestamp -> true;
         Rule alwaysFalse = timestamp -> false;
 
         assertTrue(alwaysTrue.or(alwaysFalse).isSatisfied(1L));
-        assertTrue(alwaysTrue.xor(alwaysFalse).isSatisfied(1L));
-        assertFalse(alwaysTrue.xor(alwaysTrue).isSatisfied(1L));
         assertTrue(alwaysFalse.negation().isSatisfied(1L));
     }
 }

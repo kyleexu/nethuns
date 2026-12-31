@@ -13,10 +13,6 @@ public class FeeCalculator {
     private final double feeValue;
     private double totalFees = 0.0;
 
-    public FeeCalculator(double feeRate) {
-        this(FeeMode.RATE, feeRate);
-    }
-
     public FeeCalculator(TradingConfig config) {
         this(config.getFeeMode(), config.getFeeValue());
     }
@@ -33,22 +29,6 @@ public class FeeCalculator {
         }
         this.feeMode = feeMode;
         this.feeValue = feeValue;
-    }
-
-    /**
-     * 计算买入总成本（包含手续费）
-     */
-    public double calculateTotalCost(double quantity, double price) {
-        validateQuantityAndPrice(quantity, price);
-        return quantity * price + calculateFee(quantity, price);
-    }
-
-    /**
-     * 计算卖出净收入（扣除手续费）
-     */
-    public double calculateRevenue(double quantity, double price) {
-        validateQuantityAndPrice(quantity, price);
-        return Math.max(0.0, quantity * price - calculateFee(quantity, price));
     }
 
     /**

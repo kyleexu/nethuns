@@ -155,8 +155,4 @@ public class RuleBasedTradingStrategy implements TradingStrategy {
 
         return TradingDecision.hold("Within stop loss/take profit range");
     }
-
-    public Rule getEntryRule() {
-        return entryRule;
-    }
 }

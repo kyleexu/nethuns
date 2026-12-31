@@ -261,16 +261,6 @@ public class FutuLiveClient extends ReconnectingSocket {
         return klineWatchers.size();
     }
 
-    static int subscriptionCount(int watchedKlines) {
-        int quotes = 0;
-        for (Symbol symbol : Symbol.values()) {
-            if (symbol.getFrom() == From.FUTU) {
-                quotes++;
-            }
-        }
-        return quotes + Math.max(watchedKlines, 0);
-    }
-
     private static boolean isLiveKline(Symbol symbol, Period period) {
         return symbol != null && symbol.getFrom() == From.FUTU && period != null && period != Period.CSV;
     }

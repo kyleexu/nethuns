@@ -22,10 +22,6 @@ public class PaperBroker implements Broker {
     private final TradeEngine engine;
     private boolean started;
 
-    public PaperBroker() {
-        this(new TradingConfig());
-    }
-
     public PaperBroker(TradingConfig config) {
         this.engine = new TradeEngine(config);
     }

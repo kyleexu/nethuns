@@ -2,15 +2,15 @@ package com.gantenx.nethuns.engine.manager;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.Test;
+import com.gantenx.nethuns.engine.config.FeeMode;
+import com.gantenx.nethuns.engine.config.TradingConfig;
 
 class FeeCalculatorTest {
 
     @Test
-    void calculateMethodsDoNotMutateTotalFees() {
-        FeeCalculator calculator = new FeeCalculator(0.001);
+    void calculateFeeDoesNotMutateTotalFees() {
+        FeeCalculator calculator = new FeeCalculator(new TradingConfig(10000, FeeMode.RATE, 0.001, 1e-6));
 
-        assertEquals(100.1, calculator.calculateTotalCost(1.0, 100.0), 1e-9);
-        assertEquals(99.9, calculator.calculateRevenue(1.0, 100.0), 1e-9);
         assertEquals(0.1, calculator.calculateFee(1.0, 100.0), 1e-9);
         assertEquals(0.0, calculator.getTotalFees(), 1e-9);
 
@@ -21,11 +21,9 @@ class FeeCalculatorTest {
 
     @Test
     void fixedFeeIsChargedOncePerTrade() {
-        FeeCalculator calculator = new FeeCalculator(com.gantenx.nethuns.engine.config.FeeMode.FIXED, 2.5);
+        FeeCalculator calculator = new FeeCalculator(FeeMode.FIXED, 2.5);
 
         assertEquals(2.5, calculator.calculateFee(3.0, 100.0), 1e-9);
-        assertEquals(102.5, calculator.calculateTotalCost(1.0, 100.0), 1e-9);
-        assertEquals(97.5, calculator.calculateRevenue(1.0, 100.0), 1e-9);
         assertEquals(0.975, calculator.calculateMaxQuantity(100.0, 100.0), 1e-9);
     }
 }

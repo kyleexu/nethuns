@@ -16,7 +16,6 @@ class FutuLiveClientTest {
             }
         }
         assertTrue(futuSymbols > 0);
-        assertTrue(FutuLiveClient.subscriptionCount(0) <= 100);
-        assertTrue(FutuLiveClient.subscriptionCount(6) <= 100);
+        assertTrue(futuSymbols <= 100);
     }
 }

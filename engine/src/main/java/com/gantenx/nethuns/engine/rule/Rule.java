@@ -10,10 +10,6 @@ public interface Rule {
         return new OrRule(this, rule);
     }
 
-    default Rule xor(Rule rule) {
-        return new XorRule(this, rule);
-    }
-
     default Rule negation() {
         return new NotRule(this);
     }

@@ -5,14 +5,18 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DateUtils;
+import com.gantenx.nethuns.engine.broker.AccountSnapshot;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
-import com.gantenx.nethuns.engine.rule.Rule;
+import com.gantenx.nethuns.engine.executor.strategy.TradingDecision;
+import com.gantenx.nethuns.engine.model.Position;
 
 class StrategyCompilerTest {
 
@@ -73,15 +77,21 @@ class StrategyCompilerTest {
 
         Map<Long, Candle> klines = steppedCloses(90, 105, 106, 120, 140);
         CompiledStrategy compiled = StrategyCompiler.compile(request, klines, ExecutorConfig.defaultConfig());
-        Rule entry = compiled.getStrategy().getEntryRule();
         Long[] times = klines.keySet().toArray(new Long[0]);
         java.util.Arrays.sort(times);
+        boolean[] shouldBuy = {false, true, false, false, false};
 
-        assertFalse(entry.isSatisfied(times[0]));
-        assertTrue(entry.isSatisfied(times[1]));
-        assertFalse(entry.isSatisfied(times[2]));
-        assertFalse(entry.isSatisfied(times[3]));
-        assertFalse(entry.isSatisfied(times[4]));
+        for (int i = 0; i < times.length; i++) {
+            double close = klines.get(times[i]).getClose();
+            TradingDecision decision = compiled.getStrategy().decide(
+                    new AccountSnapshot(10000, Symbol.QQQUSD, 0, close, Collections.<Position>emptyList()),
+                    Symbol.QQQUSD, times[i]);
+            if (shouldBuy[i]) {
+                assertTrue(decision.isBuy());
+            } else {
+                assertTrue(decision.isHold());
+            }
+        }
     }
 
     @Test

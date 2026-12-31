@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import com.gantenx.nethuns.commons.enums.Side;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
+import com.gantenx.nethuns.engine.config.FeeMode;
 import com.gantenx.nethuns.engine.config.TradingConfig;
 import com.gantenx.nethuns.engine.model.Order;
 import com.gantenx.nethuns.engine.model.Trade;
@@ -77,7 +78,7 @@ class TradeEngineTest {
         klines.put(T2, candle(T2, 110.0, 110.0));
         List<Long> timestamps = Arrays.asList(T1, T2);
         return new TradeEngine(timestamps, Collections.singletonMap(Symbol.QQQUSD, klines),
-                new TradingConfig(initialBalance, feeRate, 1e-6));
+                new TradingConfig(initialBalance, FeeMode.RATE, feeRate, 1e-6));
     }
 
     private Candle candle(long timestamp, double open, double close) {
