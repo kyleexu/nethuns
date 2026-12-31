@@ -28,4 +28,18 @@ public class OrRule extends AbstractRule {
         traceIsSatisfied(timestamp, satisfied);
         return satisfied;
     }
+
+    /**
+     * @return the first rule
+     */
+    public Rule getRule1() {
+        return rule1;
+    }
+
+    /**
+     * @return the second rule
+     */
+    public Rule getRule2() {
+        return rule2;
+    }
 }

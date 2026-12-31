@@ -53,4 +53,18 @@ public class CrossedUpIndicatorRule extends AbstractRule {
         super.traceIsSatisfied(timestamp, satisfied);
         return satisfied;
     }
+
+    /**
+     * @return the initial lower indicator
+     */
+    public Indicator<Double> getLow() {
+        return cross.getLow();
+    }
+
+    /**
+     * @return the initial upper indicator
+     */
+    public Indicator<Double> getUp() {
+        return cross.getUp();
+    }
 }

@@ -10,6 +10,7 @@ import com.gantenx.nethuns.engine.broker.Broker;
 import com.gantenx.nethuns.engine.config.TradingConfig;
 import com.gantenx.nethuns.engine.model.Order;
 import com.gantenx.nethuns.engine.model.Position;
+import com.gantenx.nethuns.engine.model.Trade;
 import com.gantenx.nethuns.engine.model.TradeRecord;
 import lombok.extern.slf4j.Slf4j;
 
@@ -20,6 +21,7 @@ import lombok.extern.slf4j.Slf4j;
 public class PaperBroker implements Broker {
 
     private final TradeEngine engine;
+    private boolean started;
 
     public PaperBroker(TradingConfig config) {
         this.engine = new TradeEngine(config);
@@ -28,8 +30,13 @@ public class PaperBroker implements Broker {
     @Override
     public long advance(Symbol symbol, Candle candle) {
         long timestamp = engine.advance(symbol, candle);
+        started = true;
         log.info("PAPER bar symbol={} time={} open={} close={}", symbol, timestamp, candle.getOpen(), candle.getClose());
         return timestamp;
+    }
+
+    public boolean isStarted() {
+        return started;
     }
 
     @Override
@@ -75,6 +82,10 @@ public class PaperBroker implements Broker {
 
     public List<Order> currentOrders() {
         return engine.getOrders();
+    }
+
+    public List<Trade> currentTrades() {
+        return engine.getTrades();
     }
 
     public List<Position> currentPositions(Symbol symbol) {

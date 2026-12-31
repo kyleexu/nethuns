@@ -46,7 +46,7 @@ public class PaperRuntime {
         TradeRecord record = broker.exit();
         log.info("PAPER replay completed: decisions={} orders={} balance={}", decisions.size(),
                 record.getOrders() == null ? 0 : record.getOrders().size(), record.getBalance());
-        return new PaperResult(record, new ArrayList<>(decisions));
+        return new PaperResult(record, new ArrayList<>(decisions), true);
     }
 
     public void warmBar(Candle candle) {

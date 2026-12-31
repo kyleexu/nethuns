@@ -230,6 +230,17 @@ public class TradeEngine {
         return orderManager.getAllOrders();
     }
 
+    public List<Trade> getTrades() {
+        return orderManager.getAllTrades();
+    }
+
+    /**
+     * 获取持仓总价值
+     */
+    public double getPositionAsset() {
+        return positionManager.getTotalPositionValue(this::getCurrentPrice);
+    }
+
     /**
      * 结束交易，清仓并生成交易记录
      */
@@ -266,5 +277,23 @@ public class TradeEngine {
     private void validateTrading() {
         // 这里可以添加交易前的验证逻辑
         // 例如检查是否在交易时间内等
+    }
+
+    /**
+     * 获取配置信息
+     */
+    public TradingConfig getConfig() {
+        return config;
+    }
+
+    /**
+     * 获取交易统计信息
+     */
+    public String getStatistics() {
+        return String.format(
+                "TradeEngine Statistics:\n" + "  %s\n" + "  %s\n" + "  %s\n" + "  %s\n" + "  %s\n"
+                        + "  Progress: %.1f%%",
+                balanceManager.toString(), feeCalculator.toString(), positionManager.toString(),
+                orderManager.toString(), timeManager.toString(), timeManager.getProgress());
     }
 }

@@ -44,4 +44,22 @@ public class MutableKlinePriceProvider implements PriceProvider {
         }
         return candle.getOpen();
     }
+
+    @Override
+    public boolean hasPrice(Symbol symbol) {
+        if (symbol == null) {
+            return false;
+        }
+        Map<Long, Candle> symbolKlines = klineMap.get(symbol);
+        return symbolKlines != null && !symbolKlines.isEmpty();
+    }
+
+    @Override
+    public boolean hasPrice(Symbol symbol, long timestamp) {
+        if (symbol == null) {
+            return false;
+        }
+        Map<Long, Candle> symbolKlines = klineMap.get(symbol);
+        return symbolKlines != null && symbolKlines.containsKey(timestamp);
+    }
 }

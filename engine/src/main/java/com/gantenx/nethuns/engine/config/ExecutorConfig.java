@@ -118,6 +118,11 @@ public class ExecutorConfig {
         return maxTradeCount;
     }
 
+    public ExecutorConfig setMaxTradeCount(int maxTradeCount) {
+        this.maxTradeCount = maxTradeCount;
+        return this;
+    }
+
     public double getStopLossPercentage() {
         return stopLossPercentage;
     }

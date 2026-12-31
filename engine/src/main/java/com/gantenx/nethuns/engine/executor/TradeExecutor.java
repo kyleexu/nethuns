@@ -221,6 +221,10 @@ public class TradeExecutor {
         return tradeRecord;
     }
 
+    public ExecutionStatistics getStatistics() {
+        return statistics;
+    }
+
     public String getExecutionSummary() {
         if (!executed) {
             return "Strategy not executed yet";
@@ -235,11 +239,27 @@ public class TradeExecutor {
     }
 
     private ExecutionResult createExecutionResult() {
-        return new ExecutionResult(tradeRecord, statistics);
+        return new ExecutionResult(tradeRecord, statistics, getExecutionSummary());
+    }
+
+    public Symbol getSymbol() {
+        return symbol;
+    }
+
+    public TradingStrategy getStrategy() {
+        return strategy;
     }
 
     public List<PaperDecision> getDecisions() {
         return decisions;
+    }
+
+    public ExecutorConfig getConfig() {
+        return config;
+    }
+
+    public boolean isExecuted() {
+        return executed;
     }
 
     public static String processAndExport(TradeExecutor executor) {

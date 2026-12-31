@@ -144,6 +144,21 @@ public class PositionManager {
     }
 
     /**
+     * 计算持仓总价值
+     *
+     * @param priceFunction 价格获取函数
+     * @return 持仓总价值
+     */
+    public double getTotalPositionValue(java.util.function.Function<Symbol, Double> priceFunction) {
+        return positions.entrySet().stream().mapToDouble(entry -> {
+            Symbol symbol = entry.getKey();
+            double quantity = getTotalQuantity(symbol);
+            double price = priceFunction.apply(symbol);
+            return quantity * price;
+        }).sum();
+    }
+
+    /**
      * 执行卖出操作
      */
     private SellResult executeSell(List<Position> positions, double sellQuantity, double sellPrice, long sellOrderId,

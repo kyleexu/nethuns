@@ -31,6 +31,8 @@ public class HtmlReportExporter {
 
     private final String filePrefix;
     private final boolean exportEnabled;
+    private Path lastHtmlPath;
+    private Path lastJsonPath;
     private String lastRelativeId;
 
     public HtmlReportExporter(String filePrefix, boolean exportEnabled) {
@@ -62,6 +64,8 @@ public class HtmlReportExporter {
             Files.write(filePath, renderHtml(json).getBytes(StandardCharsets.UTF_8));
             Path jsonPath = siblingJson(filePath);
             Files.write(jsonPath, json.getBytes(StandardCharsets.UTF_8));
+            this.lastHtmlPath = filePath;
+            this.lastJsonPath = jsonPath;
             this.lastRelativeId = relativeId(filePath);
             log.info("HTML report exported: {}", filePath.toAbsolutePath());
             log.info("JSON report exported: {}", jsonPath.toAbsolutePath());
@@ -76,6 +80,14 @@ public class HtmlReportExporter {
             Map<String, Map<Long, Double>> indicators, Map<String, Object> meta) {
         return GSON.toJson(ReportPayloadBuilder.build(symbol, klineMap, tradeRecord, indicators, meta)).replace("<",
                 "\\u003c");
+    }
+
+    public Path getLastHtmlPath() {
+        return lastHtmlPath;
+    }
+
+    public Path getLastJsonPath() {
+        return lastJsonPath;
     }
 
     public String getLastRelativeId() {

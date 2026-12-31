@@ -68,6 +68,18 @@ public class FeeCalculator {
         return totalFees;
     }
 
+    public FeeMode getFeeMode() {
+        return feeMode;
+    }
+
+    public double getFeeValue() {
+        return feeValue;
+    }
+
+    public double getFeeRate() {
+        return feeMode == FeeMode.RATE ? feeValue : 0;
+    }
+
     private void validateQuantityAndPrice(double quantity, double price) {
         if (quantity < 0) {
             throw new IllegalArgumentException("Quantity cannot be negative: " + quantity);

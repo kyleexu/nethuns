@@ -19,4 +19,8 @@ public class NotRule extends AbstractRule {
         traceIsSatisfied(timestamp, satisfied);
         return satisfied;
     }
+
+    public Rule getRuleToNegate() {
+        return ruleToNegate;
+    }
 }

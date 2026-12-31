@@ -17,12 +17,26 @@ public class CollectionUtils {
                                                             Collectors.mapping(t -> t, Collectors.toList())));
     }
 
+    public static double getMaxValue(Map<Long, Double> map) {
+        if (map.isEmpty()) {
+            return 100.0;
+        }
+        return Collections.max(map.values());
+    }
+
     public static <T,V> T get(Map<V, Map<Long, T>> map, V symbol, long timestamp) {
         Map<Long, T> dataMap = map.get(symbol);
         if (Objects.nonNull(dataMap)) {
             return dataMap.get(timestamp);
         }
         return null;
+    }
+
+    public static double getMinValue(Map<Long, Double> map) {
+        if (map.isEmpty()) {
+            return 0.0;
+        }
+        return Collections.min(map.values());
     }
 
     public static <T> boolean isEmpty(Collection<T> collection) {

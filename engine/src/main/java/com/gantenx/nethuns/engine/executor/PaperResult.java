@@ -11,10 +11,12 @@ public class PaperResult {
 
     private final TradeRecord tradeRecord;
     private final List<PaperDecision> decisions;
+    private final boolean liquidated;
 
-    public PaperResult(TradeRecord tradeRecord, List<PaperDecision> decisions) {
+    public PaperResult(TradeRecord tradeRecord, List<PaperDecision> decisions, boolean liquidated) {
         this.tradeRecord = tradeRecord;
         this.decisions = decisions == null ? Collections.emptyList() : Collections.unmodifiableList(decisions);
+        this.liquidated = liquidated;
     }
 
     public TradeRecord getTradeRecord() {
@@ -23,5 +25,9 @@ public class PaperResult {
 
     public List<PaperDecision> getDecisions() {
         return decisions;
+    }
+
+    public boolean isLiquidated() {
+        return liquidated;
     }
 }

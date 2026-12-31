@@ -75,6 +75,44 @@ public class OrderManager {
     }
 
     /**
+     * 获取指定标的的所有订单
+     *
+     * @param symbol 交易标的
+     * @return 订单列表
+     */
+    public List<Order> getOrdersBySymbol(Symbol symbol) {
+        if (symbol == null) {
+            return new ArrayList<>();
+        }
+
+        return orders.stream().filter(order -> symbol.equals(order.getSymbol())).collect(Collectors.toList());
+    }
+
+    /**
+     * 获取指定方向的所有订单
+     *
+     * @param side 买卖方向
+     * @return 订单列表
+     */
+    public List<Order> getOrdersBySide(Side side) {
+        if (side == null) {
+            return new ArrayList<>();
+        }
+
+        return orders.stream().filter(order -> side.equals(order.getType())).collect(Collectors.toList());
+    }
+
+    /**
+     * 根据订单ID查找订单
+     *
+     * @param orderId 订单ID
+     * @return 订单，如果未找到返回null
+     */
+    public Order getOrderById(long orderId) {
+        return orders.stream().filter(order -> order.getOrderId() == orderId).findFirst().orElse(null);
+    }
+
+    /**
      * 获取订单总数
      *
      * @return 订单总数
@@ -142,6 +180,13 @@ public class OrderManager {
      */
     public List<Trade> getAllTrades() {
         return new ArrayList<>(trades);
+    }
+
+    /**
+     * 获取交易记录总数
+     */
+    public int getTradeCount() {
+        return trades.size();
     }
 
     /**

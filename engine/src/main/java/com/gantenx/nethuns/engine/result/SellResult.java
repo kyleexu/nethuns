@@ -44,6 +44,24 @@ public class SellResult {
     }
 
     /**
+     * 获取实际卖出数量
+     *
+     * @return 实际卖出数量
+     */
+    public double getSoldQuantity() {
+        return soldQuantity;
+    }
+
+    /**
+     * 获取交易记录数量
+     *
+     * @return 交易记录数量
+     */
+    public int getTradeCount() {
+        return trades.size();
+    }
+
+    /**
      * 是否为空结果
      *
      * @return true如果没有任何交易

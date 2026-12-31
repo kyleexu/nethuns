@@ -25,6 +25,15 @@ public enum Period {
         return millisecond;
     }
 
+    public static Period getPeriod(long time) {
+        for (Period value : Period.values()) {
+            if (value.getMillisecond() == time) {
+                return value;
+            }
+        }
+        throw new RuntimeException();
+    }
+
     public static Period fromDesc(String raw) {
         if (raw == null || raw.trim().isEmpty()) {
             return D_1;
