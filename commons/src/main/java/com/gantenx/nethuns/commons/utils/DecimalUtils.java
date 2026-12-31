@@ -56,15 +56,15 @@ public final class DecimalUtils {
     }
 
     public static BigDecimal add(BigDecimal left, BigDecimal right) {
-        return nz(left).add(nz(right));
+        return cap(nz(left).add(nz(right)));
     }
 
     public static BigDecimal subtract(BigDecimal left, BigDecimal right) {
-        return nz(left).subtract(nz(right));
+        return cap(nz(left).subtract(nz(right)));
     }
 
     public static BigDecimal multiply(BigDecimal left, BigDecimal right) {
-        return nz(left).multiply(nz(right));
+        return cap(nz(left).multiply(nz(right)));
     }
 
     public static BigDecimal divide(BigDecimal left, BigDecimal right) {
@@ -158,5 +158,9 @@ public final class DecimalUtils {
 
     public static String plain(BigDecimal value) {
         return value == null ? "" : value.stripTrailingZeros().toPlainString();
+    }
+
+    private static BigDecimal cap(BigDecimal value) {
+        return value.scale() > SCALE ? value.setScale(SCALE, ROUNDING) : value;
     }
 }

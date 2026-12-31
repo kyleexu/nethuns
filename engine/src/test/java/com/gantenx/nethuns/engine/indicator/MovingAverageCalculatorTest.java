@@ -34,6 +34,18 @@ class MovingAverageCalculatorTest {
     }
 
     @Test
+    void emaKeepsBoundedScaleOverLongSeries() {
+        long[] closes = new long[240];
+        for (int i = 0; i < closes.length; i++) {
+            closes[i] = 100 + (i % 17);
+        }
+        Map<Long, BigDecimal> ema = EmaCalculator.calculate(IndicatorTestSupport.closes(closes), 12);
+        BigDecimal last = ema.get(IndicatorTestSupport.time(closes.length - 1));
+        assertTrue(last.scale() <= DecimalUtils.SCALE);
+        assertTrue(last.toPlainString().length() < 40);
+    }
+
+    @Test
     void rejectsNonPositivePeriod() {
         Map<Long, Candle> candles = IndicatorTestSupport.closes(1, 2, 3);
         assertThrows(IllegalArgumentException.class, () -> SmaCalculator.calculate(candles, 0));
