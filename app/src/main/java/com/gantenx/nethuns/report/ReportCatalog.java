@@ -109,6 +109,7 @@ public class ReportCatalog {
         if (payload.getPeriod() == null) {
             payload.setPeriod(stored.getPeriod());
         }
+        payload.setStatus("SUCCEEDED");
         payload.setTitle("Nethuns 回测报告");
         attachChart(stored, payload);
         return payload;

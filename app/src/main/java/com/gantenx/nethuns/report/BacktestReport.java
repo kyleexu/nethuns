@@ -13,6 +13,7 @@ import com.gantenx.nethuns.engine.model.Summary;
 public class BacktestReport {
 
     private String id;
+    private String status;
     private String title;
     private String symbol;
     private String startDate;
@@ -35,6 +36,14 @@ public class BacktestReport {
 
     public void setId(String id) {
         this.id = id;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
     }
 
     public String getTitle() {

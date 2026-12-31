@@ -14,7 +14,7 @@ import com.gantenx.nethuns.paper.PaperSessionService;
 import com.gantenx.nethuns.paper.PaperStartRequest;
 
 @RestController
-@RequestMapping("/api/paper/sessions")
+@RequestMapping("/api/papers")
 public class PaperController {
 
     private final PaperSessionService paper;

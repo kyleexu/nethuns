@@ -92,11 +92,6 @@ public class BacktestJob {
         this.strategyId = strategyId;
     }
 
-    /** Report and job share one id after they were merged. */
-    public String getReportId() {
-        return "SUCCEEDED".equals(status) ? id : null;
-    }
-
     public String getError() {
         return error;
     }

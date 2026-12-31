@@ -103,16 +103,16 @@ class ApiIntegrationTest {
             }
         }
         org.junit.jupiter.api.Assertions.assertEquals("SUCCEEDED", status);
-        mockMvc.perform(get("/api/reports")).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(greaterThan(0))));
+        mockMvc.perform(get("/api/backtests")).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(greaterThan(0))));
 
-        MvcResult job = mockMvc.perform(get("/api/backtests/" + id)).andExpect(status().isOk())
-                .andExpect(jsonPath("$.reportId").isString()).andReturn();
-        String reportId = job.getResponse().getContentAsString().replaceAll(".*\"reportId\":\"([^\"]+)\".*", "$1");
-        mockMvc.perform(get("/api/reports").param("strategy", "RSI")).andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.id=='" + reportId + "')].period").value("1d"));
-        mockMvc.perform(get("/api/reports").param("strategy", "no-such-strategy")).andExpect(status().isOk())
+        mockMvc.perform(get("/api/backtests/" + id)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(id))
+                .andExpect(jsonPath("$.status").value("SUCCEEDED"));
+        mockMvc.perform(get("/api/backtests").param("strategy", "RSI")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id=='" + id + "')].period").value("1d"));
+        mockMvc.perform(get("/api/backtests").param("strategy", "no-such-strategy")).andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(0)));
-        mockMvc.perform(get("/api/reports/" + reportId)).andExpect(status().isOk())
+        mockMvc.perform(get("/api/backtests/" + id)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.period").value("1d"))
                 .andExpect(jsonPath("$.strategy").value("RSI"))
                 .andExpect(jsonPath("$.params.strategyId").value(strategyId))
@@ -124,10 +124,9 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$.summary.winRate").isNumber())
                 .andExpect(jsonPath("$.summary.maxDrawdownPct").isNumber())
                 .andExpect(jsonPath("$.summary.buyHoldReturnPct").isNumber());
-        mockMvc.perform(get("/api/reports").param("strategy", "RSI"))
-                .andExpect(jsonPath("$[?(@.id=='" + reportId + "')].buyHoldReturnPct").isNotEmpty());
-        mockMvc.perform(delete("/api/reports/" + reportId)).andExpect(status().isOk());
-        mockMvc.perform(get("/api/reports/" + reportId)).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/backtests").param("strategy", "RSI"))
+                .andExpect(jsonPath("$[?(@.id=='" + id + "')].buyHoldReturnPct").isNotEmpty());
+        mockMvc.perform(delete("/api/backtests/" + id)).andExpect(status().isOk());
         mockMvc.perform(get("/api/backtests/" + id)).andExpect(status().isNotFound());
         mockMvc.perform(delete("/api/strategies/" + strategyId)).andExpect(status().isOk());
     }
@@ -167,13 +166,11 @@ class ApiIntegrationTest {
             }
         }
         org.junit.jupiter.api.Assertions.assertEquals("SUCCEEDED", status);
-        MvcResult job = mockMvc.perform(get("/api/backtests/" + id)).andExpect(status().isOk())
-                .andExpect(jsonPath("$.reportId").isString()).andReturn();
-        String reportId = job.getResponse().getContentAsString().replaceAll(".*\"reportId\":\"([^\"]+)\".*", "$1");
-        mockMvc.perform(get("/api/reports/" + reportId)).andExpect(status().isOk())
+        mockMvc.perform(get("/api/backtests/" + id)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(id))
                 .andExpect(jsonPath("$.strategy").value("RULES"))
                 .andExpect(jsonPath("$.indicators", hasSize(greaterThan(1))));
-        mockMvc.perform(delete("/api/reports/" + reportId)).andExpect(status().isOk());
+        mockMvc.perform(delete("/api/backtests/" + id)).andExpect(status().isOk());
         mockMvc.perform(delete("/api/strategies/" + strategyId)).andExpect(status().isOk());
     }
 
@@ -225,10 +222,8 @@ class ApiIntegrationTest {
             }
         }
         org.junit.jupiter.api.Assertions.assertEquals("SUCCEEDED", status);
-        MvcResult job = mockMvc.perform(get("/api/backtests/" + id)).andExpect(status().isOk())
-                .andExpect(jsonPath("$.reportId").isString()).andReturn();
-        String reportId = job.getResponse().getContentAsString().replaceAll(".*\"reportId\":\"([^\"]+)\".*", "$1");
-        mockMvc.perform(get("/api/reports/" + reportId)).andExpect(status().isOk())
+        mockMvc.perform(get("/api/backtests/" + id)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(id))
                 .andExpect(jsonPath("$.strategy").value("SMA cross v2"))
                 .andExpect(jsonPath("$.params.strategyId").value(strategyId));
 
@@ -246,7 +241,7 @@ class ApiIntegrationTest {
                 .thenReturn(sampleKlines());
         when(marketData.getLastPrice(any(Symbol.class))).thenReturn(DecimalUtils.of(100));
 
-        mockMvc.perform(post("/api/paper/sessions").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/papers").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"symbol\":\"QQQUSD\",\"pollSeconds\":60}")).andExpect(status().isBadRequest());
 
         String payload = "{"
@@ -263,7 +258,7 @@ class ApiIntegrationTest {
                 .andExpect(status().isOk()).andReturn();
         String strategyId = firstJsonId(created.getResponse().getContentAsString());
 
-        MvcResult started = mockMvc.perform(post("/api/paper/sessions").contentType(MediaType.APPLICATION_JSON)
+        MvcResult started = mockMvc.perform(post("/api/papers").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"symbol\":\"QQQUSD\",\"strategyId\":\"" + strategyId + "\",\"pollSeconds\":60}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("RUNNING"))
                 .andExpect(jsonPath("$.strategyId").value(strategyId))
@@ -274,52 +269,52 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$.balance").value(10000.0))
                 .andExpect(jsonPath("$.orders", hasSize(0))).andReturn();
         String sessionId = firstJsonId(started.getResponse().getContentAsString());
-        MvcResult startedAgain = mockMvc.perform(post("/api/paper/sessions").contentType(MediaType.APPLICATION_JSON)
+        MvcResult startedAgain = mockMvc.perform(post("/api/papers").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"symbol\":\"QQQUSD\",\"strategyId\":\"" + strategyId + "\",\"pollSeconds\":60}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("RUNNING")).andReturn();
         String secondId = firstJsonId(startedAgain.getResponse().getContentAsString());
-        mockMvc.perform(get("/api/paper/sessions")).andExpect(status().isOk())
+        mockMvc.perform(get("/api/papers")).andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(greaterThanOrEqualTo(2))));
-        mockMvc.perform(get("/api/paper/sessions/" + sessionId)).andExpect(status().isOk())
+        mockMvc.perform(get("/api/papers/" + sessionId)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("RUNNING"))
                 .andExpect(jsonPath("$.strategyId").value(strategyId))
                 .andExpect(jsonPath("$.strategyName").value("Paper SMA"));
-        mockMvc.perform(post("/api/paper/sessions/" + sessionId + "/stop")).andExpect(status().isOk())
+        mockMvc.perform(post("/api/papers/" + sessionId + "/stop")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("STOPPED"))
                 .andExpect(jsonPath("$.strategyName").value("Paper SMA"));
-        mockMvc.perform(get("/api/paper/sessions/" + secondId)).andExpect(status().isOk())
+        mockMvc.perform(get("/api/papers/" + secondId)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("RUNNING"));
-        mockMvc.perform(post("/api/paper/sessions/" + secondId + "/stop")).andExpect(status().isOk());
-        mockMvc.perform(delete("/api/paper/sessions/" + sessionId)).andExpect(status().isOk());
-        mockMvc.perform(delete("/api/paper/sessions/" + secondId)).andExpect(status().isOk());
+        mockMvc.perform(post("/api/papers/" + secondId + "/stop")).andExpect(status().isOk());
+        mockMvc.perform(delete("/api/papers/" + sessionId)).andExpect(status().isOk());
+        mockMvc.perform(delete("/api/papers/" + secondId)).andExpect(status().isOk());
         MvcResult fee = mockMvc.perform(post("/api/fee-templates").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"美股按笔\",\"market\":\"US\",\"feeMode\":\"FIXED\",\"feeValue\":2}"))
                 .andExpect(status().isOk()).andReturn();
         String feeTemplateId = firstJsonId(fee.getResponse().getContentAsString());
-        MvcResult custom = mockMvc.perform(post("/api/paper/sessions").contentType(MediaType.APPLICATION_JSON).content(
+        MvcResult custom = mockMvc.perform(post("/api/papers").contentType(MediaType.APPLICATION_JSON).content(
                 "{\"symbol\":\"QQQUSD\",\"strategyId\":\"" + strategyId
                         + "\",\"pollSeconds\":60,\"initialBalance\":25000,\"feeTemplateId\":\"" + feeTemplateId + "\"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.initialBalance").value(25000.0))
                 .andExpect(jsonPath("$.feeTemplateId").value(feeTemplateId))
                 .andExpect(jsonPath("$.feeMode").value("FIXED")).andExpect(jsonPath("$.feeValue").value(2.0)).andReturn();
         String customId = firstJsonId(custom.getResponse().getContentAsString());
-        mockMvc.perform(post("/api/paper/sessions/" + customId + "/stop")).andExpect(status().isOk());
-        mockMvc.perform(delete("/api/paper/sessions/" + customId)).andExpect(status().isOk());
+        mockMvc.perform(post("/api/papers/" + customId + "/stop")).andExpect(status().isOk());
+        mockMvc.perform(delete("/api/papers/" + customId)).andExpect(status().isOk());
         mockMvc.perform(delete("/api/fee-templates/" + feeTemplateId)).andExpect(status().isOk());
-        MvcResult hourly = mockMvc.perform(post("/api/paper/sessions").contentType(MediaType.APPLICATION_JSON).content(
+        MvcResult hourly = mockMvc.perform(post("/api/papers").contentType(MediaType.APPLICATION_JSON).content(
                 "{\"symbol\":\"QQQUSD\",\"strategyId\":\"" + strategyId + "\",\"period\":\"1h\",\"pollSeconds\":60}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.period").value("1h")).andReturn();
         String hourlyId = firstJsonId(hourly.getResponse().getContentAsString());
-        mockMvc.perform(get("/api/paper/sessions/" + hourlyId)).andExpect(status().isOk())
+        mockMvc.perform(get("/api/papers/" + hourlyId)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.period").value("1h"));
         when(marketData.getKLineMap(any(Symbol.class), any(Period.class), anyLong(), anyLong()))
                 .thenReturn(liveKlines());
-        mockMvc.perform(get("/api/paper/sessions/" + hourlyId + "/chart")).andExpect(status().isOk())
+        mockMvc.perform(get("/api/papers/" + hourlyId + "/chart")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.candles", hasSize(greaterThan(0))))
                 .andExpect(jsonPath("$.indicators", hasSize(greaterThan(0))));
-        mockMvc.perform(post("/api/paper/sessions/" + hourlyId + "/stop")).andExpect(status().isOk());
-        mockMvc.perform(delete("/api/paper/sessions/" + hourlyId)).andExpect(status().isOk());
-        mockMvc.perform(post("/api/paper/sessions").contentType(MediaType.APPLICATION_JSON).content(
+        mockMvc.perform(post("/api/papers/" + hourlyId + "/stop")).andExpect(status().isOk());
+        mockMvc.perform(delete("/api/papers/" + hourlyId)).andExpect(status().isOk());
+        mockMvc.perform(post("/api/papers").contentType(MediaType.APPLICATION_JSON).content(
                 "{\"symbol\":\"QQQUSD\",\"strategyId\":\"" + strategyId + "\",\"period\":\"2h\"}"))
                 .andExpect(status().isBadRequest());
         mockMvc.perform(delete("/api/strategies/" + strategyId)).andExpect(status().isOk());
