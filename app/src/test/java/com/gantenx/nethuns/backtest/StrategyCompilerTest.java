@@ -26,6 +26,30 @@ class StrategyCompilerTest {
     }
 
     @Test
+    void compilesFormulaScore() {
+        BacktestRequest request = new BacktestRequest();
+        request.setStrategy("RULES");
+        List<IndicatorSpec> indicators = new ArrayList<IndicatorSpec>();
+        indicators.add(indicator("rsi", "RSI", 6));
+        IndicatorSpec formula = new IndicatorSpec();
+        formula.setId("score");
+        formula.setType("FORMULA");
+        formula.setFormula("score(rsi, 10)");
+        indicators.add(formula);
+        request.setIndicators(indicators);
+        request.setEntry(rule("gt", "score", 70));
+        request.setExit(rule("lt", "score", 30));
+
+        CompiledStrategy compiled = StrategyCompiler.compile(request, oscillatingKlines(), ExecutorConfig.defaultConfig());
+        assertTrue(compiled.getChartIndicators().containsKey("score · score"));
+        Map<Long, Double> values = compiled.getChartIndicators().get("score · score");
+        assertFalse(values.isEmpty());
+        for (Double value : values.values()) {
+            assertTrue(value >= 0 && value <= 100);
+        }
+    }
+
+    @Test
     void compilesSmaCrossRules() {
         BacktestRequest request = new BacktestRequest();
         request.setStrategy("RULES");
@@ -130,6 +154,17 @@ class StrategyCompilerTest {
             long timestamp = start + i * 86_400_000L;
             double close = 100.0 - i;
             klines.put(timestamp, new Candle(timestamp, close, close + 1, close - 1, close, 1000));
+        }
+        return klines;
+    }
+
+    private static Map<Long, Candle> oscillatingKlines() {
+        Map<Long, Candle> klines = new LinkedHashMap<Long, Candle>();
+        long start = DateUtils.getTimestamp("20240101");
+        for (int i = 0; i < 40; i++) {
+            long timestamp = start + i * 86_400_000L;
+            double close = 100.0 + Math.sin(i / 3.0) * 8 + i * 0.2;
+            klines.put(timestamp, new Candle(timestamp, close, close + 1, close - 1, close, 1000 + i));
         }
         return klines;
     }

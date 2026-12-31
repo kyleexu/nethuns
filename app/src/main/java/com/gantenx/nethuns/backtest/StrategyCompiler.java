@@ -14,6 +14,7 @@ import com.gantenx.nethuns.engine.indicator.AtrIndicator;
 import com.gantenx.nethuns.engine.indicator.BollingerBandsIndicator;
 import com.gantenx.nethuns.engine.indicator.ConstantIndicator;
 import com.gantenx.nethuns.engine.indicator.EmaIndicator;
+import com.gantenx.nethuns.engine.indicator.FormulaIndicator;
 import com.gantenx.nethuns.engine.indicator.MacdIndicator;
 import com.gantenx.nethuns.engine.indicator.PriceIndicator;
 import com.gantenx.nethuns.engine.indicator.PriceSource;
@@ -251,6 +252,22 @@ public final class StrategyCompiler {
             if ("ATR".equals(type)) {
                 int period = spec.getPeriod() == null ? 14 : requirePeriod(spec.getPeriod(), "ATR period");
                 register(id, new AtrIndicator(klineMap, period), "ATR " + period);
+                return;
+            }
+            if ("FORMULA".equals(type)) {
+                final IndicatorBook book = this;
+                FormulaIndicator formula = new FormulaIndicator(klineMap, spec.getFormula(), new FormulaIndicator.Lookup() {
+                    @Override
+                    public Indicator<Double> find(String name) {
+                        Indicator<Double> indicator = book.indicators.get(name);
+                        if (indicator == null) {
+                            indicator = book.indicators.get(name.toLowerCase(Locale.ROOT));
+                        }
+                        return indicator;
+                    }
+                });
+                String chartName = spec.getName() == null || spec.getName().trim().isEmpty() ? id : spec.getName().trim();
+                register(id, formula, chartName);
                 return;
             }
             throw new IllegalArgumentException("unsupported indicator type: " + spec.getType());

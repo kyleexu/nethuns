@@ -137,7 +137,7 @@ public class StrategyService {
     private static Map<Long, Candle> dummyKlines() {
         Map<Long, Candle> klines = new LinkedHashMap<Long, Candle>();
         long start = 1_704_067_200_000L;
-        for (int i = 0; i < 40; i++) {
+        for (int i = 0; i < 120; i++) {
             long timestamp = start + i * 86_400_000L;
             double close = 100.0 + i;
             klines.put(timestamp, new Candle(timestamp, close, close + 1, close - 1, close, 1000));

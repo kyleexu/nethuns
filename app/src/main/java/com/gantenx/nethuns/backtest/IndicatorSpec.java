@@ -11,6 +11,9 @@ public class IndicatorSpec {
     private Integer signal;
     private Double multiplier;
     private String line;
+    private String formula;
+    private String name;
+    private String libraryId;
 
     public String getId() {
         return id;
@@ -82,5 +85,29 @@ public class IndicatorSpec {
 
     public void setLine(String line) {
         this.line = line;
+    }
+
+    public String getFormula() {
+        return formula;
+    }
+
+    public void setFormula(String formula) {
+        this.formula = formula;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public String getLibraryId() {
+        return libraryId;
+    }
+
+    public void setLibraryId(String libraryId) {
+        this.libraryId = libraryId;
     }
 }

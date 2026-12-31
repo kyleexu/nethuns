@@ -95,6 +95,15 @@ CREATE TABLE IF NOT EXISTS strategy (
   updated_at BIGINT
 );
 
+CREATE TABLE IF NOT EXISTS indicator (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  spec_json TEXT NOT NULL,
+  created_at BIGINT,
+  updated_at BIGINT
+);
+
 CREATE TABLE IF NOT EXISTS symbol (
   symbol TEXT PRIMARY KEY,
   base TEXT NOT NULL,
