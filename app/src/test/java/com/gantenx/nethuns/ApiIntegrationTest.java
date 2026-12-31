@@ -187,7 +187,10 @@ class ApiIntegrationTest {
 
         mockMvc.perform(get("/api/strategies")).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(greaterThan(0))));
         mockMvc.perform(get("/api/strategies/" + strategyId)).andExpect(status().isOk())
-                .andExpect(jsonPath("$.entry.type").value("crossUp"));
+                .andExpect(jsonPath("$.entry.type").value("crossUp"))
+                .andExpect(jsonPath("$.buyPct").value(100.0))
+                .andExpect(jsonPath("$.sellPct").value(100.0))
+                .andExpect(jsonPath("$.maxPositionPct").value(100.0));
         mockMvc.perform(put("/api/strategies/" + strategyId).contentType(MediaType.APPLICATION_JSON)
                 .content(payload.replace("SMA cross", "SMA cross v2"))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("SMA cross v2"));
@@ -232,12 +235,35 @@ class ApiIntegrationTest {
         when(marketData.getLastPrice(any(Symbol.class))).thenReturn(100.0);
 
         mockMvc.perform(post("/api/paper/session/start").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"symbol\":\"QQQUSD\",\"pollSeconds\":60}")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("RUNNING"));
+                .content("{\"symbol\":\"QQQUSD\",\"pollSeconds\":60}")).andExpect(status().isBadRequest());
+
+        String payload = "{"
+                + "\"name\":\"Paper SMA\","
+                + "\"indicators\":["
+                + "{\"id\":\"fast\",\"type\":\"SMA\",\"period\":2,\"source\":\"close\"},"
+                + "{\"id\":\"slow\",\"type\":\"SMA\",\"period\":3,\"source\":\"close\"}"
+                + "],"
+                + "\"entry\":{\"type\":\"crossUp\",\"left\":\"fast\",\"right\":\"slow\"},"
+                + "\"exit\":{\"type\":\"crossDown\",\"left\":\"fast\",\"right\":\"slow\"},"
+                + "\"buyPct\":50,\"sellPct\":100"
+                + "}";
+        MvcResult created = mockMvc.perform(post("/api/strategies").contentType(MediaType.APPLICATION_JSON).content(payload))
+                .andExpect(status().isOk()).andReturn();
+        String strategyId = firstJsonId(created.getResponse().getContentAsString());
+
+        mockMvc.perform(post("/api/paper/session/start").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"symbol\":\"QQQUSD\",\"strategyId\":\"" + strategyId + "\",\"pollSeconds\":60}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("RUNNING"))
+                .andExpect(jsonPath("$.strategyId").value(strategyId))
+                .andExpect(jsonPath("$.strategyName").value("Paper SMA"));
         mockMvc.perform(get("/api/paper/session")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("RUNNING"));
+                .andExpect(jsonPath("$.status").value("RUNNING"))
+                .andExpect(jsonPath("$.strategyId").value(strategyId))
+                .andExpect(jsonPath("$.strategyName").value("Paper SMA"));
         mockMvc.perform(post("/api/paper/session/stop")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("STOPPED"));
+                .andExpect(jsonPath("$.status").value("STOPPED"))
+                .andExpect(jsonPath("$.strategyName").value("Paper SMA"));
+        mockMvc.perform(delete("/api/strategies/" + strategyId)).andExpect(status().isOk());
     }
 
     private static String firstJsonId(String body) {

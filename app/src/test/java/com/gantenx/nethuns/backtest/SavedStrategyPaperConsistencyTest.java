@@ -1,0 +1,86 @@
+package com.gantenx.nethuns.backtest;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import com.gantenx.nethuns.commons.enums.Symbol;
+import com.gantenx.nethuns.commons.model.Candle;
+import com.gantenx.nethuns.commons.utils.DateUtils;
+import com.gantenx.nethuns.engine.config.ExecutorConfig;
+import com.gantenx.nethuns.engine.executor.PaperResult;
+import com.gantenx.nethuns.engine.executor.PaperRuntime;
+import com.gantenx.nethuns.engine.executor.SignalConsistency;
+import com.gantenx.nethuns.engine.executor.TradeExecutor;
+import com.gantenx.nethuns.execution.BrokerFactory;
+import com.gantenx.nethuns.execution.ExecutionSource;
+
+class SavedStrategyPaperConsistencyTest {
+
+    @Test
+    void savedRuleStrategyMatchesPaperReplay() {
+        Map<Long, Candle> klines = risingThenFalling();
+        BacktestRequest request = new BacktestRequest();
+        request.setStrategy("RULES");
+        request.setStrategyName("SMA cross");
+        request.setBuyPct(50.0);
+        request.setSellPct(100.0);
+        request.setIndicators(smaIndicators());
+        request.setEntry(rule("crossUp", "fast", "slow"));
+        request.setExit(rule("gt", "fast", 0));
+        ExecutorConfig config = ExecutorConfig.testConfig();
+        StrategyCompiler.applyRiskAndSize(request, config);
+
+        CompiledStrategy backtestCompiled = StrategyCompiler.compile(request, klines, config);
+        TradeExecutor backtest = new TradeExecutor(klines, Symbol.QQQUSD, backtestCompiled.getStrategy(), config,
+                BrokerFactory.createBacktest(Symbol.QQQUSD, klines));
+        backtest.execute();
+
+        CompiledStrategy paperCompiled = StrategyCompiler.compile(request, klines, config);
+        PaperRuntime paper = new PaperRuntime(Symbol.QQQUSD, paperCompiled.getStrategy(), config,
+                BrokerFactory.createBarDriven(ExecutionSource.PAPER));
+        PaperResult paperResult = paper.replay(klines);
+
+        SignalConsistency.Report report =
+                SignalConsistency.compare(backtest.getDecisions(), backtest.getTradeRecord(), paperResult);
+        assertTrue(report.isConsistent(), String.valueOf(report.getMismatches()));
+    }
+
+    private static List<IndicatorSpec> smaIndicators() {
+        List<IndicatorSpec> indicators = new ArrayList<IndicatorSpec>();
+        indicators.add(indicator("fast", 2));
+        indicators.add(indicator("slow", 3));
+        return indicators;
+    }
+
+    private static IndicatorSpec indicator(String id, int period) {
+        IndicatorSpec spec = new IndicatorSpec();
+        spec.setId(id);
+        spec.setType("SMA");
+        spec.setPeriod(period);
+        spec.setSource("close");
+        return spec;
+    }
+
+    private static RuleSpec rule(String type, Object left, Object right) {
+        RuleSpec spec = new RuleSpec();
+        spec.setType(type);
+        spec.setLeft(left);
+        spec.setRight(right);
+        return spec;
+    }
+
+    private static Map<Long, Candle> risingThenFalling() {
+        Map<Long, Candle> klines = new LinkedHashMap<Long, Candle>();
+        long start = DateUtils.getTimestamp("20240101");
+        double[] closes = {10, 9, 8, 9, 12, 14, 13, 10, 9, 11, 12, 8};
+        for (int i = 0; i < closes.length; i++) {
+            long timestamp = start + i * 86_400_000L;
+            double close = closes[i];
+            klines.put(timestamp, new Candle(timestamp, close, close, close, close, 1));
+        }
+        return klines;
+    }
+}

@@ -8,9 +8,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicBoolean;
+import javax.annotation.PostConstruct;
 import javax.annotation.PreDestroy;
 import org.springframework.stereotype.Service;
 import com.gantenx.nethuns.MarketData;
+import com.gantenx.nethuns.backtest.BacktestRequest;
+import com.gantenx.nethuns.backtest.CompiledStrategy;
+import com.gantenx.nethuns.backtest.StrategyCompiler;
 import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
@@ -18,16 +22,14 @@ import com.gantenx.nethuns.engine.broker.AccountSnapshot;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.executor.PaperLiveSession;
 import com.gantenx.nethuns.engine.executor.PaperRuntime;
-import com.gantenx.nethuns.symbol.SymbolCatalog;
-import com.gantenx.nethuns.engine.executor.strategy.RuleBasedTradingStrategy;
-import com.gantenx.nethuns.engine.indicator.RsiIndicator;
 import com.gantenx.nethuns.engine.model.Order;
 import com.gantenx.nethuns.engine.model.Position;
-import com.gantenx.nethuns.engine.rule.CrossedDownIndicatorRule;
-import com.gantenx.nethuns.engine.rule.CrossedUpIndicatorRule;
 import com.gantenx.nethuns.execution.BrokerFactory;
 import com.gantenx.nethuns.execution.ExecutionSource;
 import com.gantenx.nethuns.execution.paper.PaperBroker;
+import com.gantenx.nethuns.strategy.SavedStrategy;
+import com.gantenx.nethuns.strategy.StrategyService;
+import com.gantenx.nethuns.symbol.SymbolCatalog;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -40,45 +42,63 @@ public class PaperSessionService {
     private final MarketData marketData;
     private final PaperSessionRepository repository;
     private final SymbolCatalog symbols;
+    private final StrategyService strategies;
     private final AtomicBoolean running = new AtomicBoolean(false);
 
     private Thread worker;
     private PaperLiveSession session;
     private PaperBroker broker;
     private Symbol symbol = Symbol.QQQUSD;
+    private String strategyId;
+    private String strategyName;
     private long pollSeconds = DEFAULT_POLL_SECONDS;
     private long startedAt;
 
-    public PaperSessionService(MarketData marketData, PaperSessionRepository repository, SymbolCatalog symbols) {
+    public PaperSessionService(MarketData marketData, PaperSessionRepository repository, SymbolCatalog symbols,
+            StrategyService strategies) {
         this.marketData = marketData;
         this.repository = repository;
         this.symbols = symbols;
+        this.strategies = strategies;
     }
 
-    public synchronized Map<String, Object> start(String rawSymbol, Long rawPollSeconds) {
+    @PostConstruct
+    public void restore() {
+        repository.markStopped();
+    }
+
+    public synchronized Map<String, Object> start(String rawSymbol, String rawStrategyId, Long rawPollSeconds) {
         if (running.get()) {
             throw new IllegalStateException("paper session is already running");
         }
+        if (rawStrategyId == null || rawStrategyId.trim().isEmpty()) {
+            throw new IllegalArgumentException("strategyId is required");
+        }
+        SavedStrategy saved = strategies.get(rawStrategyId.trim());
+        this.strategyId = saved.getId();
+        this.strategyName = saved.getName();
         this.symbol = rawSymbol == null || rawSymbol.trim().isEmpty() ? symbols.requireMarketSymbol("QQQUSD")
                 : symbols.requireMarketSymbol(rawSymbol);
         symbols.requirePeriod(this.symbol.name(), "1d");
         this.pollSeconds = rawPollSeconds == null || rawPollSeconds <= 0 ? DEFAULT_POLL_SECONDS : rawPollSeconds;
-        Map<Long, Candle> liveBars = new TreeMap<Long, Candle>(fetchCompletedDailyBars());
+        final Map<Long, Candle> liveBars = new TreeMap<Long, Candle>(fetchCompletedDailyBars());
         if (liveBars.isEmpty()) {
             throw new IllegalStateException("No completed daily bars available for paper live session");
         }
-        ExecutorConfig config = ExecutorConfig.testConfig().setVerboseLogging(true);
-        RsiIndicator rsiIndicator = new RsiIndicator(liveBars);
-        CrossedDownIndicatorRule buyRule = new CrossedDownIndicatorRule(rsiIndicator, 30.0d);
-        CrossedUpIndicatorRule sellRule = new CrossedUpIndicatorRule(rsiIndicator, 70.0d);
-        RuleBasedTradingStrategy strategy =
-                new RuleBasedTradingStrategy("RSI Paper Live Strategy", buyRule, sellRule, config);
+        BacktestRequest request = new BacktestRequest();
+        request.setStrategyId(saved.getId());
+        strategies.applyTo(request);
+        ExecutorConfig config = ExecutorConfig.defaultConfig().setAutoExport(false).setGenerateChart(false)
+                .setVerboseLogging(true);
+        StrategyCompiler.applyRiskAndSize(request, config);
+        final CompiledStrategy compiled = StrategyCompiler.compile(request, liveBars, config);
         this.broker = (PaperBroker) BrokerFactory.createBarDriven(ExecutionSource.PAPER);
-        PaperRuntime runtime = new PaperRuntime(symbol, strategy, config, broker);
-        this.session = new PaperLiveSession(runtime, liveBars, () -> {
-            rsiIndicator.refresh();
-            buyRule.refresh();
-            sellRule.refresh();
+        PaperRuntime runtime = new PaperRuntime(symbol, compiled.getStrategy(), config, broker);
+        this.session = new PaperLiveSession(runtime, liveBars, new Runnable() {
+            @Override
+            public void run() {
+                compiled.refresh();
+            }
         });
         session.warmup();
         this.startedAt = System.currentTimeMillis();
@@ -112,11 +132,16 @@ public class PaperSessionService {
         }
         Map<String, Object> stored = repository.load();
         if (stored != null) {
+            if ("RUNNING".equals(stored.get("status"))) {
+                stored.put("status", "STOPPED");
+            }
             return stored;
         }
         Map<String, Object> empty = new LinkedHashMap<String, Object>();
         empty.put("status", "STOPPED");
         empty.put("symbol", symbol.name());
+        empty.put("strategyId", strategyId);
+        empty.put("strategyName", strategyName);
         empty.put("orders", new ArrayList<Object>());
         empty.put("positions", new ArrayList<Object>());
         return empty;
@@ -147,9 +172,9 @@ public class PaperSessionService {
             return;
         }
         AccountSnapshot snapshot = broker.snapshot(symbol);
-        repository.saveSnapshot(status, symbol, pollSeconds, broker.getBalance(), broker.currentQuantity(symbol),
-                snapshot.getCurrentPrice(symbol), session.getLastTimestamp(), startedAt, broker.currentOrders(),
-                broker.currentPositions(symbol));
+        repository.saveSnapshot(status, symbol, strategyId, pollSeconds, broker.getBalance(),
+                broker.currentQuantity(symbol), snapshot.getCurrentPrice(symbol), session.getLastTimestamp(), startedAt,
+                broker.currentOrders(), broker.currentPositions(symbol));
     }
 
     private Map<String, Object> liveSnapshot(String status) {
@@ -158,6 +183,8 @@ public class PaperSessionService {
         body.put("id", PaperSessionRepository.DEFAULT_ID);
         body.put("status", status);
         body.put("symbol", symbol.name());
+        body.put("strategyId", strategyId);
+        body.put("strategyName", strategyName);
         body.put("pollSeconds", pollSeconds);
         body.put("balance", broker.getBalance());
         body.put("quantity", broker.currentQuantity(symbol));

@@ -23,18 +23,20 @@ public class PaperSessionRepository {
         this.jdbc = jdbc;
     }
 
-    public void saveSnapshot(String status, Symbol symbol, long pollSeconds, double balance, double quantity,
-            double lastPrice, long lastTimestamp, long startedAt, List<Order> orders, List<Position> positions) {
+    public void saveSnapshot(String status, Symbol symbol, String strategyId, long pollSeconds, double balance,
+            double quantity, double lastPrice, long lastTimestamp, long startedAt, List<Order> orders,
+            List<Position> positions) {
         long now = System.currentTimeMillis();
         jdbc.update(
-                "INSERT INTO paper_session (id, status, symbol, poll_seconds, balance, quantity, last_price, "
-                        + "last_timestamp, started_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT (id) DO UPDATE SET "
-                        + "status=excluded.status, symbol=excluded.symbol, poll_seconds=excluded.poll_seconds, "
+                "INSERT INTO paper_session (id, status, symbol, strategy_id, poll_seconds, balance, quantity, last_price, "
+                        + "last_timestamp, started_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT (id) DO UPDATE SET "
+                        + "status=excluded.status, symbol=excluded.symbol, strategy_id=excluded.strategy_id, "
+                        + "poll_seconds=excluded.poll_seconds, "
                         + "balance=excluded.balance, quantity=excluded.quantity, last_price=excluded.last_price, "
                         + "last_timestamp=excluded.last_timestamp, started_at=excluded.started_at, "
                         + "updated_at=excluded.updated_at",
-                DEFAULT_ID, status, symbol == null ? null : symbol.name(), pollSeconds, balance, quantity, lastPrice,
-                lastTimestamp, startedAt, now);
+                DEFAULT_ID, status, symbol == null ? null : symbol.name(), strategyId, pollSeconds, balance, quantity,
+                lastPrice, lastTimestamp, startedAt, now);
         jdbc.update("DELETE FROM paper_order WHERE session_id = ?", DEFAULT_ID);
         jdbc.update("DELETE FROM paper_position WHERE session_id = ?", DEFAULT_ID);
         if (orders != null) {
@@ -64,6 +66,7 @@ public class PaperSessionRepository {
                         row.put("id", rs.getString("id"));
                         row.put("status", rs.getString("status"));
                         row.put("symbol", rs.getString("symbol"));
+                        row.put("strategyId", rs.getString("strategy_id"));
                         row.put("pollSeconds", rs.getLong("poll_seconds"));
                         row.put("balance", rs.getDouble("balance"));
                         row.put("quantity", rs.getDouble("quantity"));
@@ -78,6 +81,7 @@ public class PaperSessionRepository {
             return null;
         }
         Map<String, Object> session = sessions.get(0);
+        session.put("strategyName", strategyName(session.get("strategyId")));
         session.put("orders", jdbc.query("SELECT * FROM paper_order WHERE session_id = ? ORDER BY timestamp",
                 new RowMapper<Map<String, Object>>() {
                     @Override
@@ -110,5 +114,23 @@ public class PaperSessionRepository {
     public void markStopped() {
         jdbc.update("UPDATE paper_session SET status = ?, updated_at = ? WHERE id = ?", "STOPPED",
                 System.currentTimeMillis(), DEFAULT_ID);
+    }
+
+    private String strategyName(Object strategyId) {
+        if (strategyId == null) {
+            return null;
+        }
+        String id = String.valueOf(strategyId).trim();
+        if (id.isEmpty()) {
+            return null;
+        }
+        List<String> names = jdbc.query("SELECT name FROM strategy WHERE id = ?",
+                new RowMapper<String>() {
+                    @Override
+                    public String mapRow(ResultSet rs, int rowNum) throws SQLException {
+                        return rs.getString("name");
+                    }
+                }, id);
+        return names.isEmpty() ? null : names.get(0);
     }
 }

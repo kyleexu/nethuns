@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import com.gantenx.nethuns.commons.constant.Constants;
+import com.gantenx.nethuns.commons.enums.Proportion;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.executor.strategy.RuleBasedTradingStrategy;
@@ -26,9 +27,11 @@ import com.gantenx.nethuns.engine.rule.IsFallingRule;
 import com.gantenx.nethuns.engine.rule.IsRisingRule;
 import com.gantenx.nethuns.engine.rule.OverIndicatorRule;
 import com.gantenx.nethuns.engine.rule.OverOrEqualIndicatorRule;
+import com.gantenx.nethuns.engine.rule.RisingEdgeRule;
 import com.gantenx.nethuns.engine.rule.Rule;
 import com.gantenx.nethuns.engine.rule.UnderIndicatorRule;
 import com.gantenx.nethuns.engine.rule.UnderOrEqualIndicatorRule;
+import com.gantenx.nethuns.strategy.StrategyPercents;
 
 public final class StrategyCompiler {
 
@@ -50,18 +53,73 @@ public final class StrategyCompiler {
             book.add(spec);
         }
 
-        Rule entry = book.compileRule(request.getEntry());
-        Rule exit = book.compileRule(request.getExit());
+        Rule entry = edge(book.compileRule(request.getEntry()), klineMap);
+        Rule exit = edge(book.compileRule(request.getExit()), klineMap);
         String name = compiledName(request);
         RuleBasedTradingStrategy strategy = new RuleBasedTradingStrategy(name, entry, exit, config);
 
-        Map<String, Object> params = new LinkedHashMap<String, Object>();
+        Map<String, Object> params = sizeParams(request, config);
         params.put("indicators", specs);
         params.put("entry", request.getEntry());
         params.put("exit", request.getExit());
+        return new CompiledStrategy(name, strategy, book.chartSeries(), params, refreshRules(book, entry, exit));
+    }
+
+    public static void applyRiskAndSize(BacktestRequest request, ExecutorConfig config) {
+        if (request == null || config == null) {
+            return;
+        }
+        if (request.getStopLossPct() != null && request.getStopLossPct() > 0) {
+            config.setStopLossPercentage(request.getStopLossPct());
+        }
+        if (request.getTakeProfitPct() != null && request.getTakeProfitPct() > 0) {
+            config.setTakeProfitPercentage(request.getTakeProfitPct());
+        }
+        if (request.getTrailStopPct() != null && request.getTrailStopPct() > 0) {
+            config.setTrailStopPercentage(request.getTrailStopPct());
+        }
+        config.setDefaultBuyProportion(proportionOrDefault(request.getBuyPct()));
+        config.setDefaultSellProportion(proportionOrDefault(request.getSellPct()));
+        config.setMaxPositionPercentage(request.getMaxPositionPct() == null ? 100.0
+                : StrategyPercents.sizeOrDefault(request.getMaxPositionPct(), "maxPositionPct"));
+    }
+
+    private static Proportion proportionOrDefault(Double pct) {
+        if (pct == null) {
+            return Proportion.PROPORTION_OF_100;
+        }
+        return StrategyPercents.proportion(pct);
+    }
+
+    private static Map<String, Object> sizeParams(BacktestRequest request, ExecutorConfig config) {
+        Map<String, Object> params = new LinkedHashMap<String, Object>();
         params.put("stopLossPct", config.getStopLossPercentage());
         params.put("takeProfitPct", config.getTakeProfitPercentage());
-        return new CompiledStrategy(name, strategy, book.chartSeries(), params);
+        params.put("trailStopPct", config.getTrailStopPercentage());
+        params.put("buyPct", config.getDefaultBuyProportion().getValue());
+        params.put("sellPct", config.getDefaultSellProportion().getValue());
+        params.put("maxPositionPct", config.getMaxPositionPercentage());
+        if (request != null && request.getStrategyId() != null) {
+            params.put("strategyId", request.getStrategyId());
+        }
+        return params;
+    }
+
+    private static Rule edge(Rule rule, Map<Long, Candle> klineMap) {
+        return new RisingEdgeRule(rule, klineMap);
+    }
+
+    private static Runnable refreshRules(final IndicatorBook book, final Rule entry, final Rule exit) {
+        return new Runnable() {
+            @Override
+            public void run() {
+                if (book != null) {
+                    book.refresh();
+                }
+                entry.refresh();
+                exit.refresh();
+            }
+        };
     }
 
     private static String compiledName(BacktestRequest request) {
@@ -80,26 +138,33 @@ public final class StrategyCompiler {
         int period = request != null && request.getRsiPeriod() != null ? request.getRsiPeriod() : Constants.RSI_PERIOD;
         double buy = request != null && request.getRsiBuy() != null ? request.getRsiBuy() : 30.0;
         double sell = request != null && request.getRsiSell() != null ? request.getRsiSell() : 70.0;
-        RsiIndicator rsi = new RsiIndicator(klineMap, period);
-        Rule entry = new CrossedDownIndicatorRule(rsi, buy);
-        Rule exit = new CrossedUpIndicatorRule(rsi, sell);
+        final RsiIndicator rsi = new RsiIndicator(klineMap, period);
+        final Rule entry = edge(new CrossedDownIndicatorRule(rsi, buy), klineMap);
+        final Rule exit = edge(new CrossedUpIndicatorRule(rsi, sell), klineMap);
         RuleBasedTradingStrategy strategy = new RuleBasedTradingStrategy("RSI Strategy", entry, exit, config);
 
         Map<String, Map<Long, Double>> charts = new LinkedHashMap<String, Map<Long, Double>>();
         charts.put("RSI " + period, rsi.getResultMap());
-        Map<String, Object> params = new LinkedHashMap<String, Object>();
+        Map<String, Object> params = sizeParams(request, config);
         params.put("rsiPeriod", period);
         params.put("rsiBuy", buy);
         params.put("rsiSell", sell);
-        params.put("stopLossPct", config.getStopLossPercentage());
-        params.put("takeProfitPct", config.getTakeProfitPercentage());
-        return new CompiledStrategy("RSI", strategy, charts, params);
+        return new CompiledStrategy("RSI", strategy, charts, params, new Runnable() {
+            @Override
+            public void run() {
+                rsi.refresh();
+                entry.refresh();
+                exit.refresh();
+            }
+        });
     }
 
     private static final class IndicatorBook {
         private final Map<Long, Candle> klineMap;
         private final Map<String, Indicator<Double>> indicators = new LinkedHashMap<String, Indicator<Double>>();
         private final Map<String, String> chartNames = new LinkedHashMap<String, String>();
+        private final List<MacdIndicator> macds = new ArrayList<MacdIndicator>();
+        private final List<BollingerBandsIndicator> bands = new ArrayList<BollingerBandsIndicator>();
 
         IndicatorBook(Map<Long, Candle> klineMap) {
             this.klineMap = klineMap;
@@ -108,6 +173,18 @@ public final class StrategyCompiler {
             registerPrice("low", PriceSource.LOW, "LOW");
             registerPrice("close", PriceSource.CLOSE, "CLOSE");
             registerPrice("volume", PriceSource.VOLUME, "VOLUME");
+        }
+
+        void refresh() {
+            for (MacdIndicator macd : macds) {
+                macd.refresh();
+            }
+            for (BollingerBandsIndicator band : bands) {
+                band.refresh();
+            }
+            for (Indicator<Double> indicator : indicators.values()) {
+                indicator.refresh();
+            }
         }
 
         void add(IndicatorSpec spec) {
@@ -142,6 +219,7 @@ public final class StrategyCompiler {
                 int slow = spec.getSlow() == null ? 26 : requirePeriod(spec.getSlow(), "MACD slow");
                 int signal = spec.getSignal() == null ? 9 : requirePeriod(spec.getSignal(), "MACD signal");
                 MacdIndicator macd = new MacdIndicator(klineMap, fast, slow, signal);
+                macds.add(macd);
                 register(id, macd.getMacdLine(), "MACD");
                 register(id + ".signal", macd.getSignalLine(), "MACD signal");
                 register(id + ".hist", macd.getHistogram(), "MACD hist");
@@ -151,11 +229,12 @@ public final class StrategyCompiler {
             if ("BOLL".equals(type) || "BOLLINGER".equals(type)) {
                 int period = spec.getPeriod() == null ? 20 : requirePeriod(spec.getPeriod(), "BOLL period");
                 double multiplier = spec.getMultiplier() == null ? 2.0 : spec.getMultiplier();
-                BollingerBandsIndicator bands = new BollingerBandsIndicator(klineMap, period, multiplier);
-                register(id, bands.getMiddle(), "BOLL mid");
-                register(id + ".middle", bands.getMiddle(), "BOLL mid");
-                register(id + ".upper", bands.getUpper(), "BOLL upper");
-                register(id + ".lower", bands.getLower(), "BOLL lower");
+                BollingerBandsIndicator boll = new BollingerBandsIndicator(klineMap, period, multiplier);
+                bands.add(boll);
+                register(id, boll.getMiddle(), "BOLL mid");
+                register(id + ".middle", boll.getMiddle(), "BOLL mid");
+                register(id + ".upper", boll.getUpper(), "BOLL upper");
+                register(id + ".lower", boll.getLower(), "BOLL lower");
                 return;
             }
             if ("ATR".equals(type)) {

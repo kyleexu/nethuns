@@ -25,6 +25,12 @@ public class XorRule extends AbstractRule {
     }
 
     @Override
+    public void refresh() {
+        rule1.refresh();
+        rule2.refresh();
+    }
+
+    @Override
     public boolean isSatisfied(long timestamp) {
         final boolean satisfied = rule1.isSatisfied(timestamp) ^ rule2.isSatisfied(timestamp);
         traceIsSatisfied(timestamp, satisfied);

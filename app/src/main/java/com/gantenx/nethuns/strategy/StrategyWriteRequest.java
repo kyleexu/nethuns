@@ -12,6 +12,10 @@ public class StrategyWriteRequest {
     private RuleSpec exit;
     private Double stopLossPct;
     private Double takeProfitPct;
+    private Double buyPct;
+    private Double sellPct;
+    private Double maxPositionPct;
+    private Double trailStopPct;
 
     public String getName() {
         return name;
@@ -59,5 +63,37 @@ public class StrategyWriteRequest {
 
     public void setTakeProfitPct(Double takeProfitPct) {
         this.takeProfitPct = takeProfitPct;
+    }
+
+    public Double getBuyPct() {
+        return buyPct;
+    }
+
+    public void setBuyPct(Double buyPct) {
+        this.buyPct = buyPct;
+    }
+
+    public Double getSellPct() {
+        return sellPct;
+    }
+
+    public void setSellPct(Double sellPct) {
+        this.sellPct = sellPct;
+    }
+
+    public Double getMaxPositionPct() {
+        return maxPositionPct;
+    }
+
+    public void setMaxPositionPct(Double maxPositionPct) {
+        this.maxPositionPct = maxPositionPct;
+    }
+
+    public Double getTrailStopPct() {
+        return trailStopPct;
+    }
+
+    public void setTrailStopPct(Double trailStopPct) {
+        this.trailStopPct = trailStopPct;
     }
 }

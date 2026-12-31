@@ -103,12 +103,7 @@ public class BacktestService {
                 throw new IllegalStateException("no kline data for " + symbol);
             }
             ExecutorConfig config = ExecutorConfig.defaultConfig().setExportFilePrefix("strategy_result");
-            if (request.getStopLossPct() != null && request.getStopLossPct() > 0) {
-                config.setStopLossPercentage(request.getStopLossPct());
-            }
-            if (request.getTakeProfitPct() != null && request.getTakeProfitPct() > 0) {
-                config.setTakeProfitPercentage(request.getTakeProfitPct());
-            }
+            StrategyCompiler.applyRiskAndSize(request, config);
             CompiledStrategy compiled = StrategyCompiler.compile(request, klineMap, config);
             TradeExecutor tradeExecutor = new TradeExecutor(klineMap, symbol, compiled.getStrategy(), config,
                     BrokerFactory.createBacktest(symbol, klineMap));

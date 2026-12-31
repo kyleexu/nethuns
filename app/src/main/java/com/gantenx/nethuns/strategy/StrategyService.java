@@ -69,6 +69,10 @@ public class StrategyService {
         request.setExit(saved.getExit());
         request.setStopLossPct(saved.getStopLossPct());
         request.setTakeProfitPct(saved.getTakeProfitPct());
+        request.setBuyPct(saved.getBuyPct());
+        request.setSellPct(saved.getSellPct());
+        request.setMaxPositionPct(saved.getMaxPositionPct());
+        request.setTrailStopPct(saved.getTrailStopPct());
     }
 
     private static SavedStrategy fromRequest(StrategyWriteRequest request) {
@@ -93,8 +97,12 @@ public class StrategyService {
         strategy.setIndicators(request.getIndicators());
         strategy.setEntry(request.getEntry());
         strategy.setExit(request.getExit());
-        strategy.setStopLossPct(positiveOrNull(request.getStopLossPct()));
-        strategy.setTakeProfitPct(positiveOrNull(request.getTakeProfitPct()));
+        strategy.setStopLossPct(StrategyPercents.positiveOrNull(request.getStopLossPct()));
+        strategy.setTakeProfitPct(StrategyPercents.positiveOrNull(request.getTakeProfitPct()));
+        strategy.setBuyPct(StrategyPercents.sizeOrDefault(request.getBuyPct(), "buyPct"));
+        strategy.setSellPct(StrategyPercents.sizeOrDefault(request.getSellPct(), "sellPct"));
+        strategy.setMaxPositionPct(StrategyPercents.sizeOrDefault(request.getMaxPositionPct(), "maxPositionPct"));
+        strategy.setTrailStopPct(StrategyPercents.positiveOrNull(request.getTrailStopPct()));
         validate(strategy);
         return strategy;
     }
@@ -112,14 +120,13 @@ public class StrategyService {
         if (strategy.getTakeProfitPct() != null) {
             config.setTakeProfitPercentage(strategy.getTakeProfitPct());
         }
-        StrategyCompiler.compile(request, dummyKlines(), config);
-    }
-
-    private static Double positiveOrNull(Double value) {
-        if (value == null || value <= 0) {
-            return null;
+        if (strategy.getTrailStopPct() != null) {
+            config.setTrailStopPercentage(strategy.getTrailStopPct());
         }
-        return value;
+        config.setDefaultBuyProportion(StrategyPercents.proportion(strategy.getBuyPct()));
+        config.setDefaultSellProportion(StrategyPercents.proportion(strategy.getSellPct()));
+        config.setMaxPositionPercentage(StrategyPercents.sizeOrDefault(strategy.getMaxPositionPct(), "maxPositionPct"));
+        StrategyCompiler.compile(request, dummyKlines(), config);
     }
 
     private static Map<Long, Candle> dummyKlines() {

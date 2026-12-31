@@ -100,12 +100,14 @@ class JdbcReportRepositoryTest {
         PaperSessionRepository repository = new PaperSessionRepository(jdbc);
         List<Order> orders = Collections.singletonList(new Order(1L, Symbol.QQQUSD, Side.BUY, 436.78, 2.5, NOW));
         List<Position> positions = Collections.singletonList(new Position(Symbol.QQQUSD, 1L, 436.78, 2.5, 0.1, NOW));
-        repository.saveSnapshot("RUNNING", Symbol.QQQUSD, 60, 10000, 0, 436.78, NOW, NOW, orders, positions);
-        repository.saveSnapshot("RUNNING", Symbol.QQQUSD, 60, 9000.5, 2.5, 436.78, NOW, NOW, orders, positions);
+        repository.saveSnapshot("RUNNING", Symbol.QQQUSD, "s1", 60, 10000, 0, 436.78, NOW, NOW, orders, positions);
+        repository.saveSnapshot("RUNNING", Symbol.QQQUSD, "s1", 60, 9000.5, 2.5, 436.78, NOW, NOW, orders, positions);
         repository.markStopped();
 
         Map<String, Object> session = repository.load();
         assertEquals("STOPPED", session.get("status"));
+        assertEquals("s1", session.get("strategyId"));
+        assertNull(session.get("strategyName"));
         assertEquals(9000.5, session.get("balance"));
         assertEquals(NOW, session.get("lastTimestamp"));
         assertEquals(1, ((List<?>) session.get("orders")).size());

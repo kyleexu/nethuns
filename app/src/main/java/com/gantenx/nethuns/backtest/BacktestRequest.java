@@ -17,6 +17,10 @@ public class BacktestRequest {
     private Double initialBalance;
     private Double stopLossPct;
     private Double takeProfitPct;
+    private Double buyPct;
+    private Double sellPct;
+    private Double maxPositionPct;
+    private Double trailStopPct;
     private List<IndicatorSpec> indicators;
     private RuleSpec entry;
     private RuleSpec exit;
@@ -123,6 +127,38 @@ public class BacktestRequest {
 
     public void setTakeProfitPct(Double takeProfitPct) {
         this.takeProfitPct = takeProfitPct;
+    }
+
+    public Double getBuyPct() {
+        return buyPct;
+    }
+
+    public void setBuyPct(Double buyPct) {
+        this.buyPct = buyPct;
+    }
+
+    public Double getSellPct() {
+        return sellPct;
+    }
+
+    public void setSellPct(Double sellPct) {
+        this.sellPct = sellPct;
+    }
+
+    public Double getMaxPositionPct() {
+        return maxPositionPct;
+    }
+
+    public void setMaxPositionPct(Double maxPositionPct) {
+        this.maxPositionPct = maxPositionPct;
+    }
+
+    public Double getTrailStopPct() {
+        return trailStopPct;
+    }
+
+    public void setTrailStopPct(Double trailStopPct) {
+        this.trailStopPct = trailStopPct;
     }
 
     public List<IndicatorSpec> getIndicators() {

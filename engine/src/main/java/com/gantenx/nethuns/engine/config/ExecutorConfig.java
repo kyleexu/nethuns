@@ -35,6 +35,12 @@ public class ExecutorConfig {
     // 止盈比例（0表示不启用止盈）
     private double takeProfitPercentage = 0.0;
 
+    // 仓位上限（持仓市值占权益的百分比）
+    private double maxPositionPercentage = 100.0;
+
+    // 移动止损比例（0表示不启用）
+    private double trailStopPercentage = 0.0;
+
     /**
      * 默认配置构造器
      */
@@ -131,6 +137,24 @@ public class ExecutorConfig {
         return this;
     }
 
+    public double getMaxPositionPercentage() {
+        return maxPositionPercentage;
+    }
+
+    public ExecutorConfig setMaxPositionPercentage(double maxPositionPercentage) {
+        this.maxPositionPercentage = maxPositionPercentage;
+        return this;
+    }
+
+    public double getTrailStopPercentage() {
+        return trailStopPercentage;
+    }
+
+    public ExecutorConfig setTrailStopPercentage(double trailStopPercentage) {
+        this.trailStopPercentage = trailStopPercentage;
+        return this;
+    }
+
     /**
      * 创建默认配置
      */
@@ -166,8 +190,9 @@ public class ExecutorConfig {
     public String toString() {
         return String.format(
                 "ExecutorConfig{buyProportion=%s, sellProportion=%s, autoExport=%s, "
-                        + "generateChart=%s, maxTrades=%d, stopLoss=%.2f%%, takeProfit=%.2f%%}",
+                        + "generateChart=%s, maxTrades=%d, stopLoss=%.2f%%, takeProfit=%.2f%%, "
+                        + "maxPosition=%.2f%%, trailStop=%.2f%%}",
                 defaultBuyProportion, defaultSellProportion, autoExport, generateChart, maxTradeCount,
-                stopLossPercentage, takeProfitPercentage);
+                stopLossPercentage, takeProfitPercentage, maxPositionPercentage, trailStopPercentage);
     }
 }

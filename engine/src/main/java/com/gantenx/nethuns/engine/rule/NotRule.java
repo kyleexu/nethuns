@@ -9,6 +9,11 @@ public class NotRule extends AbstractRule {
     }
 
     @Override
+    public void refresh() {
+        ruleToNegate.refresh();
+    }
+
+    @Override
     public boolean isSatisfied(long timestamp) {
         final boolean satisfied = !ruleToNegate.isSatisfied(timestamp);
         traceIsSatisfied(timestamp, satisfied);

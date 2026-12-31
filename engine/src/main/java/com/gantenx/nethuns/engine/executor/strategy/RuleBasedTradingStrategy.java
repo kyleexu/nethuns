@@ -17,6 +17,7 @@ public class RuleBasedTradingStrategy implements TradingStrategy {
     private final Rule entryRule;
     private final Rule exitRule;
     private final ExecutorConfig config;
+    private double peakPrice;
 
     public RuleBasedTradingStrategy(String name, Rule entryRule, Rule exitRule, ExecutorConfig config) {
         this.name = name;
@@ -39,29 +40,90 @@ public class RuleBasedTradingStrategy implements TradingStrategy {
     }
 
     @Override
+    public void initialize(AccountSnapshot account, Symbol symbol) {
+        peakPrice = 0.0;
+    }
+
+    @Override
+    public void cleanup(AccountSnapshot account, Symbol symbol) {
+        peakPrice = 0.0;
+    }
+
+    @Override
     public TradingDecision decide(AccountSnapshot account, Symbol symbol, long timestamp) {
-        if (entryRule.isSatisfied(timestamp)) {
-            if (account.getQuantity(symbol) > 0) {
-                return TradingDecision.hold("Already holding position");
-            }
-            return TradingDecision.buy(config.getDefaultBuyProportion(), "Entry rule satisfied", 0.8);
+        boolean holding = account.getQuantity(symbol) > 0;
+        if (!holding) {
+            peakPrice = 0.0;
+        } else {
+            updatePeak(account.getCurrentPrice(symbol));
         }
 
-        if (exitRule.isSatisfied(timestamp)) {
-            if (account.getQuantity(symbol) <= 0) {
-                return TradingDecision.hold("No position to sell");
-            }
+        if (holding && exitRule.isSatisfied(timestamp)) {
             return TradingDecision.sell(config.getDefaultSellProportion(), "Exit rule satisfied", 0.8);
         }
 
-        if (account.getQuantity(symbol) > 0) {
-            TradingDecision stopDecision = checkStopLossAndTakeProfit(account, symbol);
-            if (!stopDecision.isHold()) {
-                return stopDecision;
+        if (holding) {
+            TradingDecision riskDecision = checkRiskExits(account, symbol);
+            if (!riskDecision.isHold()) {
+                return riskDecision;
             }
         }
 
+        if (entryRule.isSatisfied(timestamp)) {
+            return buyWithinCap(account, symbol, holding);
+        }
+
+        if (!holding && exitRule.isSatisfied(timestamp)) {
+            return TradingDecision.hold("No position to sell");
+        }
+
         return TradingDecision.hold("No trading signal");
+    }
+
+    private TradingDecision buyWithinCap(AccountSnapshot account, Symbol symbol, boolean holding) {
+        double price = account.getCurrentPrice(symbol);
+        double cash = account.getBalance();
+        if (price <= 0 || cash <= 0) {
+            return TradingDecision.hold("No cash available to buy");
+        }
+
+        double quantity = account.getQuantity(symbol);
+        double equity = cash + quantity * price;
+        double maxPositionPct = config.getMaxPositionPercentage() <= 0 ? 100.0 : config.getMaxPositionPercentage();
+        double room = equity * maxPositionPct / 100.0 - quantity * price;
+        if (room <= 0) {
+            return TradingDecision.hold("Position cap reached");
+        }
+
+        Proportion wanted = config.getDefaultBuyProportion();
+        double intended = cash * wanted.getValue() / 100.0;
+        double spend = Math.min(intended, room);
+        int pct = (int) Math.floor(spend / cash * 100.0);
+        Proportion actual = Proportion.getProportion(pct);
+        if (actual.getValue() <= 0) {
+            return TradingDecision.hold("Buy size below minimum proportion");
+        }
+        String reason = holding ? "Add-on entry rule satisfied" : "Entry rule satisfied";
+        return TradingDecision.buy(actual, reason, 0.8);
+    }
+
+    private TradingDecision checkRiskExits(AccountSnapshot account, Symbol symbol) {
+        double currentPrice = account.getCurrentPrice(symbol);
+        double trailStop = config.getTrailStopPercentage();
+        if (trailStop > 0 && peakPrice > 0 && currentPrice > 0) {
+            double drawdownPct = (peakPrice - currentPrice) / peakPrice * 100.0;
+            if (drawdownPct >= trailStop) {
+                return TradingDecision.sell(Proportion.PROPORTION_OF_100,
+                        String.format("Trailing stop triggered: %.2f%%", drawdownPct), 1.0);
+            }
+        }
+        return checkStopLossAndTakeProfit(account, symbol);
+    }
+
+    private void updatePeak(double currentPrice) {
+        if (currentPrice > peakPrice) {
+            peakPrice = currentPrice;
+        }
     }
 
     private TradingDecision checkStopLossAndTakeProfit(AccountSnapshot account, Symbol symbol) {
@@ -100,8 +162,10 @@ public class RuleBasedTradingStrategy implements TradingStrategy {
 
     @Override
     public String getDescription() {
-        return String.format("%s with entry rule and exit rule, stopLoss=%.2f%%, takeProfit=%.2f%%", name,
-                config.getStopLossPercentage(), config.getTakeProfitPercentage());
+        return String.format(
+                "%s with entry rule and exit rule, stopLoss=%.2f%%, takeProfit=%.2f%%, trailStop=%.2f%%, maxPosition=%.2f%%",
+                name, config.getStopLossPercentage(), config.getTakeProfitPercentage(), config.getTrailStopPercentage(),
+                config.getMaxPositionPercentage());
     }
 
     public Rule getEntryRule() {

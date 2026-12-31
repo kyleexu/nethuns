@@ -26,11 +26,12 @@ public class PaperController {
     @PostMapping("/start")
     public Map<String, Object> start(@RequestBody(required = false) Map<String, Object> body) {
         String symbol = body == null || body.get("symbol") == null ? null : String.valueOf(body.get("symbol"));
+        String strategyId = body == null || body.get("strategyId") == null ? null : String.valueOf(body.get("strategyId"));
         Long pollSeconds = null;
         if (body != null && body.get("pollSeconds") instanceof Number) {
             pollSeconds = ((Number) body.get("pollSeconds")).longValue();
         }
-        return paper.start(symbol, pollSeconds);
+        return paper.start(symbol, strategyId, pollSeconds);
     }
 
     @PostMapping("/stop")

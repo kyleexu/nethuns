@@ -35,6 +35,7 @@ public class DatabaseConfig {
         populator.execute(dataSource);
         addMissingColumns(dataSource, "report", "TEXT", "strategy", "strategy_id", "period");
         addMissingColumns(dataSource, "report", "DOUBLE PRECISION", "buy_hold_return_pct");
+        addMissingColumns(dataSource, "paper_session", "TEXT", "strategy_id");
         return dataSource;
     }
 
