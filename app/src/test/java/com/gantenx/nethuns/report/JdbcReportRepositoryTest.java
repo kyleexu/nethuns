@@ -4,20 +4,18 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import java.nio.file.Path;
 import java.util.Collections;
 import java.util.List;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 import org.springframework.jdbc.core.JdbcTemplate;
 import com.gantenx.nethuns.commons.enums.Side;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.config.DatabaseConfig;
-import com.gantenx.nethuns.config.ReportProperties;
+import com.gantenx.nethuns.config.TestDatabase;
 import com.gantenx.nethuns.engine.model.Order;
 import com.gantenx.nethuns.engine.model.Position;
 import com.gantenx.nethuns.engine.model.ReportOrder;
@@ -29,20 +27,12 @@ class JdbcReportRepositoryTest {
 
     private static final long NOW = 1_798_680_000_000L;
 
-    @TempDir
-    Path tempDir;
-
     private DataSource dataSource;
     private JdbcTemplate jdbc;
 
     @BeforeEach
     void openDatabase() throws Exception {
-        ReportProperties properties = new ReportProperties();
-        properties.setDbPath(tempDir.resolve("nethuns.db").toString());
-        properties.getPostgres().setUrl(env("NETHUNS_TEST_DB_URL"));
-        properties.getPostgres().setUsername(env("NETHUNS_TEST_DB_USER"));
-        properties.getPostgres().setPassword(env("NETHUNS_TEST_DB_PASSWORD"));
-        dataSource = new DatabaseConfig().dataSource(properties);
+        dataSource = new DatabaseConfig().dataSource(TestDatabase.properties());
         jdbc = new JdbcTemplate(dataSource);
         clean();
     }
@@ -166,10 +156,5 @@ class JdbcReportRepositoryTest {
         jdbc.update("DELETE FROM paper_session");
         jdbc.update("DELETE FROM paper_order");
         jdbc.update("DELETE FROM paper_position");
-    }
-
-    private static String env(String key) {
-        String value = System.getenv(key);
-        return value == null ? "" : value;
     }
 }

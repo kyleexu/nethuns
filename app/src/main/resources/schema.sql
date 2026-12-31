@@ -1,4 +1,4 @@
--- Shared by PostgreSQL and SQLite.
+-- PostgreSQL schema.
 CREATE TABLE IF NOT EXISTS report (
   id TEXT PRIMARY KEY,
   symbol TEXT,

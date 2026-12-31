@@ -16,12 +16,7 @@ public class ReportProperties {
     private String corsOrigins = "http://localhost:5173";
 
     /**
-     * SQLite 文件路径。为空时使用 alpha/nethuns.db。
-     */
-    private String dbPath = "";
-
-    /**
-     * PostgreSQL 连接配置。url 非空时使用 PostgreSQL，否则使用 dbPath 指向的 SQLite。
+     * PostgreSQL 连接配置。
      */
     private final Postgres postgres = new Postgres();
 
@@ -43,14 +38,6 @@ public class ReportProperties {
 
     public void setCorsOrigins(String corsOrigins) {
         this.corsOrigins = corsOrigins;
-    }
-
-    public String getDbPath() {
-        return dbPath;
-    }
-
-    public void setDbPath(String dbPath) {
-        this.dbPath = dbPath;
     }
 
     public static class Postgres {

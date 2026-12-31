@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.math.BigDecimal;
-import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -12,7 +11,6 @@ import javax.sql.DataSource;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 import org.springframework.jdbc.core.JdbcTemplate;
 import com.gantenx.nethuns.MarketData;
 import com.gantenx.nethuns.QuoteSnapshot;
@@ -25,15 +23,12 @@ import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DateUtils;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.config.DatabaseConfig;
-import com.gantenx.nethuns.config.ReportProperties;
+import com.gantenx.nethuns.config.TestDatabase;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.executor.TradeExecutor;
 import com.gantenx.nethuns.execution.BrokerFactory;
 
 class ReportCatalogTest {
-
-    @TempDir
-    Path tempDir;
 
     private DataSource dataSource;
     private JdbcTemplate jdbc;
@@ -43,10 +38,11 @@ class ReportCatalogTest {
 
     @BeforeEach
     void open() throws Exception {
-        ReportProperties properties = new ReportProperties();
-        properties.setDbPath(tempDir.resolve("nethuns.db").toString());
-        dataSource = new DatabaseConfig().dataSource(properties);
+        dataSource = new DatabaseConfig().dataSource(TestDatabase.properties());
         jdbc = new JdbcTemplate(dataSource);
+        jdbc.update("DELETE FROM backtest_trade");
+        jdbc.update("DELETE FROM backtest_order");
+        jdbc.update("DELETE FROM report");
         repository = new JdbcReportRepository(jdbc);
         klines = sampleKlines();
         catalog = new ReportCatalog(repository, new MarketData() {
