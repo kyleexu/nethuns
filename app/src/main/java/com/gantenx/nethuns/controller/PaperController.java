@@ -54,6 +54,11 @@ public class PaperController {
         return paper.get(id);
     }
 
+    @GetMapping("/{id}/chart")
+    public Map<String, Object> chart(@PathVariable("id") String id) {
+        return paper.chart(id);
+    }
+
     @PostMapping("/{id}/stop")
     public Map<String, Object> stop(@PathVariable("id") String id) {
         return paper.stop(id);

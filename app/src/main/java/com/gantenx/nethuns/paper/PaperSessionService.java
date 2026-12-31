@@ -19,6 +19,7 @@ import com.gantenx.nethuns.backtest.StrategyCompiler;
 import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
+import com.gantenx.nethuns.commons.utils.DateUtils;
 import com.gantenx.nethuns.engine.broker.AccountSnapshot;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.config.TradingConfig;
@@ -175,6 +176,38 @@ public class PaperSessionService {
             }
         }
         return rows;
+    }
+
+    public Map<String, Object> chart(String id) {
+        Map<String, Object> session = get(id);
+        String symbolName = String.valueOf(session.get("symbol"));
+        Symbol symbol = symbols.requireMarketSymbol(symbolName);
+        String periodText = session.get("period") == null ? "1d" : String.valueOf(session.get("period"));
+        Period period = symbols.requirePeriod(symbolName, periodText);
+        long startedAt = asLong(session.get("startedAt"));
+        long now = System.currentTimeMillis();
+        long fetchStart = Math.max(0L, startedAt - lookbackDays(period) * 24L * 3600 * 1000);
+        Map<Long, Candle> history = marketData.getKLineMap(symbol, period, fetchStart, now);
+        Map<Long, Candle> bars = new TreeMap<Long, Candle>();
+        if (history != null) {
+            bars.putAll(history);
+        }
+        long periodMs = period.getMillisecond();
+        List<Map<String, Object>> candles = new ArrayList<Map<String, Object>>();
+        for (Map.Entry<Long, Candle> entry : bars.entrySet()) {
+            if (entry.getKey() + periodMs <= startedAt || entry.getKey() > now) {
+                continue;
+            }
+            candles.add(candleRow(entry.getKey(), entry.getValue()));
+        }
+        Map<String, Object> body = new LinkedHashMap<String, Object>();
+        body.put("symbol", symbol.name());
+        body.put("period", period.getDesc());
+        body.put("startedAt", startedAt);
+        body.put("candles", candles);
+        body.put("indicators", indicatorRows(session, bars, candles));
+        body.put("orders", chartOrders(session.get("orders")));
+        return body;
     }
 
     public Map<String, Object> get(String id) {
@@ -342,6 +375,91 @@ public class PaperSessionService {
             }
         }
         return completed;
+    }
+
+    private List<Map<String, Object>> indicatorRows(Map<String, Object> session, Map<Long, Candle> bars,
+            List<Map<String, Object>> candles) {
+        List<Map<String, Object>> rows = new ArrayList<Map<String, Object>>();
+        Object strategyId = session.get("strategyId");
+        if (strategyId == null || String.valueOf(strategyId).trim().isEmpty() || bars.isEmpty()) {
+            return rows;
+        }
+        try {
+            BacktestRequest request = new BacktestRequest();
+            request.setStrategyId(String.valueOf(strategyId));
+            strategies.applyTo(request);
+            ExecutorConfig config = ExecutorConfig.defaultConfig().setAutoExport(false).setGenerateChart(false);
+            StrategyCompiler.applyRiskAndSize(request, config);
+            CompiledStrategy compiled = StrategyCompiler.compile(request, bars, config);
+            compiled.refresh();
+            java.util.Set<Long> visible = new java.util.LinkedHashSet<Long>();
+            for (Map<String, Object> candle : candles) {
+                visible.add(asLong(candle.get("t")));
+            }
+            for (Map.Entry<String, Map<Long, Double>> entry : compiled.getChartIndicators().entrySet()) {
+                Map<String, Object> series = new LinkedHashMap<String, Object>();
+                series.put("name", entry.getKey());
+                List<Map<String, Object>> values = new ArrayList<Map<String, Object>>();
+                if (entry.getValue() != null) {
+                    List<Long> timestamps = new ArrayList<Long>(entry.getValue().keySet());
+                    java.util.Collections.sort(timestamps);
+                    for (Long timestamp : timestamps) {
+                        Double value = entry.getValue().get(timestamp);
+                        if (value == null || !visible.contains(timestamp)) {
+                            continue;
+                        }
+                        Map<String, Object> point = new LinkedHashMap<String, Object>();
+                        point.put("t", timestamp);
+                        point.put("v", value);
+                        values.add(point);
+                    }
+                }
+                series.put("values", values);
+                rows.add(series);
+            }
+        } catch (RuntimeException e) {
+            log.warn("PAPER chart indicators unavailable: {}", e.getMessage());
+        }
+        return rows;
+    }
+
+    private static Map<String, Object> candleRow(long timestamp, Candle candle) {
+        Map<String, Object> row = new LinkedHashMap<String, Object>();
+        row.put("t", timestamp);
+        row.put("date", DateUtils.getDate(timestamp));
+        row.put("open", candle.getOpen());
+        row.put("high", candle.getHigh());
+        row.put("low", candle.getLow());
+        row.put("close", candle.getClose());
+        row.put("volume", candle.getVolume());
+        return row;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Map<String, Object>> chartOrders(Object raw) {
+        List<Map<String, Object>> rows = new ArrayList<Map<String, Object>>();
+        if (!(raw instanceof List)) {
+            return rows;
+        }
+        for (Object item : (List<Object>) raw) {
+            if (!(item instanceof Map)) {
+                continue;
+            }
+            Map<String, Object> order = (Map<String, Object>) item;
+            Map<String, Object> row = new LinkedHashMap<String, Object>();
+            long timestamp = asLong(order.get("t"));
+            row.put("t", timestamp);
+            row.put("date", DateUtils.getDate(timestamp));
+            row.put("side", order.get("side"));
+            row.put("price", order.get("price"));
+            row.put("quantity", order.get("quantity"));
+            rows.add(row);
+        }
+        return rows;
+    }
+
+    private static long asLong(Object value) {
+        return value instanceof Number ? ((Number) value).longValue() : 0L;
     }
 
     private static List<Map<String, Object>> orderRows(List<Order> orders) {

@@ -297,6 +297,11 @@ class ApiIntegrationTest {
         String hourlyId = firstJsonId(hourly.getResponse().getContentAsString());
         mockMvc.perform(get("/api/paper/sessions/" + hourlyId)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.period").value("1h"));
+        when(marketData.getKLineMap(any(Symbol.class), any(Period.class), anyLong(), anyLong()))
+                .thenReturn(liveKlines());
+        mockMvc.perform(get("/api/paper/sessions/" + hourlyId + "/chart")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.candles", hasSize(greaterThan(0))))
+                .andExpect(jsonPath("$.indicators", hasSize(greaterThan(0))));
         mockMvc.perform(post("/api/paper/sessions/" + hourlyId + "/stop")).andExpect(status().isOk());
         mockMvc.perform(delete("/api/paper/sessions/" + hourlyId)).andExpect(status().isOk());
         mockMvc.perform(post("/api/paper/sessions").contentType(MediaType.APPLICATION_JSON).content(
@@ -330,6 +335,17 @@ class ApiIntegrationTest {
         }
         start += 6;
         return body.substring(start, body.indexOf('"', start));
+    }
+
+    private static Map<Long, Candle> liveKlines() {
+        Map<Long, Candle> klines = new LinkedHashMap<Long, Candle>();
+        long end = System.currentTimeMillis();
+        for (int i = 0; i < 8; i++) {
+            long timestamp = end - (7 - i) * 3600_000L;
+            double close = 100.0 + i;
+            klines.put(timestamp, new Candle(timestamp, close, close + 1, close - 1, close, 1000));
+        }
+        return klines;
     }
 
     private static Map<Long, Candle> sampleKlines() {
