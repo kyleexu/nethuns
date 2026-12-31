@@ -34,34 +34,30 @@ class ReportCatalogTest {
     }
 
     @Test
-    void listsAndLoadsHtmlReports() throws Exception {
-        Path report = tempDir.resolve("2026-12-30").resolve("18:49")
-                .resolve("rsi_strategy_result_chart_QQQUSD_f0a962cb-4dc1-48.html");
-        Files.createDirectories(report.getParent());
-        Files.write(report, sampleHtml().getBytes(StandardCharsets.UTF_8));
-
+    void ignoresHtmlReports() throws Exception {
+        Files.write(tempDir.resolve("demo.html"), "{\"symbol\":\"QQQUSD\"}".getBytes(StandardCharsets.UTF_8));
         ReportCatalog catalog = catalogFor(tempDir);
-        List<ReportSummary> reports = catalog.list();
-        assertEquals(1, reports.size());
-        assertEquals("QQQUSD", reports.get(0).getSymbol());
-        assertEquals("20240102", reports.get(0).getStartDate());
-        assertEquals(5.79, reports.get(0).getReturnPct(), 0.001);
-
-        Map<String, Object> payload = catalog.load(reports.get(0).getId());
-        assertEquals("QQQUSD", payload.get("symbol"));
+        assertTrue(catalog.list().isEmpty());
     }
 
     @Test
-    void deletesBothExportedFiles() throws Exception {
+    void deletesExportedJsonAndLeftoverHtml() throws Exception {
         Files.write(tempDir.resolve("demo.json"), "{\"symbol\":\"QQQUSD\"}".getBytes(StandardCharsets.UTF_8));
-        Files.write(tempDir.resolve("demo.html"), sampleHtml().getBytes(StandardCharsets.UTF_8));
+        Files.write(tempDir.resolve("demo.html"), "{\"symbol\":\"QQQUSD\"}".getBytes(StandardCharsets.UTF_8));
         ReportCatalog catalog = catalogFor(tempDir);
         String id = catalog.list().get(0).getId();
         catalog.delete(id);
         assertTrue(catalog.list().isEmpty());
+        assertTrue(!Files.exists(tempDir.resolve("demo.json")));
         assertTrue(!Files.exists(tempDir.resolve("demo.html")));
         assertThrows(ReportNotFoundException.class, () -> catalog.delete(id));
         assertThrows(IllegalArgumentException.class, () -> catalog.delete(ReportIds.encode("../x")));
+    }
+
+    @Test
+    void reportIdRoundTrip() {
+        String path = "2026-12-30/18:49/rsi_strategy_result_chart_QQQUSD_f0a962cb-4dc1-48";
+        assertEquals(path, ReportIds.decode(ReportIds.encode(path)));
     }
 
     @Test
@@ -103,11 +99,5 @@ class ReportCatalogTest {
         ReportProperties properties = new ReportProperties();
         properties.setExportDir(root.toString());
         return new ReportCatalog(properties);
-    }
-
-    private static String sampleHtml() {
-        return "<html><script>const REPORT = {\"symbol\":\"QQQUSD\",\"startDate\":\"20240102\","
-                + "\"endDate\":\"20241001\",\"summary\":{\"initialBalance\":10000,\"finalBalance\":10579,"
-                + "\"returnPct\":5.79,\"orderCount\":6,\"tradeCount\":3}};</script></html>";
     }
 }

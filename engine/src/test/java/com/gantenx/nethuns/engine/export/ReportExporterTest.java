@@ -18,7 +18,7 @@ import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.engine.model.Order;
 import com.gantenx.nethuns.engine.model.TradeRecord;
 
-class HtmlReportExporterTest {
+class ReportExporterTest {
 
     @TempDir
     Path tempDir;
@@ -45,7 +45,7 @@ class HtmlReportExporterTest {
         String previous = System.getProperty("nethuns.export-dir");
         System.setProperty("nethuns.export-dir", tempDir.toString());
         try {
-            HtmlReportExporter exporter = new HtmlReportExporter("test_chart", true);
+            ReportExporter exporter = new ReportExporter("test_chart", true);
             String fileId = exporter.export(Symbol.QQQUSD, klines, record, Collections.singletonMap("RSI", rsi), null);
             assertNotNull(fileId);
 
@@ -60,7 +60,7 @@ class HtmlReportExporterTest {
             assertTrue(json.contains("\"equity\":"));
             assertTrue(json.contains("\"buyHoldEquity\":"));
             assertTrue(json.contains("\"name\":\"RSI\""));
-            assertFalse(Files.exists(jsonFile.resolveSibling(jsonFile.getFileName().toString().replace(".json", ".html"))));
+            assertTrue(jsonFile.getFileName().toString().endsWith(".json"));
         } finally {
             if (previous == null) {
                 System.clearProperty("nethuns.export-dir");
@@ -82,7 +82,7 @@ class HtmlReportExporterTest {
         record.setOrders(Collections.emptyList());
         record.setRecords(Collections.emptyList());
 
-        HtmlReportExporter exporter = new HtmlReportExporter("test_chart", true);
+        ReportExporter exporter = new ReportExporter("test_chart", true);
         String json = exporter.toJson(Symbol.QQQUSD, klines, record, Collections.<String, Map<Long, Double>>emptyMap(),
                 null);
         assertTrue(json.contains("\"indicators\":[]"));

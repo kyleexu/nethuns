@@ -141,12 +141,14 @@ public class ReportCatalog {
         boolean found = repository != null && repository.find(id) != null;
         try {
             for (Path root : resolveRoots()) {
-                for (String extension : new String[] {".json", ".html"}) {
-                    Path file = root.resolve(relative + extension).normalize();
-                    if (file.startsWith(root) && Files.isRegularFile(file)) {
-                        Files.delete(file);
-                        found = true;
-                    }
+                Path file = root.resolve(relative + ".json").normalize();
+                if (file.startsWith(root) && Files.isRegularFile(file)) {
+                    Files.delete(file);
+                    found = true;
+                }
+                Path leftoverHtml = root.resolve(relative + ".html").normalize();
+                if (leftoverHtml.startsWith(root) && Files.isRegularFile(leftoverHtml)) {
+                    Files.delete(leftoverHtml);
                 }
             }
         } catch (IOException e) {
@@ -215,17 +217,13 @@ public class ReportCatalog {
 
     private Path resolveExisting(String relative) {
         String normalized = relative;
-        if (normalized.endsWith(".html") || normalized.endsWith(".json")) {
+        if (normalized.endsWith(".json")) {
             normalized = normalized.substring(0, normalized.lastIndexOf('.'));
         }
         for (Path root : resolveRoots()) {
             Path json = root.resolve(normalized + ".json").normalize();
             if (json.startsWith(root) && Files.isRegularFile(json)) {
                 return json;
-            }
-            Path html = root.resolve(normalized + ".html").normalize();
-            if (html.startsWith(root) && Files.isRegularFile(html)) {
-                return html;
             }
         }
         return null;
@@ -267,18 +265,16 @@ public class ReportCatalog {
                     continue;
                 }
                 String fileName = child.getFileName().toString();
-                if (!fileName.endsWith(".html") && !fileName.endsWith(".json")) {
+                if (!fileName.endsWith(".json")) {
                     continue;
                 }
                 Path relative = root.relativize(child);
                 String relativePath = relative.toString().replace('\\', '/');
                 String withoutExt = stripExtension(relativePath);
-                boolean jsonFile = fileName.endsWith(".json");
-                if (seen.contains(withoutExt) && !jsonFile) {
+                if (!seen.add(withoutExt)) {
                     continue;
                 }
-                seen.add(withoutExt);
-                ReportSummary summary = toSummary(child, jsonFile ? withoutExt + ".json" : withoutExt + ".html");
+                ReportSummary summary = toSummary(child, withoutExt + ".json");
                 if (summary != null) {
                     reports.put(withoutExt, summary);
                 }
@@ -329,10 +325,7 @@ public class ReportCatalog {
     private Map<String, Object> readPayload(Path file) {
         try {
             String text = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
-            if (file.getFileName().toString().endsWith(".json")) {
-                return ReportJson.parse(text);
-            }
-            return ReportHtmlParser.parse(text);
+            return ReportJson.parse(text);
         } catch (IOException e) {
             throw new ReportNotFoundException("failed to read report", e);
         } catch (IllegalArgumentException e) {
@@ -341,7 +334,7 @@ public class ReportCatalog {
     }
 
     private static String stripExtension(String relativePath) {
-        if (relativePath.endsWith(".html") || relativePath.endsWith(".json")) {
+        if (relativePath.endsWith(".json")) {
             return relativePath.substring(0, relativePath.length() - 5);
         }
         return relativePath;

@@ -16,7 +16,7 @@ import com.gantenx.nethuns.engine.exception.ExecutionException;
 import com.gantenx.nethuns.engine.exception.ExportException;
 import com.gantenx.nethuns.engine.executor.strategy.TradingDecision;
 import com.gantenx.nethuns.engine.executor.strategy.TradingStrategy;
-import com.gantenx.nethuns.engine.export.HtmlReportExporter;
+import com.gantenx.nethuns.engine.export.ReportExporter;
 import com.gantenx.nethuns.engine.model.TradeRecord;
 import com.gantenx.nethuns.engine.result.ExecutionResult;
 import com.gantenx.nethuns.engine.result.ExecutionStatistics;
@@ -24,7 +24,7 @@ import lombok.extern.slf4j.Slf4j;
 
 /**
  * 交易执行器
- * 负责策略回测和 HTML 报告导出
+ * 负责策略回测和 JSON 报告导出
  */
 @Slf4j
 public class TradeExecutor {
@@ -33,7 +33,7 @@ public class TradeExecutor {
     private final TradingStrategy strategy;
     private final ExecutorConfig config;
 
-    private final HtmlReportExporter htmlReportExporter;
+    private final ReportExporter reportExporter;
     private final Map<String, Map<Long, Double>> chartIndicators = new LinkedHashMap<>();
     private Map<String, Object> reportMeta = new LinkedHashMap<String, Object>();
 
@@ -60,8 +60,7 @@ public class TradeExecutor {
         this.config = config;
         this.broker = broker;
 
-        this.htmlReportExporter =
-                new HtmlReportExporter(config.getExportFilePrefix() + "_chart", config.isGenerateChart());
+        this.reportExporter = new ReportExporter(config.getExportFilePrefix() + "_chart", config.isGenerateChart());
         this.statistics = new ExecutionStatistics();
 
         log.info("TradeExecutor initialized: strategy={}, symbol={}, broker={}, config={}", strategy.getName(), symbol,
@@ -200,8 +199,8 @@ public class TradeExecutor {
 
         try {
             log.info("Starting result export");
-            String reportId = htmlReportExporter.export(symbol, klineMap, tradeRecord, chartIndicators, reportMeta);
-            this.lastRelativeReportId = htmlReportExporter.getLastRelativeId();
+            String reportId = reportExporter.export(symbol, klineMap, tradeRecord, chartIndicators, reportMeta);
+            this.lastRelativeReportId = reportExporter.getLastRelativeId();
             log.info("Export completed successfully with ID: {}", reportId);
             return reportId;
         } catch (Exception e) {

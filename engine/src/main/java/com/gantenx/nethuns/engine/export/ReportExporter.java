@@ -20,7 +20,7 @@ import lombok.extern.slf4j.Slf4j;
  * 把回测结果写成 JSON 报告，供前端报告页读取。
  */
 @Slf4j
-public class HtmlReportExporter {
+public class ReportExporter {
 
     private static final Gson GSON = new GsonBuilder().serializeNulls().create();
 
@@ -29,7 +29,7 @@ public class HtmlReportExporter {
     private Path lastJsonPath;
     private String lastRelativeId;
 
-    public HtmlReportExporter(String filePrefix, boolean exportEnabled) {
+    public ReportExporter(String filePrefix, boolean exportEnabled) {
         this.filePrefix = filePrefix;
         this.exportEnabled = exportEnabled;
     }
@@ -62,7 +62,7 @@ public class HtmlReportExporter {
             return fileId;
         } catch (Exception e) {
             log.error("Failed to export report for symbol {}", symbol, e);
-            throw new HtmlReportExportException("Failed to export report", e);
+            throw new ReportExportException("Failed to export report", e);
         }
     }
 
@@ -119,7 +119,7 @@ public class HtmlReportExporter {
             int idx = path.lastIndexOf("/alpha/export/");
             relative = idx >= 0 ? path.substring(idx + "/alpha/export/".length()) : reportPath.getFileName().toString();
         }
-        if (relative.endsWith(".html") || relative.endsWith(".json")) {
+        if (relative.endsWith(".json")) {
             relative = relative.substring(0, relative.length() - 5);
         }
         return relative;
@@ -129,8 +129,8 @@ public class HtmlReportExporter {
         return UUID.randomUUID().toString().substring(0, 16);
     }
 
-    public static class HtmlReportExportException extends RuntimeException {
-        public HtmlReportExportException(String message, Throwable cause) {
+    public static class ReportExportException extends RuntimeException {
+        public ReportExportException(String message, Throwable cause) {
             super(message, cause);
         }
     }
