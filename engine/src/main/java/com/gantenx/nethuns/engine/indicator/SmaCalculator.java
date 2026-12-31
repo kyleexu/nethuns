@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.CollectionUtils;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 
 public final class SmaCalculator {
 
@@ -24,7 +24,7 @@ public final class SmaCalculator {
         }
 
         for (int i = period - 1; i < timestamps.size(); i++) {
-            BigDecimal sum = Decimal.ZERO;
+            BigDecimal sum = DecimalUtils.ZERO;
             boolean complete = true;
             for (int j = i - period + 1; j <= i; j++) {
                 BigDecimal value = series.get(timestamps.get(j));
@@ -32,10 +32,10 @@ public final class SmaCalculator {
                     complete = false;
                     break;
                 }
-                sum = Decimal.add(sum, value);
+                sum = DecimalUtils.add(sum, value);
             }
             if (complete) {
-                result.put(timestamps.get(i), Decimal.divide(sum, period));
+                result.put(timestamps.get(i), DecimalUtils.divide(sum, period));
             }
         }
         return result;

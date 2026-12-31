@@ -8,7 +8,7 @@ import java.util.Map;
 import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.source.binance.model.TickerPrice;
 import com.gantenx.nethuns.source.binance.restful.BinanceService;
 import com.gantenx.nethuns.source.futu.FutuService;
@@ -37,7 +37,7 @@ public class DefaultMarketData implements MarketData {
     private static QuoteSnapshot futuQuote(Symbol symbol) {
         FutuSnapshotResponse.Snapshot snapshot = FutuService.getSnapshot(symbol.getPath());
         if (snapshot != null && snapshot.getLastPrice() != null
-                && Decimal.gt(snapshot.getLastPrice(), Decimal.ZERO)) {
+                && DecimalUtils.gt(snapshot.getLastPrice(), DecimalUtils.ZERO)) {
             return new QuoteSnapshot(symbol.name(), symbol.getFrom().name(), snapshot.getLastPrice(),
                     snapshot.getOpenPrice(), snapshot.getHighPrice(), snapshot.getLowPrice(),
                     snapshot.getPrevClosePrice(), System.currentTimeMillis(), false);
@@ -48,7 +48,7 @@ public class DefaultMarketData implements MarketData {
     private static QuoteSnapshot binanceQuote(Symbol symbol) {
         try {
             TickerPrice ticker = BinanceService.getTicker24hr(symbol.getPath());
-            BigDecimal last = Decimal.of(ticker.getLastPrice());
+            BigDecimal last = DecimalUtils.of(ticker.getLastPrice());
             return new QuoteSnapshot(symbol.name(), symbol.getFrom().name(), last, parse(ticker.getOpenPrice()),
                     parse(ticker.getHighPrice()), parse(ticker.getLowPrice()), parse(ticker.getPrevClosePrice()),
                     System.currentTimeMillis(), false);
@@ -78,6 +78,6 @@ public class DefaultMarketData implements MarketData {
         if (raw == null || raw.trim().isEmpty()) {
             return null;
         }
-        return Decimal.of(raw);
+        return DecimalUtils.of(raw);
     }
 }

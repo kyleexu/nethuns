@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.UUID;
 import javax.annotation.PostConstruct;
 import org.springframework.stereotype.Service;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.config.FeeMode;
 import com.gantenx.nethuns.engine.config.TradingConfig;
 import com.gantenx.nethuns.symbol.ListedSymbol;
@@ -13,7 +13,7 @@ import com.gantenx.nethuns.symbol.ListedSymbol;
 @Service
 public class FeeTemplateService {
 
-    public static final BigDecimal DEFAULT_INITIAL_BALANCE = Decimal.of("10000");
+    public static final BigDecimal DEFAULT_INITIAL_BALANCE = DecimalUtils.of("10000");
 
     private final FeeTemplateRepository templates;
 
@@ -23,9 +23,9 @@ public class FeeTemplateService {
 
     @PostConstruct
     public void seedMissing() {
-        seed("us-default", "美股默认", FeeMarkets.US, FeeMode.RATE.name(), Decimal.of("0.001"));
-        seed("hk-default", "港股默认", FeeMarkets.HK, FeeMode.RATE.name(), Decimal.of("0.001"));
-        seed("crypto-default", "加密货币默认", FeeMarkets.CRYPTO, FeeMode.RATE.name(), Decimal.of("0.001"));
+        seed("us-default", "美股默认", FeeMarkets.US, FeeMode.RATE.name(), DecimalUtils.of("0.001"));
+        seed("hk-default", "港股默认", FeeMarkets.HK, FeeMode.RATE.name(), DecimalUtils.of("0.001"));
+        seed("crypto-default", "加密货币默认", FeeMarkets.CRYPTO, FeeMode.RATE.name(), DecimalUtils.of("0.001"));
     }
 
     public List<FeeTemplate> list() {
@@ -86,12 +86,12 @@ public class FeeTemplateService {
 
     public TradingConfig tradingConfig(BigDecimal initialBalance, String feeMode, BigDecimal feeValue) {
         BigDecimal balance = initialBalance == null ? DEFAULT_INITIAL_BALANCE : initialBalance;
-        if (Decimal.le(balance, Decimal.ZERO)) {
+        if (DecimalUtils.le(balance, DecimalUtils.ZERO)) {
             throw new IllegalArgumentException("initialBalance must be positive");
         }
         FeeMode mode = FeeMode.from(feeMode);
-        BigDecimal value = feeValue == null ? Decimal.of("0.001") : feeValue;
-        return new TradingConfig(balance, mode, value, Decimal.EPSILON);
+        BigDecimal value = feeValue == null ? DecimalUtils.of("0.001") : feeValue;
+        return new TradingConfig(balance, mode, value, DecimalUtils.EPSILON);
     }
 
     private void seed(String id, String name, String market, String feeMode, BigDecimal feeValue) {
@@ -122,10 +122,10 @@ public class FeeTemplateService {
             throw new IllegalArgumentException("feeValue is required");
         }
         BigDecimal value = request.getFeeValue();
-        if (Decimal.isNegative(value)) {
+        if (DecimalUtils.isNegative(value)) {
             throw new IllegalArgumentException("feeValue must be non-negative");
         }
-        if (mode == FeeMode.RATE && Decimal.gt(value, Decimal.ONE)) {
+        if (mode == FeeMode.RATE && DecimalUtils.gt(value, DecimalUtils.ONE)) {
             throw new IllegalArgumentException("fee rate must be between 0 and 1");
         }
         FeeTemplate template = new FeeTemplate();

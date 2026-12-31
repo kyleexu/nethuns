@@ -3,7 +3,7 @@ package com.gantenx.nethuns.engine.result;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.executor.strategy.TradingDecision;
 
 /**
@@ -131,8 +131,8 @@ public class ExecutionStatistics {
      */
     public BigDecimal getTradeSuccessRate() {
         int totalActionDecisions = buyDecisions + sellDecisions;
-        return totalActionDecisions > 0 ? Decimal.divide(Decimal.of(tradeCount), Decimal.of(totalActionDecisions))
-                : Decimal.ZERO;
+        return totalActionDecisions > 0 ? DecimalUtils.divide(DecimalUtils.of(tradeCount), DecimalUtils.of(totalActionDecisions))
+                : DecimalUtils.ZERO;
     }
 
     /**
@@ -145,9 +145,9 @@ public class ExecutionStatistics {
         }
 
         return String.format("Buy: %d (%s%%), Sell: %d (%s%%), Hold: %d (%s%%)", buyDecisions,
-                Decimal.plain(Decimal.percent(Decimal.of(buyDecisions), Decimal.of(total))), sellDecisions,
-                Decimal.plain(Decimal.percent(Decimal.of(sellDecisions), Decimal.of(total))), holdDecisions,
-                Decimal.plain(Decimal.percent(Decimal.of(holdDecisions), Decimal.of(total))));
+                DecimalUtils.plain(DecimalUtils.percent(DecimalUtils.of(buyDecisions), DecimalUtils.of(total))), sellDecisions,
+                DecimalUtils.plain(DecimalUtils.percent(DecimalUtils.of(sellDecisions), DecimalUtils.of(total))), holdDecisions,
+                DecimalUtils.plain(DecimalUtils.percent(DecimalUtils.of(holdDecisions), DecimalUtils.of(total))));
     }
 
     @Override
@@ -156,6 +156,6 @@ public class ExecutionStatistics {
                 "ExecutionStatistics{duration=%dms, timeSteps=%d, trades=%d, "
                         + "decisions=[buy=%d, sell=%d, hold=%d], errors=%d, successRate=%s%%}",
                 getExecutionDuration(), timeSteps, tradeCount, buyDecisions, sellDecisions, holdDecisions, errorCount,
-                Decimal.plain(Decimal.multiply(getTradeSuccessRate(), Decimal.HUNDRED)));
+                DecimalUtils.plain(DecimalUtils.multiply(getTradeSuccessRate(), DecimalUtils.HUNDRED)));
     }
 }

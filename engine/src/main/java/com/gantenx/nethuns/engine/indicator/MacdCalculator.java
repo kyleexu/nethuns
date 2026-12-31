@@ -8,7 +8,7 @@ import java.util.*;
 import com.gantenx.nethuns.commons.enums.Index;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.CollectionUtils;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.indicator.MacdDetail;
 
 
@@ -42,7 +42,7 @@ public class MacdCalculator {
             MacdDetail macdDetail = new MacdDetail();
             macdDetail.setMacdLine(dif);
             macdDetail.setSignalLine(ema);
-            macdDetail.setHistogram(Decimal.subtract(dif, ema));
+            macdDetail.setHistogram(DecimalUtils.subtract(dif, ema));
             resultMap.put(timestamp, macdDetail);
         }
 
@@ -69,12 +69,12 @@ public class MacdCalculator {
             BigDecimal previousHistogram = resultMap.get(previousTimestamp).getHistogram();
             BigDecimal currentHistogram = macdDetail.getHistogram();
 
-            if (Decimal.isPositive(currentHistogram)) {
+            if (DecimalUtils.isPositive(currentHistogram)) {
                 // 直方图值大于 0
-                return Decimal.gt(currentHistogram, previousHistogram) ? Color.RED : Color.PINK;
+                return DecimalUtils.gt(currentHistogram, previousHistogram) ? Color.RED : Color.PINK;
             } else {
                 // 直方图值小于 0
-                return Decimal.gt(currentHistogram, previousHistogram) ? Color.GREEN.brighter() : Color.GREEN.darker();
+                return DecimalUtils.gt(currentHistogram, previousHistogram) ? Color.GREEN.brighter() : Color.GREEN.darker();
             }
         }
     }
@@ -90,7 +90,7 @@ public class MacdCalculator {
             if (shortEMA.containsKey(timestamp) && longEMA.containsKey(timestamp)) {
                 BigDecimal shortValue = shortEMA.get(timestamp);
                 BigDecimal longValue = longEMA.get(timestamp);
-                macdLine.put(timestamp, Decimal.subtract(shortValue, longValue));
+                macdLine.put(timestamp, DecimalUtils.subtract(shortValue, longValue));
             }
         }
 

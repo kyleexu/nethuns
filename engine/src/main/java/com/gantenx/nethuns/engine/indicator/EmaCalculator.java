@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import com.gantenx.nethuns.commons.model.Candle;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 
 public final class EmaCalculator {
 
@@ -26,17 +26,17 @@ public final class EmaCalculator {
             return emaMap;
         }
 
-        BigDecimal sum = Decimal.ZERO;
+        BigDecimal sum = DecimalUtils.ZERO;
         for (int i = 0; i < period; i++) {
-            sum = Decimal.add(sum, numericValue(data.get(timestamps.get(i))));
+            sum = DecimalUtils.add(sum, numericValue(data.get(timestamps.get(i))));
         }
-        BigDecimal previousEMA = Decimal.divide(sum, period);
+        BigDecimal previousEMA = DecimalUtils.divide(sum, period);
         emaMap.put(timestamps.get(period - 1), previousEMA);
 
-        BigDecimal multiplier = Decimal.divide(Decimal.TWO, Decimal.of(period + 1));
+        BigDecimal multiplier = DecimalUtils.divide(DecimalUtils.TWO, DecimalUtils.of(period + 1));
         for (int i = period; i < timestamps.size(); i++) {
             BigDecimal currentValue = numericValue(data.get(timestamps.get(i)));
-            previousEMA = Decimal.add(Decimal.multiply(Decimal.subtract(currentValue, previousEMA), multiplier),
+            previousEMA = DecimalUtils.add(DecimalUtils.multiply(DecimalUtils.subtract(currentValue, previousEMA), multiplier),
                     previousEMA);
             emaMap.put(timestamps.get(i), previousEMA);
         }
@@ -48,7 +48,7 @@ public final class EmaCalculator {
             return (BigDecimal) obj;
         }
         if (obj instanceof Number) {
-            return Decimal.of((Number) obj);
+            return DecimalUtils.of((Number) obj);
         }
         if (obj instanceof Candle) {
             return ((Candle) obj).getClose();

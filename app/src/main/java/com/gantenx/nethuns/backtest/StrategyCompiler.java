@@ -9,7 +9,7 @@ import java.util.Map;
 import com.gantenx.nethuns.commons.constant.Constants;
 import com.gantenx.nethuns.commons.enums.Proportion;
 import com.gantenx.nethuns.commons.model.Candle;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.executor.strategy.RuleBasedTradingStrategy;
 import com.gantenx.nethuns.engine.indicator.AtrIndicator;
@@ -72,20 +72,20 @@ public final class StrategyCompiler {
         if (request == null || config == null) {
             return;
         }
-        if (request.getStopLossPct() != null && Decimal.gt(request.getStopLossPct(), Decimal.ZERO)) {
+        if (request.getStopLossPct() != null && DecimalUtils.gt(request.getStopLossPct(), DecimalUtils.ZERO)) {
             config.setStopLossPercentage(request.getStopLossPct());
         }
-        if (request.getTakeProfitPct() != null && Decimal.gt(request.getTakeProfitPct(), Decimal.ZERO)) {
+        if (request.getTakeProfitPct() != null && DecimalUtils.gt(request.getTakeProfitPct(), DecimalUtils.ZERO)) {
             config.setTakeProfitPercentage(request.getTakeProfitPct());
         }
-        if (request.getTrailStopPct() != null && Decimal.gt(request.getTrailStopPct(), Decimal.ZERO)) {
+        if (request.getTrailStopPct() != null && DecimalUtils.gt(request.getTrailStopPct(), DecimalUtils.ZERO)) {
             config.setTrailStopPercentage(request.getTrailStopPct());
         }
         config.setDefaultBuyProportion(proportionOrDefault(request.getBuyPct()));
         BigDecimal addPct = request.getAddPct() != null ? request.getAddPct() : request.getBuyPct();
         config.setDefaultAddProportion(proportionOrDefault(addPct));
         config.setDefaultSellProportion(proportionOrDefault(request.getSellPct()));
-        config.setMaxPositionPercentage(request.getMaxPositionPct() == null ? Decimal.HUNDRED
+        config.setMaxPositionPercentage(request.getMaxPositionPct() == null ? DecimalUtils.HUNDRED
                 : StrategyPercents.sizeOrDefault(request.getMaxPositionPct(), "maxPositionPct"));
     }
 
@@ -101,9 +101,9 @@ public final class StrategyCompiler {
         params.setStopLossPct(config.getStopLossPercentage());
         params.setTakeProfitPct(config.getTakeProfitPercentage());
         params.setTrailStopPct(config.getTrailStopPercentage());
-        params.setBuyPct(Decimal.of(config.getDefaultBuyProportion().getValue()));
-        params.setAddPct(Decimal.of(config.getDefaultAddProportion().getValue()));
-        params.setSellPct(Decimal.of(config.getDefaultSellProportion().getValue()));
+        params.setBuyPct(DecimalUtils.of(config.getDefaultBuyProportion().getValue()));
+        params.setAddPct(DecimalUtils.of(config.getDefaultAddProportion().getValue()));
+        params.setSellPct(DecimalUtils.of(config.getDefaultSellProportion().getValue()));
         params.setMaxPositionPct(config.getMaxPositionPercentage());
         if (request != null && request.getStrategyId() != null) {
             params.setStrategyId(request.getStrategyId());
@@ -150,8 +150,8 @@ public final class StrategyCompiler {
     private static CompiledStrategy compileDefaultRsi(BacktestRequest request, Map<Long, Candle> klineMap,
             ExecutorConfig config) {
         int period = request != null && request.getRsiPeriod() != null ? request.getRsiPeriod() : Constants.RSI_PERIOD;
-        BigDecimal buy = request != null && request.getRsiBuy() != null ? request.getRsiBuy() : Decimal.of(30);
-        BigDecimal sell = request != null && request.getRsiSell() != null ? request.getRsiSell() : Decimal.of(70);
+        BigDecimal buy = request != null && request.getRsiBuy() != null ? request.getRsiBuy() : DecimalUtils.of(30);
+        BigDecimal sell = request != null && request.getRsiSell() != null ? request.getRsiSell() : DecimalUtils.of(70);
         final RsiIndicator rsi = new RsiIndicator(klineMap, period);
         final Rule entry = edge(new CrossedDownIndicatorRule(rsi, buy), klineMap);
         final Rule exit = edge(new CrossedUpIndicatorRule(rsi, sell), klineMap);
@@ -255,7 +255,7 @@ public final class StrategyCompiler {
             }
             if ("BOLL".equals(type) || "BOLLINGER".equals(type)) {
                 int period = spec.getPeriod() == null ? 20 : requirePeriod(spec.getPeriod(), "BOLL period");
-                BigDecimal multiplier = spec.getMultiplier() == null ? Decimal.TWO : spec.getMultiplier();
+                BigDecimal multiplier = spec.getMultiplier() == null ? DecimalUtils.TWO : spec.getMultiplier();
                 BollingerBandsIndicator boll = new BollingerBandsIndicator(klineMap, period, multiplier);
                 bands.add(boll);
                 String line = spec.getLine() == null ? "" : spec.getLine().trim().toLowerCase(Locale.ROOT);
@@ -400,14 +400,14 @@ public final class StrategyCompiler {
                 throw new IllegalArgumentException("rule operand is required");
             }
             if (raw instanceof Number) {
-                return new ConstantIndicator<BigDecimal>(klineMap, Decimal.of((Number) raw));
+                return new ConstantIndicator<BigDecimal>(klineMap, DecimalUtils.of((Number) raw));
             }
             String text = String.valueOf(raw).trim();
             if (text.isEmpty()) {
                 throw new IllegalArgumentException("rule operand is required");
             }
             try {
-                return new ConstantIndicator<BigDecimal>(klineMap, Decimal.of(text));
+                return new ConstantIndicator<BigDecimal>(klineMap, DecimalUtils.of(text));
             } catch (NumberFormatException ignored) {
                 // Continue as an indicator reference.
             }

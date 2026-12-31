@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.util.Map;
 import java.util.TreeMap;
 import com.gantenx.nethuns.commons.model.Candle;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.indicator.base.AbstractIndicator;
 import com.gantenx.nethuns.engine.indicator.base.Indicator;
 
@@ -23,13 +23,13 @@ public class BollingerBandsIndicator extends AbstractIndicator<BollingerDetail> 
     private final Indicator<BigDecimal> lower;
 
     public BollingerBandsIndicator(Map<Long, Candle> klineMap) {
-        this(klineMap, 20, Decimal.TWO);
+        this(klineMap, 20, DecimalUtils.TWO);
     }
 
     public BollingerBandsIndicator(Map<Long, Candle> klineMap, int period, BigDecimal multiplier) {
         super(klineMap);
         this.period = IndicatorSupport.requirePeriod(period);
-        if (multiplier == null || Decimal.le(multiplier, Decimal.ZERO)) {
+        if (multiplier == null || DecimalUtils.le(multiplier, DecimalUtils.ZERO)) {
             throw new IllegalArgumentException("multiplier must be > 0");
         }
         this.multiplier = multiplier;

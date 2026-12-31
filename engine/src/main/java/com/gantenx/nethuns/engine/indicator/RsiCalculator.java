@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.CollectionUtils;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import lombok.extern.slf4j.Slf4j;
 
 
@@ -35,25 +35,25 @@ public class RsiCalculator {
         for (int i = 1; i < timestamps.size(); i++) {
             BigDecimal currentClose = candleMap.get(timestamps.get(i)).getClose();
             BigDecimal previousClose = candleMap.get(timestamps.get(i - 1)).getClose();
-            changes.add(Decimal.subtract(currentClose, previousClose));
+            changes.add(DecimalUtils.subtract(currentClose, previousClose));
         }
 
         // 第二步：计算初始平均涨跌
-        BigDecimal avgGain = Decimal.ZERO;
-        BigDecimal avgLoss = Decimal.ZERO;
+        BigDecimal avgGain = DecimalUtils.ZERO;
+        BigDecimal avgLoss = DecimalUtils.ZERO;
 
         // 计算第一个RSI值的平均涨跌
         for (int i = 0; i < period; i++) {
             BigDecimal change = changes.get(i);
-            if (Decimal.isPositive(change)) {
-                avgGain = Decimal.add(avgGain, change);
+            if (DecimalUtils.isPositive(change)) {
+                avgGain = DecimalUtils.add(avgGain, change);
             } else {
-                avgLoss = Decimal.add(avgLoss, Decimal.negate(change));
+                avgLoss = DecimalUtils.add(avgLoss, DecimalUtils.negate(change));
             }
         }
 
-        avgGain = Decimal.divide(avgGain, period);
-        avgLoss = Decimal.divide(avgLoss, period);
+        avgGain = DecimalUtils.divide(avgGain, period);
+        avgLoss = DecimalUtils.divide(avgLoss, period);
 
         // 第三步：使用Wilder's smoothing计算后续的RSI值
         // 添加第一个RSI值
@@ -63,12 +63,12 @@ public class RsiCalculator {
         // 计算剩余的RSI值
         for (int i = period; i < changes.size(); i++) {
             BigDecimal change = changes.get(i);
-            BigDecimal gain = Decimal.max(Decimal.ZERO, change);
-            BigDecimal loss = Decimal.max(Decimal.ZERO, Decimal.negate(change));
+            BigDecimal gain = DecimalUtils.max(DecimalUtils.ZERO, change);
+            BigDecimal loss = DecimalUtils.max(DecimalUtils.ZERO, DecimalUtils.negate(change));
 
             // Wilder's smoothing
-            avgGain = Decimal.divide(Decimal.add(Decimal.multiply(avgGain, Decimal.of(period - 1)), gain), period);
-            avgLoss = Decimal.divide(Decimal.add(Decimal.multiply(avgLoss, Decimal.of(period - 1)), loss), period);
+            avgGain = DecimalUtils.divide(DecimalUtils.add(DecimalUtils.multiply(avgGain, DecimalUtils.of(period - 1)), gain), period);
+            avgLoss = DecimalUtils.divide(DecimalUtils.add(DecimalUtils.multiply(avgLoss, DecimalUtils.of(period - 1)), loss), period);
 
             rsi = toRsi(avgGain, avgLoss);
             rsiMap.put(timestamps.get(i + 1), rsi);
@@ -78,11 +78,11 @@ public class RsiCalculator {
     }
 
     private static BigDecimal toRsi(BigDecimal avgGain, BigDecimal avgLoss) {
-        if (Decimal.isZero(avgLoss)) {
-            return Decimal.isZero(avgGain) ? Decimal.FIFTY : Decimal.HUNDRED;
+        if (DecimalUtils.isZero(avgLoss)) {
+            return DecimalUtils.isZero(avgGain) ? DecimalUtils.FIFTY : DecimalUtils.HUNDRED;
         }
-        BigDecimal rs = Decimal.divide(avgGain, avgLoss);
-        BigDecimal rsi = Decimal.subtract(Decimal.HUNDRED, Decimal.divide(Decimal.HUNDRED, Decimal.add(Decimal.ONE, rs)));
-        return Decimal.min(Decimal.HUNDRED, Decimal.max(Decimal.ZERO, rsi));
+        BigDecimal rs = DecimalUtils.divide(avgGain, avgLoss);
+        BigDecimal rsi = DecimalUtils.subtract(DecimalUtils.HUNDRED, DecimalUtils.divide(DecimalUtils.HUNDRED, DecimalUtils.add(DecimalUtils.ONE, rs)));
+        return DecimalUtils.min(DecimalUtils.HUNDRED, DecimalUtils.max(DecimalUtils.ZERO, rsi));
     }
 }

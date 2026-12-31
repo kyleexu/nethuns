@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.model.Trade;
 
 /**
@@ -33,7 +33,7 @@ public class SellResult {
      * @return 空的卖出结果
      */
     public static SellResult empty() {
-        return new SellResult(Collections.emptyList(), Decimal.ZERO);
+        return new SellResult(Collections.emptyList(), DecimalUtils.ZERO);
     }
 
     /**
@@ -69,7 +69,7 @@ public class SellResult {
      * @return true如果没有任何交易
      */
     public boolean isEmpty() {
-        return trades.isEmpty() && Decimal.isZero(soldQuantity);
+        return trades.isEmpty() && DecimalUtils.isZero(soldQuantity);
     }
 
     /**
@@ -78,9 +78,9 @@ public class SellResult {
      * @return 所有交易的总收入
      */
     public BigDecimal getTotalRevenue() {
-        BigDecimal total = Decimal.ZERO;
+        BigDecimal total = DecimalUtils.ZERO;
         for (Trade trade : trades) {
-            total = Decimal.add(total, trade.getRevenue());
+            total = DecimalUtils.add(total, trade.getRevenue());
         }
         return total;
     }
@@ -91,9 +91,9 @@ public class SellResult {
      * @return 所有交易的总利润
      */
     public BigDecimal getTotalProfit() {
-        BigDecimal total = Decimal.ZERO;
+        BigDecimal total = DecimalUtils.ZERO;
         for (Trade trade : trades) {
-            total = Decimal.add(total, trade.getProfit());
+            total = DecimalUtils.add(total, trade.getProfit());
         }
         return total;
     }
@@ -101,6 +101,6 @@ public class SellResult {
     @Override
     public String toString() {
         return String.format("SellResult{trades=%d, soldQuantity=%s, totalRevenue=%s, totalProfit=%s}", trades.size(),
-                Decimal.plain(soldQuantity), Decimal.plain(getTotalRevenue()), Decimal.plain(getTotalProfit()));
+                DecimalUtils.plain(soldQuantity), DecimalUtils.plain(getTotalRevenue()), DecimalUtils.plain(getTotalProfit()));
     }
 }

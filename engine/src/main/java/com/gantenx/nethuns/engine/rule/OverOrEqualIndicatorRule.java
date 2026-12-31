@@ -1,7 +1,7 @@
 package com.gantenx.nethuns.engine.rule;
 
 import java.math.BigDecimal;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.indicator.base.Indicator;
 
 /**
@@ -19,6 +19,6 @@ public class OverOrEqualIndicatorRule extends ComparedIndicatorRule {
 
     @Override
     boolean compare(BigDecimal left, BigDecimal right) {
-        return Decimal.ge(left, right);
+        return DecimalUtils.ge(left, right);
     }
 }

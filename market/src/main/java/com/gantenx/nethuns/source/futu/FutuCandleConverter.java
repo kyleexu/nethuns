@@ -6,7 +6,7 @@ import java.util.List;
 import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DateUtils;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 
 public final class FutuCandleConverter {
 
@@ -28,7 +28,7 @@ public final class FutuCandleConverter {
             candle.setHigh(bar.getHigh() == null ? bar.getOpen() : bar.getHigh());
             candle.setLow(bar.getLow() == null ? bar.getOpen() : bar.getLow());
             candle.setClose(bar.getClose());
-            candle.setVolume(bar.getVolume() == null ? Decimal.ZERO : Decimal.divide(bar.getVolume(), volumeDivisor));
+            candle.setVolume(bar.getVolume() == null ? DecimalUtils.ZERO : DecimalUtils.divide(bar.getVolume(), volumeDivisor));
             candles.add(candle);
         }
         return candles;

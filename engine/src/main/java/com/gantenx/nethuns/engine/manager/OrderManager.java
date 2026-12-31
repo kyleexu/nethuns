@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 import com.gantenx.nethuns.commons.enums.Side;
 import com.gantenx.nethuns.commons.enums.Symbol;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.model.Order;
 import com.gantenx.nethuns.engine.model.Trade;
 
@@ -211,10 +211,10 @@ public class OrderManager {
         if (side == null) {
             throw new IllegalArgumentException("Side cannot be null");
         }
-        if (quantity == null || Decimal.le(quantity, Decimal.ZERO)) {
+        if (quantity == null || DecimalUtils.le(quantity, DecimalUtils.ZERO)) {
             throw new IllegalArgumentException("Quantity must be positive: " + quantity);
         }
-        if (price == null || Decimal.le(price, Decimal.ZERO)) {
+        if (price == null || DecimalUtils.le(price, DecimalUtils.ZERO)) {
             throw new IllegalArgumentException("Price must be positive: " + price);
         }
         if (timestamp <= 0) {

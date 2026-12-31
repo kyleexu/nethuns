@@ -14,7 +14,7 @@ import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.model.ChartCandle;
 import com.gantenx.nethuns.commons.model.IndicatorSeries;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.model.Order;
 import com.gantenx.nethuns.engine.model.ReportOrder;
 import com.gantenx.nethuns.engine.model.Summary;
@@ -31,16 +31,16 @@ class ReportPayloadBuilderTest {
         klines.put(t2, new Candle(t2, 105, 120, 101, 118, 1200));
 
         TradeRecord record = new TradeRecord();
-        record.setInitialBalance(Decimal.of(10000));
-        record.setBalance(Decimal.of(10100));
-        record.setFeeCount(Decimal.of(10));
+        record.setInitialBalance(DecimalUtils.of(10000));
+        record.setBalance(DecimalUtils.of(10100));
+        record.setFeeCount(DecimalUtils.of(10));
         record.setOrders(Collections.singletonList(
-                new Order(1, Symbol.QQQUSD, Side.BUY, Decimal.of(105), Decimal.of("1.5"), t1)));
+                new Order(1, Symbol.QQQUSD, Side.BUY, DecimalUtils.of(105), DecimalUtils.of("1.5"), t1)));
         record.setRecords(Collections.emptyList());
 
         Map<Long, BigDecimal> rsi = new LinkedHashMap<Long, BigDecimal>();
-        rsi.put(t1, Decimal.of("28.5"));
-        rsi.put(t2, Decimal.of(41));
+        rsi.put(t1, DecimalUtils.of("28.5"));
+        rsi.put(t2, DecimalUtils.of(41));
 
         List<Long> timestamps = new java.util.ArrayList<Long>(klines.keySet());
         Summary summary = ReportPayloadBuilder.buildSummary(Symbol.QQQUSD, klines, timestamps, record);
@@ -50,14 +50,14 @@ class ReportPayloadBuilderTest {
 
         assertEquals(1, orders.size());
         assertEquals("BUY", orders.get(0).getSide());
-        assertEquals(0, Decimal.of(10000).compareTo(summary.getInitialBalance()));
-        assertEquals(0, Decimal.of(10100).compareTo(summary.getFinalBalance()));
-        assertEquals(0, Decimal.ZERO.compareTo(summary.getWinRate()));
-        assertTrue(Decimal.isPositive(summary.getBuyHoldReturnPct()));
-        assertTrue(Decimal.ge(summary.getMaxDrawdownPct(), Decimal.ZERO));
-        assertFalse(ReportPayloadBuilder.equityRows(Symbol.QQQUSD, klines, record.getOrders(), Decimal.of(10000))
+        assertEquals(0, DecimalUtils.of(10000).compareTo(summary.getInitialBalance()));
+        assertEquals(0, DecimalUtils.of(10100).compareTo(summary.getFinalBalance()));
+        assertEquals(0, DecimalUtils.ZERO.compareTo(summary.getWinRate()));
+        assertTrue(DecimalUtils.isPositive(summary.getBuyHoldReturnPct()));
+        assertTrue(DecimalUtils.ge(summary.getMaxDrawdownPct(), DecimalUtils.ZERO));
+        assertFalse(ReportPayloadBuilder.equityRows(Symbol.QQQUSD, klines, record.getOrders(), DecimalUtils.of(10000))
                 .isEmpty());
-        assertFalse(ReportPayloadBuilder.buyHoldEquityRows(klines, Decimal.of(10000)).isEmpty());
+        assertFalse(ReportPayloadBuilder.buyHoldEquityRows(klines, DecimalUtils.of(10000)).isEmpty());
         assertEquals("RSI", indicators.get(0).getName());
     }
 
@@ -68,10 +68,10 @@ class ReportPayloadBuilderTest {
         klines.put(t1, new Candle(t1, 100, 110, 90, 105, 1000));
         List<ChartCandle> candles = ReportPayloadBuilder.candleRows(klines);
         assertEquals(1, candles.size());
-        assertEquals(0, Decimal.of(105).compareTo(candles.get(0).getClose()));
+        assertEquals(0, DecimalUtils.of(105).compareTo(candles.get(0).getClose()));
         assertTrue(ReportPayloadBuilder.indicatorRows(Collections.<String, Map<Long, BigDecimal>>emptyMap()).isEmpty());
-        assertFalse(ReportPayloadBuilder.buyHoldEquityRows(klines, Decimal.of(10000)).isEmpty());
+        assertFalse(ReportPayloadBuilder.buyHoldEquityRows(klines, DecimalUtils.of(10000)).isEmpty());
         assertFalse(ReportPayloadBuilder
-                .equityRows(Symbol.QQQUSD, klines, Collections.<Order>emptyList(), Decimal.of(10000)).isEmpty());
+                .equityRows(Symbol.QQQUSD, klines, Collections.<Order>emptyList(), DecimalUtils.of(10000)).isEmpty());
     }
 }

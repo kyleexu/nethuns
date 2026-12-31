@@ -15,7 +15,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.springframework.jdbc.core.JdbcTemplate;
 import com.gantenx.nethuns.commons.enums.Side;
 import com.gantenx.nethuns.commons.enums.Symbol;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.config.DatabaseConfig;
 import com.gantenx.nethuns.config.ReportProperties;
 import com.gantenx.nethuns.engine.model.Order;
@@ -69,10 +69,10 @@ class JdbcReportRepositoryTest {
         summary.setPeriod("1d");
         summary.setStartDate("20240102");
         summary.setEndDate("20241001");
-        summary.setInitialBalance(Decimal.of(10000));
-        summary.setFinalBalance(Decimal.of(10579));
-        summary.setReturnPct(Decimal.of("5.79"));
-        summary.setBuyHoldReturnPct(Decimal.of("19.5"));
+        summary.setInitialBalance(DecimalUtils.of(10000));
+        summary.setFinalBalance(DecimalUtils.of(10579));
+        summary.setReturnPct(DecimalUtils.of("5.79"));
+        summary.setBuyHoldReturnPct(DecimalUtils.of("19.5"));
         summary.setTradeCount(3);
         summary.setOrderCount(6);
         summary.setExportedAt("2026-12-30 18:49");
@@ -81,8 +81,8 @@ class JdbcReportRepositoryTest {
         order.setT(1L);
         order.setDate("20240102");
         order.setSide("BUY");
-        order.setPrice(Decimal.of("10.5"));
-        order.setQuantity(Decimal.of(2));
+        order.setPrice(DecimalUtils.of("10.5"));
+        order.setQuantity(DecimalUtils.of(2));
         repository.save(summary, null,
                 "{\"symbol\":\"QQQUSD\",\"summary\":{\"returnPct\":5.79},\"orders\":[{\"t\":1,\"date\":\"20240102\",\"side\":\"BUY\",\"price\":10.5,\"quantity\":2}]}",
                 Collections.singletonList(order), Collections.<ReportTrade>emptyList());
@@ -93,7 +93,7 @@ class JdbcReportRepositoryTest {
         assertEquals("s1", repository.find("abc").getStrategyId());
         assertEquals("1d", repository.list().get(0).getPeriod());
         assertNull(repository.find("missing"));
-        assertTrue(Decimal.eq(Decimal.of("19.5"), repository.find("abc").getBuyHoldReturnPct()));
+        assertTrue(DecimalUtils.eq(DecimalUtils.of("19.5"), repository.find("abc").getBuyHoldReturnPct()));
         BacktestReport payload = repository.load("abc");
         assertEquals("QQQUSD", payload.getSymbol());
         assertEquals(1, payload.getOrders().size());
@@ -108,8 +108,8 @@ class JdbcReportRepositoryTest {
         otherOrder.setT(2L);
         otherOrder.setDate("20240103");
         otherOrder.setSide("SELL");
-        otherOrder.setPrice(Decimal.of(20));
-        otherOrder.setQuantity(Decimal.of(1));
+        otherOrder.setPrice(DecimalUtils.of(20));
+        otherOrder.setQuantity(DecimalUtils.of(1));
         repository.save(other, null,
                 "{\"symbol\":\"BTCUSDT\",\"orders\":[{\"t\":2,\"date\":\"20240103\",\"side\":\"SELL\",\"price\":20,\"quantity\":1}]}",
                 Collections.singletonList(otherOrder), Collections.<ReportTrade>emptyList());
@@ -135,20 +135,20 @@ class JdbcReportRepositoryTest {
     void overwritesPaperSnapshot() {
         PaperSessionRepository repository = new PaperSessionRepository(jdbc);
         List<Order> orders = Collections.singletonList(
-                new Order(1L, Symbol.QQQUSD, Side.BUY, Decimal.of("436.78"), Decimal.of("2.5"), NOW));
+                new Order(1L, Symbol.QQQUSD, Side.BUY, DecimalUtils.of("436.78"), DecimalUtils.of("2.5"), NOW));
         List<Order> otherOrders = Collections.singletonList(
-                new Order(1L, Symbol.QQQUSD, Side.SELL, Decimal.of(440), Decimal.ONE, NOW));
+                new Order(1L, Symbol.QQQUSD, Side.SELL, DecimalUtils.of(440), DecimalUtils.ONE, NOW));
         List<Position> positions = Collections.singletonList(
-                new Position(Symbol.QQQUSD, 1L, Decimal.of("436.78"), Decimal.of("2.5"), Decimal.of("0.1"), NOW));
-        repository.saveSnapshot("p1", "RUNNING", Symbol.QQQUSD, "s1", "1d", 60, Decimal.of(10000), Decimal.ZERO,
-                Decimal.of("436.78"), NOW, NOW, Decimal.of(10000), "us-default", "美股默认", "RATE", Decimal.of("0.001"),
-                Decimal.of(50), orders, positions);
-        repository.saveSnapshot("p1", "RUNNING", Symbol.QQQUSD, "s1", "1h", 60, Decimal.of("9000.5"), Decimal.of("2.5"),
-                Decimal.of("436.78"), NOW, NOW, Decimal.of(10000), "us-default", "美股默认", "RATE", Decimal.of("0.001"),
-                Decimal.of(25), orders, positions);
-        repository.saveSnapshot("p2", "RUNNING", Symbol.QQQUSD, "s2", "1d", 60, Decimal.of(8000), Decimal.ONE,
-                Decimal.of("436.78"), NOW, NOW, Decimal.of(20000), "us-default", "美股默认", "RATE", Decimal.of("0.001"),
-                Decimal.of(100), otherOrders, positions);
+                new Position(Symbol.QQQUSD, 1L, DecimalUtils.of("436.78"), DecimalUtils.of("2.5"), DecimalUtils.of("0.1"), NOW));
+        repository.saveSnapshot("p1", "RUNNING", Symbol.QQQUSD, "s1", "1d", 60, DecimalUtils.of(10000), DecimalUtils.ZERO,
+                DecimalUtils.of("436.78"), NOW, NOW, DecimalUtils.of(10000), "us-default", "美股默认", "RATE", DecimalUtils.of("0.001"),
+                DecimalUtils.of(50), orders, positions);
+        repository.saveSnapshot("p1", "RUNNING", Symbol.QQQUSD, "s1", "1h", 60, DecimalUtils.of("9000.5"), DecimalUtils.of("2.5"),
+                DecimalUtils.of("436.78"), NOW, NOW, DecimalUtils.of(10000), "us-default", "美股默认", "RATE", DecimalUtils.of("0.001"),
+                DecimalUtils.of(25), orders, positions);
+        repository.saveSnapshot("p2", "RUNNING", Symbol.QQQUSD, "s2", "1d", 60, DecimalUtils.of(8000), DecimalUtils.ONE,
+                DecimalUtils.of("436.78"), NOW, NOW, DecimalUtils.of(20000), "us-default", "美股默认", "RATE", DecimalUtils.of("0.001"),
+                DecimalUtils.of(100), otherOrders, positions);
         assertNull(repository.load("p1").getEndedAt());
         repository.markStopped();
 
@@ -159,8 +159,8 @@ class JdbcReportRepositoryTest {
         assertEquals("1h", session.getPeriod());
         assertEquals(2, repository.list().size());
         assertNull(session.getStrategyName());
-        assertTrue(Decimal.eq(Decimal.of("9000.5"), session.getBalance()));
-        assertTrue(Decimal.eq(Decimal.of(25), session.getAddPct()));
+        assertTrue(DecimalUtils.eq(DecimalUtils.of("9000.5"), session.getBalance()));
+        assertTrue(DecimalUtils.eq(DecimalUtils.of(25), session.getAddPct()));
         assertEquals(NOW, session.getLastTimestamp());
         assertEquals(1, session.getOrders().size());
         assertEquals("BUY", session.getOrders().get(0).getSide());

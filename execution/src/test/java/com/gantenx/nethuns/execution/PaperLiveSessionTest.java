@@ -10,7 +10,7 @@ import java.util.TreeMap;
 import org.junit.jupiter.api.Test;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.executor.PaperLiveSession;
 import com.gantenx.nethuns.engine.executor.PaperRuntime;
@@ -29,13 +29,13 @@ class PaperLiveSessionTest {
         Map<Long, Candle> liveBars = new TreeMap<>();
         for (int i = 0; i < 8; i++) {
             long timestamp = T1 + i * DAY;
-            BigDecimal close = Decimal.of(100 - i);
-            liveBars.put(timestamp, new Candle(timestamp, close, close, close, close, Decimal.ONE));
+            BigDecimal close = DecimalUtils.of(100 - i);
+            liveBars.put(timestamp, new Candle(timestamp, close, close, close, close, DecimalUtils.ONE));
         }
 
         RsiIndicator rsi = new RsiIndicator(liveBars);
-        CrossedDownIndicatorRule buyRule = new CrossedDownIndicatorRule(rsi, Decimal.of(30));
-        CrossedUpIndicatorRule sellRule = new CrossedUpIndicatorRule(rsi, Decimal.of(70));
+        CrossedDownIndicatorRule buyRule = new CrossedDownIndicatorRule(rsi, DecimalUtils.of(30));
+        CrossedUpIndicatorRule sellRule = new CrossedUpIndicatorRule(rsi, DecimalUtils.of(70));
         ExecutorConfig config = ExecutorConfig.defaultConfig().setAutoExport(false).setGenerateChart(false)
                 .setVerboseLogging(true);
         RuleBasedTradingStrategy strategy = new RuleBasedTradingStrategy("rsi-live", buyRule, sellRule, config);
@@ -50,7 +50,7 @@ class PaperLiveSessionTest {
         session.warmup();
         int warmedDecisions = runtime.getDecisions().size();
         assertEquals(0, warmedDecisions);
-        assertTrue(Decimal.isZero(runtime.getBroker().snapshot(Symbol.QQQUSD).getQuantity(Symbol.QQQUSD)));
+        assertTrue(DecimalUtils.isZero(runtime.getBroker().snapshot(Symbol.QQQUSD).getQuantity(Symbol.QQQUSD)));
 
         Map<Long, Candle> sameBars = new LinkedHashMap<>(liveBars);
         assertEquals(0, session.ingest(sameBars));
@@ -58,8 +58,8 @@ class PaperLiveSessionTest {
 
         long next = T1 + 8 * DAY;
         Map<Long, Candle> withNext = new LinkedHashMap<>(liveBars);
-        BigDecimal nextClose = Decimal.of(90);
-        withNext.put(next, new Candle(next, nextClose, nextClose, nextClose, nextClose, Decimal.ONE));
+        BigDecimal nextClose = DecimalUtils.of(90);
+        withNext.put(next, new Candle(next, nextClose, nextClose, nextClose, nextClose, DecimalUtils.ONE));
         assertEquals(1, session.ingest(withNext));
         assertEquals(next, session.getLastTimestamp());
         assertEquals(warmedDecisions + 1, runtime.getDecisions().size());

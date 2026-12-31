@@ -6,7 +6,7 @@ import org.springframework.stereotype.Service;
 import com.gantenx.nethuns.MarketData;
 import com.gantenx.nethuns.QuoteSnapshot;
 import com.gantenx.nethuns.commons.enums.Symbol;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.live.LiveMarketHub;
 import com.gantenx.nethuns.symbol.SymbolCatalog;
 
@@ -56,10 +56,10 @@ public class QuoteService {
         body.setHigh(quote.getHigh());
         body.setLow(quote.getLow());
         body.setPrevClose(quote.getPrevClose());
-        if (quote.getPrevClose() != null && !Decimal.isZero(quote.getPrevClose())) {
-            BigDecimal change = Decimal.subtract(quote.getLast(), quote.getPrevClose());
+        if (quote.getPrevClose() != null && !DecimalUtils.isZero(quote.getPrevClose())) {
+            BigDecimal change = DecimalUtils.subtract(quote.getLast(), quote.getPrevClose());
             body.setChange(change);
-            body.setChangePct(Decimal.percent(change, quote.getPrevClose()));
+            body.setChangePct(DecimalUtils.percent(change, quote.getPrevClose()));
         }
         body.setTs(quote.getTs());
         body.setStale(quote.isStale());

@@ -7,7 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import com.gantenx.nethuns.commons.model.Candle;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.indicator.ConstantIndicator;
 import com.gantenx.nethuns.engine.indicator.base.AbstractIndicator;
 
@@ -22,12 +22,12 @@ class RisingEdgeRuleTest {
     void firesOnlyWhenConditionTurnsTrue() {
         Map<Long, Candle> klines = klines();
         IndicatorStub rsi = new IndicatorStub(klines);
-        rsi.put(T1, Decimal.of(60));
-        rsi.put(T2, Decimal.of(75));
-        rsi.put(T3, Decimal.of(80));
-        rsi.put(T4, Decimal.of(65));
+        rsi.put(T1, DecimalUtils.of(60));
+        rsi.put(T2, DecimalUtils.of(75));
+        rsi.put(T3, DecimalUtils.of(80));
+        rsi.put(T4, DecimalUtils.of(65));
 
-        RisingEdgeRule edge = new RisingEdgeRule(new OverIndicatorRule(rsi, Decimal.of(70)), klines);
+        RisingEdgeRule edge = new RisingEdgeRule(new OverIndicatorRule(rsi, DecimalUtils.of(70)), klines);
         assertFalse(edge.isSatisfied(T1));
         assertTrue(edge.isSatisfied(T2));
         assertFalse(edge.isSatisfied(T3));
@@ -38,11 +38,11 @@ class RisingEdgeRuleTest {
     void firstBarAlreadyTrueCountsAsEdge() {
         Map<Long, Candle> klines = klines();
         IndicatorStub rsi = new IndicatorStub(klines);
-        rsi.put(T1, Decimal.of(80));
-        rsi.put(T2, Decimal.of(82));
+        rsi.put(T1, DecimalUtils.of(80));
+        rsi.put(T2, DecimalUtils.of(82));
 
         RisingEdgeRule edge = new RisingEdgeRule(
-                new OverIndicatorRule(rsi, new ConstantIndicator<BigDecimal>(klines, Decimal.of(70))), klines);
+                new OverIndicatorRule(rsi, new ConstantIndicator<BigDecimal>(klines, DecimalUtils.of(70))), klines);
         assertTrue(edge.isSatisfied(T1));
         assertFalse(edge.isSatisfied(T2));
     }

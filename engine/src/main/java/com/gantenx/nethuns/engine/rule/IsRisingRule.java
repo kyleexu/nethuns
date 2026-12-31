@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.List;
 import com.gantenx.nethuns.commons.utils.CollectionUtils;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.indicator.base.Indicator;
 
 /**
@@ -43,7 +43,7 @@ public class IsRisingRule extends AbstractRule {
         if (current == null || previous == null) {
             return false;
         }
-        return rising ? Decimal.gt(current, previous) : Decimal.lt(current, previous);
+        return rising ? DecimalUtils.gt(current, previous) : DecimalUtils.lt(current, previous);
     }
 
     public Indicator<BigDecimal> getIndicator() {

@@ -8,7 +8,7 @@ import java.math.BigDecimal;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import com.gantenx.nethuns.commons.model.Candle;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 
 class MovingAverageCalculatorTest {
 
@@ -19,9 +19,9 @@ class MovingAverageCalculatorTest {
 
         assertFalse(sma.containsKey(IndicatorTestSupport.time(0)));
         assertFalse(sma.containsKey(IndicatorTestSupport.time(1)));
-        assertEquals(0, Decimal.TWO.compareTo(sma.get(IndicatorTestSupport.time(2))));
-        assertEquals(0, Decimal.of(3).compareTo(sma.get(IndicatorTestSupport.time(3))));
-        assertEquals(0, Decimal.of(4).compareTo(sma.get(IndicatorTestSupport.time(4))));
+        assertEquals(0, DecimalUtils.TWO.compareTo(sma.get(IndicatorTestSupport.time(2))));
+        assertEquals(0, DecimalUtils.of(3).compareTo(sma.get(IndicatorTestSupport.time(3))));
+        assertEquals(0, DecimalUtils.of(4).compareTo(sma.get(IndicatorTestSupport.time(4))));
     }
 
     @Test
@@ -29,8 +29,8 @@ class MovingAverageCalculatorTest {
         Map<Long, Candle> candles = IndicatorTestSupport.closes(1, 2, 3, 4);
         Map<Long, BigDecimal> ema = EmaCalculator.calculate(candles, 3);
 
-        assertEquals(0, Decimal.TWO.compareTo(ema.get(IndicatorTestSupport.time(2))));
-        assertEquals(0, Decimal.of(3).compareTo(ema.get(IndicatorTestSupport.time(3))));
+        assertEquals(0, DecimalUtils.TWO.compareTo(ema.get(IndicatorTestSupport.time(2))));
+        assertEquals(0, DecimalUtils.of(3).compareTo(ema.get(IndicatorTestSupport.time(3))));
     }
 
     @Test
@@ -43,8 +43,8 @@ class MovingAverageCalculatorTest {
     @Test
     void smaIndicatorReadsCloseByDefault() {
         SmaIndicator sma = new SmaIndicator(IndicatorTestSupport.closes(1, 2, 3, 4), 2);
-        assertEquals(0, Decimal.of("1.5").compareTo(sma.getValue(IndicatorTestSupport.time(1))));
-        assertEquals(0, Decimal.of("3.5").compareTo(sma.getValue(IndicatorTestSupport.time(3))));
+        assertEquals(0, DecimalUtils.of("1.5").compareTo(sma.getValue(IndicatorTestSupport.time(1))));
+        assertEquals(0, DecimalUtils.of("3.5").compareTo(sma.getValue(IndicatorTestSupport.time(3))));
         assertTrue(sma.getValue(IndicatorTestSupport.time(0)) == null);
     }
 }

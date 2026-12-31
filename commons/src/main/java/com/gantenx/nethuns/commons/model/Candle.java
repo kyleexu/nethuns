@@ -1,7 +1,7 @@
 package com.gantenx.nethuns.commons.model;
 
 import java.math.BigDecimal;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 
 public class Candle extends Time {
     private BigDecimal open;
@@ -24,7 +24,7 @@ public class Candle extends Time {
     }
 
     public Candle(long timestamp, long open, long high, long low, long close, long volume) {
-        this(timestamp, Decimal.of(open), Decimal.of(high), Decimal.of(low), Decimal.of(close), Decimal.of(volume));
+        this(timestamp, DecimalUtils.of(open), DecimalUtils.of(high), DecimalUtils.of(low), DecimalUtils.of(close), DecimalUtils.of(volume));
     }
 
     public BigDecimal getOpen() {

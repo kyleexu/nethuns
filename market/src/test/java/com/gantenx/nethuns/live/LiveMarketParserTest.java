@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import org.junit.jupiter.api.Test;
 import com.gantenx.nethuns.QuoteSnapshot;
 import com.gantenx.nethuns.commons.utils.DateUtils;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 
 class LiveMarketParserTest {
 
@@ -17,8 +17,8 @@ class LiveMarketParserTest {
         assertNotNull(quote);
         assertEquals("BTCUSDT", quote.getSymbol());
         assertEquals("BINANCE", quote.getSource());
-        assertEquals(0, Decimal.of("101.5").compareTo(quote.getLast()));
-        assertEquals(0, Decimal.of("98.5").compareTo(quote.getPrevClose()));
+        assertEquals(0, DecimalUtils.of("101.5").compareTo(quote.getLast()));
+        assertEquals(0, DecimalUtils.of("98.5").compareTo(quote.getPrevClose()));
 
         LiveMarketParser.CandleEvent candle = LiveMarketParser.binanceKline(
                 "{\"data\":{\"e\":\"kline\",\"s\":\"BTCUSDT\",\"k\":{\"t\":20,\"s\":\"BTCUSDT\",\"i\":\"1m\","
@@ -26,7 +26,7 @@ class LiveMarketParserTest {
         assertNotNull(candle);
         assertEquals("BTCUSDT", candle.getSymbol());
         assertEquals("1m", candle.getPeriod());
-        assertEquals(0, Decimal.of("1.5").compareTo(candle.getCandle().getClose()));
+        assertEquals(0, DecimalUtils.of("1.5").compareTo(candle.getCandle().getClose()));
     }
 
     @Test
@@ -36,7 +36,7 @@ class LiveMarketParserTest {
                         + "\"open_price\":399,\"high_price\":401,\"low_price\":398,\"prev_close_price\":397.5}}");
         assertNotNull(quote);
         assertEquals("QQQUSD", quote.getSymbol());
-        assertEquals(0, Decimal.of("400.2").compareTo(quote.getLast()));
+        assertEquals(0, DecimalUtils.of("400.2").compareTo(quote.getLast()));
 
         LiveMarketParser.CandleEvent candle = LiveMarketParser.futuKline(
                 "{\"type\":\"KLINE\",\"symbol\":\"US.QQQ\",\"data\":{\"period\":\"1D\",\"kl_list\":[{"
@@ -45,13 +45,13 @@ class LiveMarketParserTest {
         assertNotNull(candle);
         assertEquals("1d", candle.getPeriod());
         assertEquals(DateUtils.getTimestamp("20240102"), candle.getCandle().getTimestamp());
-        assertEquals(0, Decimal.of("1.2").compareTo(candle.getCandle().getClose()));
+        assertEquals(0, DecimalUtils.of("1.2").compareTo(candle.getCandle().getClose()));
 
         QuoteSnapshot hk = LiveMarketParser.futuQuote(
                 "{\"type\":\"QUOTE\",\"symbol\":\"HK.00700\",\"data\":{\"data_time_ms\":12,\"last_price\":380.4,"
                         + "\"open_price\":378,\"high_price\":382,\"low_price\":377,\"prev_close_price\":376.8}}");
         assertNotNull(hk);
         assertEquals("HK00700HKD", hk.getSymbol());
-        assertEquals(0, Decimal.of("380.4").compareTo(hk.getLast()));
+        assertEquals(0, DecimalUtils.of("380.4").compareTo(hk.getLast()));
     }
 }

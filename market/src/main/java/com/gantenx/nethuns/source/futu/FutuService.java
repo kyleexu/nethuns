@@ -11,7 +11,7 @@ import java.util.Map;
 import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DateUtils;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -84,7 +84,7 @@ public class FutuService {
     public static BigDecimal getLastPrice(String symbol) {
         FutuSnapshotResponse.Snapshot snapshot = getSnapshot(symbol);
         if (snapshot != null && snapshot.getLastPrice() != null
-                && Decimal.gt(snapshot.getLastPrice(), Decimal.ZERO)) {
+                && DecimalUtils.gt(snapshot.getLastPrice(), DecimalUtils.ZERO)) {
             log.info("Fetched Futu last price for {}: {}", symbol, snapshot.getLastPrice());
             return snapshot.getLastPrice();
         }

@@ -25,7 +25,7 @@ import com.gantenx.nethuns.commons.model.ChartCandle;
 import com.gantenx.nethuns.commons.model.IndicatorPoint;
 import com.gantenx.nethuns.commons.model.IndicatorSeries;
 import com.gantenx.nethuns.commons.utils.DateUtils;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.controller.IdResponse;
 import com.gantenx.nethuns.engine.broker.AccountSnapshot;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
@@ -108,7 +108,7 @@ public class PaperSessionService {
         ExecutorConfig config = ExecutorConfig.defaultConfig().setAutoExport(false).setGenerateChart(false)
                 .setVerboseLogging(true);
         StrategyCompiler.applyRiskAndSize(request, config);
-        BigDecimal addPct = Decimal.of(config.getDefaultAddProportion().getValue());
+        BigDecimal addPct = DecimalUtils.of(config.getDefaultAddProportion().getValue());
         final CompiledStrategy compiled = StrategyCompiler.compile(request, liveBars, config);
         PaperBroker broker = (PaperBroker) BrokerFactory.createBarDriven(ExecutionSource.PAPER, trading);
         PaperRuntime runtime = new PaperRuntime(symbol, compiled.getStrategy(), config, broker);
@@ -320,18 +320,18 @@ public class PaperSessionService {
     }
 
     private PaperSession withEquity(PaperSession session) {
-        BigDecimal balance = Decimal.nz(session.getBalance());
-        BigDecimal quantity = Decimal.nz(session.getQuantity());
-        BigDecimal lastPrice = Decimal.nz(session.getLastPrice());
-        BigDecimal equity = Decimal.add(balance, Decimal.multiply(quantity, lastPrice));
+        BigDecimal balance = DecimalUtils.nz(session.getBalance());
+        BigDecimal quantity = DecimalUtils.nz(session.getQuantity());
+        BigDecimal lastPrice = DecimalUtils.nz(session.getLastPrice());
+        BigDecimal equity = DecimalUtils.add(balance, DecimalUtils.multiply(quantity, lastPrice));
         BigDecimal initialBalance = session.getInitialBalance();
-        if (initialBalance == null || Decimal.le(initialBalance, Decimal.ZERO)) {
+        if (initialBalance == null || DecimalUtils.le(initialBalance, DecimalUtils.ZERO)) {
             initialBalance = FeeTemplateService.DEFAULT_INITIAL_BALANCE;
         }
         session.setInitialBalance(initialBalance);
         session.setEquity(equity);
-        session.setReturnPct(Decimal.multiply(Decimal.subtract(Decimal.divide(equity, initialBalance), Decimal.ONE),
-                Decimal.HUNDRED));
+        session.setReturnPct(DecimalUtils.multiply(DecimalUtils.subtract(DecimalUtils.divide(equity, initialBalance), DecimalUtils.ONE),
+                DecimalUtils.HUNDRED));
         return session;
     }
 

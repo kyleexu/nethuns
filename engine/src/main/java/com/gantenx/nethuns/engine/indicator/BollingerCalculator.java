@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.CollectionUtils;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 
 public final class BollingerCalculator {
 
@@ -20,7 +20,7 @@ public final class BollingerCalculator {
     static Map<Long, BollingerDetail> calculate(Map<Long, BigDecimal> series, List<Long> timestamps, int period,
             BigDecimal multiplier) {
         IndicatorSupport.requirePeriod(period);
-        if (multiplier == null || Decimal.le(multiplier, Decimal.ZERO)) {
+        if (multiplier == null || DecimalUtils.le(multiplier, DecimalUtils.ZERO)) {
             throw new IllegalArgumentException("multiplier must be > 0");
         }
         Map<Long, BollingerDetail> result = new TreeMap<Long, BollingerDetail>();
@@ -35,7 +35,7 @@ public final class BollingerCalculator {
             if (sma == null) {
                 continue;
             }
-            BigDecimal variance = Decimal.ZERO;
+            BigDecimal variance = DecimalUtils.ZERO;
             boolean complete = true;
             for (int j = i - period + 1; j <= i; j++) {
                 BigDecimal value = series.get(timestamps.get(j));
@@ -43,17 +43,17 @@ public final class BollingerCalculator {
                     complete = false;
                     break;
                 }
-                BigDecimal delta = Decimal.subtract(value, sma);
-                variance = Decimal.add(variance, Decimal.multiply(delta, delta));
+                BigDecimal delta = DecimalUtils.subtract(value, sma);
+                variance = DecimalUtils.add(variance, DecimalUtils.multiply(delta, delta));
             }
             if (!complete) {
                 continue;
             }
-            BigDecimal stdev = Decimal.sqrt(Decimal.divide(variance, period));
+            BigDecimal stdev = DecimalUtils.sqrt(DecimalUtils.divide(variance, period));
             BollingerDetail detail = new BollingerDetail();
             detail.setMiddle(sma);
-            detail.setUpper(Decimal.add(sma, Decimal.multiply(multiplier, stdev)));
-            detail.setLower(Decimal.subtract(sma, Decimal.multiply(multiplier, stdev)));
+            detail.setUpper(DecimalUtils.add(sma, DecimalUtils.multiply(multiplier, stdev)));
+            detail.setLower(DecimalUtils.subtract(sma, DecimalUtils.multiply(multiplier, stdev)));
             result.put(timestamp, detail);
         }
         return result;

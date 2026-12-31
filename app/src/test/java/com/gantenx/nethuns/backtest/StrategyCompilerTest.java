@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DateUtils;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.broker.AccountSnapshot;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.executor.strategy.TradingDecision;
@@ -51,7 +51,7 @@ class StrategyCompilerTest {
         Map<Long, BigDecimal> values = compiled.getChartIndicators().get("score · score");
         assertFalse(values.isEmpty());
         for (BigDecimal value : values.values()) {
-            assertTrue(Decimal.ge(value, Decimal.ZERO) && Decimal.le(value, Decimal.HUNDRED));
+            assertTrue(DecimalUtils.ge(value, DecimalUtils.ZERO) && DecimalUtils.le(value, DecimalUtils.HUNDRED));
         }
     }
 
@@ -86,7 +86,7 @@ class StrategyCompilerTest {
         for (int i = 0; i < times.length; i++) {
             BigDecimal close = klines.get(times[i]).getClose();
             TradingDecision decision = compiled.getStrategy().decide(
-                    new AccountSnapshot(Decimal.of(10000), Symbol.QQQUSD, Decimal.ZERO, close,
+                    new AccountSnapshot(DecimalUtils.of(10000), Symbol.QQQUSD, DecimalUtils.ZERO, close,
                             Collections.<Position>emptyList()),
                     Symbol.QQQUSD, times[i]);
             if (shouldBuy[i]) {
@@ -154,8 +154,8 @@ class StrategyCompilerTest {
         long start = DateUtils.getTimestamp("20240101");
         for (int i = 0; i < closes.length; i++) {
             long timestamp = start + i * 86_400_000L;
-            BigDecimal close = Decimal.of(closes[i]);
-            klines.put(timestamp, new Candle(timestamp, close, close, close, close, Decimal.ONE));
+            BigDecimal close = DecimalUtils.of(closes[i]);
+            klines.put(timestamp, new Candle(timestamp, close, close, close, close, DecimalUtils.ONE));
         }
         return klines;
     }
@@ -165,9 +165,9 @@ class StrategyCompilerTest {
         long start = DateUtils.getTimestamp("20240101");
         for (int i = 0; i < 20; i++) {
             long timestamp = start + i * 86_400_000L;
-            BigDecimal close = Decimal.of(100 - i);
-            klines.put(timestamp, new Candle(timestamp, close, Decimal.add(close, Decimal.ONE),
-                    Decimal.subtract(close, Decimal.ONE), close, Decimal.of(1000)));
+            BigDecimal close = DecimalUtils.of(100 - i);
+            klines.put(timestamp, new Candle(timestamp, close, DecimalUtils.add(close, DecimalUtils.ONE),
+                    DecimalUtils.subtract(close, DecimalUtils.ONE), close, DecimalUtils.of(1000)));
         }
         return klines;
     }
@@ -177,11 +177,11 @@ class StrategyCompilerTest {
         long start = DateUtils.getTimestamp("20240101");
         for (int i = 0; i < 40; i++) {
             long timestamp = start + i * 86_400_000L;
-            BigDecimal wave = Decimal.of(String.valueOf(Math.sin(i / 3.0)));
-            BigDecimal close = Decimal.add(Decimal.of(100), Decimal.add(Decimal.multiply(wave, Decimal.of(8)),
-                    Decimal.multiply(Decimal.of(i), Decimal.of("0.2"))));
-            klines.put(timestamp, new Candle(timestamp, close, Decimal.add(close, Decimal.ONE),
-                    Decimal.subtract(close, Decimal.ONE), close, Decimal.of(1000 + i)));
+            BigDecimal wave = DecimalUtils.of(String.valueOf(Math.sin(i / 3.0)));
+            BigDecimal close = DecimalUtils.add(DecimalUtils.of(100), DecimalUtils.add(DecimalUtils.multiply(wave, DecimalUtils.of(8)),
+                    DecimalUtils.multiply(DecimalUtils.of(i), DecimalUtils.of("0.2"))));
+            klines.put(timestamp, new Candle(timestamp, close, DecimalUtils.add(close, DecimalUtils.ONE),
+                    DecimalUtils.subtract(close, DecimalUtils.ONE), close, DecimalUtils.of(1000 + i)));
         }
         return klines;
     }
@@ -192,8 +192,8 @@ class StrategyCompilerTest {
         int[] closes = {10, 9, 8, 9, 12, 14, 13, 10, 9, 11};
         for (int i = 0; i < closes.length; i++) {
             long timestamp = start + i * 86_400_000L;
-            BigDecimal close = Decimal.of(closes[i]);
-            klines.put(timestamp, new Candle(timestamp, close, close, close, close, Decimal.ONE));
+            BigDecimal close = DecimalUtils.of(closes[i]);
+            klines.put(timestamp, new Candle(timestamp, close, close, close, close, DecimalUtils.ONE));
         }
         return klines;
     }

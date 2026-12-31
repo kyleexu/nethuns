@@ -1,7 +1,7 @@
 package com.gantenx.nethuns.engine.manager;
 
 import java.math.BigDecimal;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.config.FeeMode;
 import com.gantenx.nethuns.engine.config.TradingConfig;
 
@@ -13,7 +13,7 @@ public class FeeCalculator {
 
     private final FeeMode feeMode;
     private final BigDecimal feeValue;
-    private BigDecimal totalFees = Decimal.ZERO;
+    private BigDecimal totalFees = DecimalUtils.ZERO;
 
     public FeeCalculator(TradingConfig config) {
         this(config.getFeeMode(), config.getFeeValue());
@@ -23,10 +23,10 @@ public class FeeCalculator {
         if (feeMode == null) {
             throw new IllegalArgumentException("Fee mode is required");
         }
-        if (feeValue == null || Decimal.isNegative(feeValue)) {
+        if (feeValue == null || DecimalUtils.isNegative(feeValue)) {
             throw new IllegalArgumentException("Fee value must be a non-negative valid number: " + feeValue);
         }
-        if (feeMode == FeeMode.RATE && Decimal.gt(feeValue, Decimal.ONE)) {
+        if (feeMode == FeeMode.RATE && DecimalUtils.gt(feeValue, DecimalUtils.ONE)) {
             throw new IllegalArgumentException("Fee rate must be between 0 and 1");
         }
         this.feeMode = feeMode;
@@ -39,10 +39,10 @@ public class FeeCalculator {
     public BigDecimal calculateMaxQuantity(BigDecimal availableAmount, BigDecimal price) {
         validateQuantityAndPrice(availableAmount, price);
         if (feeMode == FeeMode.FIXED) {
-            BigDecimal spendable = Decimal.subtract(availableAmount, feeValue);
-            return Decimal.le(spendable, Decimal.ZERO) ? Decimal.ZERO : Decimal.divide(spendable, price);
+            BigDecimal spendable = DecimalUtils.subtract(availableAmount, feeValue);
+            return DecimalUtils.le(spendable, DecimalUtils.ZERO) ? DecimalUtils.ZERO : DecimalUtils.divide(spendable, price);
         }
-        return Decimal.divide(availableAmount, Decimal.multiply(price, Decimal.add(Decimal.ONE, feeValue)));
+        return DecimalUtils.divide(availableAmount, DecimalUtils.multiply(price, DecimalUtils.add(DecimalUtils.ONE, feeValue)));
     }
 
     /**
@@ -53,17 +53,17 @@ public class FeeCalculator {
         if (feeMode == FeeMode.FIXED) {
             return feeValue;
         }
-        return Decimal.multiply(Decimal.multiply(quantity, price), feeValue);
+        return DecimalUtils.multiply(DecimalUtils.multiply(quantity, price), feeValue);
     }
 
     /**
      * 累计一笔已成交手续费
      */
     public void addFee(BigDecimal fee) {
-        if (fee == null || Decimal.isNegative(fee)) {
+        if (fee == null || DecimalUtils.isNegative(fee)) {
             throw new IllegalArgumentException("Fee must be a non-negative valid number: " + fee);
         }
-        totalFees = Decimal.add(totalFees, fee);
+        totalFees = DecimalUtils.add(totalFees, fee);
     }
 
     public BigDecimal getTotalFees() {
@@ -79,21 +79,21 @@ public class FeeCalculator {
     }
 
     public BigDecimal getFeeRate() {
-        return feeMode == FeeMode.RATE ? feeValue : Decimal.ZERO;
+        return feeMode == FeeMode.RATE ? feeValue : DecimalUtils.ZERO;
     }
 
     private void validateQuantityAndPrice(BigDecimal quantity, BigDecimal price) {
-        if (quantity == null || Decimal.isNegative(quantity)) {
+        if (quantity == null || DecimalUtils.isNegative(quantity)) {
             throw new IllegalArgumentException("Quantity cannot be negative: " + quantity);
         }
-        if (price == null || Decimal.le(price, Decimal.ZERO)) {
+        if (price == null || DecimalUtils.le(price, DecimalUtils.ZERO)) {
             throw new IllegalArgumentException("Price must be positive: " + price);
         }
     }
 
     @Override
     public String toString() {
-        return String.format("FeeCalculator{feeMode=%s, feeValue=%s, totalFees=%s}", feeMode, Decimal.plain(feeValue),
-                Decimal.plain(totalFees));
+        return String.format("FeeCalculator{feeMode=%s, feeValue=%s, totalFees=%s}", feeMode, DecimalUtils.plain(feeValue),
+                DecimalUtils.plain(totalFees));
     }
 }

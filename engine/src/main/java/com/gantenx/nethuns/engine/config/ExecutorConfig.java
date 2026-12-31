@@ -2,7 +2,7 @@ package com.gantenx.nethuns.engine.config;
 
 import java.math.BigDecimal;
 import com.gantenx.nethuns.commons.enums.Proportion;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 
 /**
  * 交易执行器配置
@@ -35,16 +35,16 @@ public class ExecutorConfig {
     private int maxTradeCount = 0;
 
     // 止损比例（0表示不启用止损）
-    private BigDecimal stopLossPercentage = Decimal.ZERO;
+    private BigDecimal stopLossPercentage = DecimalUtils.ZERO;
 
     // 止盈比例（0表示不启用止盈）
-    private BigDecimal takeProfitPercentage = Decimal.ZERO;
+    private BigDecimal takeProfitPercentage = DecimalUtils.ZERO;
 
     // 仓位上限（持仓市值占权益的百分比）
-    private BigDecimal maxPositionPercentage = Decimal.HUNDRED;
+    private BigDecimal maxPositionPercentage = DecimalUtils.HUNDRED;
 
     // 移动止损比例（0表示不启用）
-    private BigDecimal trailStopPercentage = Decimal.ZERO;
+    private BigDecimal trailStopPercentage = DecimalUtils.ZERO;
 
     /**
      * 默认配置构造器
@@ -175,7 +175,7 @@ public class ExecutorConfig {
                         + "generateChart=%s, maxTrades=%d, stopLoss=%s%%, takeProfit=%s%%, "
                         + "maxPosition=%s%%, trailStop=%s%%}",
                 defaultBuyProportion, defaultSellProportion, autoExport, generateChart, maxTradeCount,
-                Decimal.plain(stopLossPercentage), Decimal.plain(takeProfitPercentage),
-                Decimal.plain(maxPositionPercentage), Decimal.plain(trailStopPercentage));
+                DecimalUtils.plain(stopLossPercentage), DecimalUtils.plain(takeProfitPercentage),
+                DecimalUtils.plain(maxPositionPercentage), DecimalUtils.plain(trailStopPercentage));
     }
 }

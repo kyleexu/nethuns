@@ -5,7 +5,7 @@ import java.math.MathContext;
 import java.math.RoundingMode;
 
 /** Exact decimal math for prices, quantities, money, and indicator values. */
-public final class Decimal {
+public final class DecimalUtils {
 
     public static final BigDecimal ZERO = BigDecimal.ZERO;
     public static final BigDecimal ONE = BigDecimal.ONE;
@@ -17,7 +17,7 @@ public final class Decimal {
     public static final RoundingMode ROUNDING = RoundingMode.HALF_UP;
     public static final MathContext CONTEXT = new MathContext(34, ROUNDING);
 
-    private Decimal() {}
+    private DecimalUtils() {}
 
     public static BigDecimal of(BigDecimal value) {
         return value;

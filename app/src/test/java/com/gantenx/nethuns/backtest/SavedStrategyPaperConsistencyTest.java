@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DateUtils;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.executor.PaperResult;
 import com.gantenx.nethuns.engine.executor.PaperRuntime;
@@ -27,8 +27,8 @@ class SavedStrategyPaperConsistencyTest {
         BacktestRequest request = new BacktestRequest();
         request.setStrategy("RULES");
         request.setStrategyName("SMA cross");
-        request.setBuyPct(Decimal.of(50));
-        request.setSellPct(Decimal.of(100));
+        request.setBuyPct(DecimalUtils.of(50));
+        request.setSellPct(DecimalUtils.of(100));
         request.setIndicators(smaIndicators());
         request.setEntry(rule("crossUp", "fast", "slow"));
         request.setExit(rule("gt", "fast", 0));
@@ -81,8 +81,8 @@ class SavedStrategyPaperConsistencyTest {
         int[] closes = {10, 9, 8, 9, 12, 14, 13, 10, 9, 11, 12, 8};
         for (int i = 0; i < closes.length; i++) {
             long timestamp = start + i * 86_400_000L;
-            BigDecimal close = Decimal.of(closes[i]);
-            klines.put(timestamp, new Candle(timestamp, close, close, close, close, Decimal.ONE));
+            BigDecimal close = DecimalUtils.of(closes[i]);
+            klines.put(timestamp, new Candle(timestamp, close, close, close, close, DecimalUtils.ONE));
         }
         return klines;
     }

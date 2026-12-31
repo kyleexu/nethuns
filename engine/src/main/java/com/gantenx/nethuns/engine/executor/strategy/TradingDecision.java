@@ -2,7 +2,7 @@ package com.gantenx.nethuns.engine.executor.strategy;
 
 import java.math.BigDecimal;
 import com.gantenx.nethuns.commons.enums.Proportion;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 
 /**
  * 交易决策结果
@@ -28,14 +28,14 @@ public class TradingDecision {
         this.action = action;
         this.proportion = proportion;
         this.reason = reason;
-        this.confidence = Decimal.min(Decimal.ONE, Decimal.max(Decimal.ZERO, Decimal.nz(confidence))); // 限制在 0-1 范围
+        this.confidence = DecimalUtils.min(DecimalUtils.ONE, DecimalUtils.max(DecimalUtils.ZERO, DecimalUtils.nz(confidence))); // 限制在 0-1 范围
     }
 
     /**
      * 创建买入决策
      */
     public static TradingDecision buy(Proportion proportion, String reason) {
-        return new TradingDecision(Action.BUY, proportion, reason, Decimal.ONE);
+        return new TradingDecision(Action.BUY, proportion, reason, DecimalUtils.ONE);
     }
 
     /**
@@ -49,7 +49,7 @@ public class TradingDecision {
      * 创建卖出决策
      */
     public static TradingDecision sell(Proportion proportion, String reason) {
-        return new TradingDecision(Action.SELL, proportion, reason, Decimal.ONE);
+        return new TradingDecision(Action.SELL, proportion, reason, DecimalUtils.ONE);
     }
 
     /**
@@ -63,7 +63,7 @@ public class TradingDecision {
      * 创建持有决策
      */
     public static TradingDecision hold(String reason) {
-        return new TradingDecision(Action.HOLD, null, reason, Decimal.ONE);
+        return new TradingDecision(Action.HOLD, null, reason, DecimalUtils.ONE);
     }
 
     // Getters
@@ -99,21 +99,21 @@ public class TradingDecision {
     }
 
     public boolean isHighConfidence() {
-        return Decimal.ge(confidence, Decimal.of("0.8"));
+        return DecimalUtils.ge(confidence, DecimalUtils.of("0.8"));
     }
 
     public boolean isLowConfidence() {
-        return Decimal.le(confidence, Decimal.of("0.3"));
+        return DecimalUtils.le(confidence, DecimalUtils.of("0.3"));
     }
 
     @Override
     public String toString() {
         if (isHold()) {
             return String.format("TradingDecision{action=%s, reason='%s', confidence=%s}", action, reason,
-                    Decimal.plain(confidence));
+                    DecimalUtils.plain(confidence));
         } else {
             return String.format("TradingDecision{action=%s, proportion=%s, reason='%s', confidence=%s}", action,
-                    proportion, reason, Decimal.plain(confidence));
+                    proportion, reason, DecimalUtils.plain(confidence));
         }
     }
 
@@ -125,7 +125,7 @@ public class TradingDecision {
             return false;
 
         TradingDecision that = (TradingDecision) obj;
-        return Decimal.eq(that.confidence, confidence) && action == that.action
+        return DecimalUtils.eq(that.confidence, confidence) && action == that.action
                 && (proportion != null ? proportion.equals(that.proportion) : that.proportion == null)
                 && (reason != null ? reason.equals(that.reason) : that.reason == null);
     }

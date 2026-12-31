@@ -13,7 +13,7 @@ import com.gantenx.nethuns.commons.model.IndicatorPoint;
 import com.gantenx.nethuns.commons.model.IndicatorSeries;
 import com.gantenx.nethuns.commons.model.SeriesPoint;
 import com.gantenx.nethuns.commons.utils.DateUtils;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.calculator.AssetCalculator;
 import com.gantenx.nethuns.engine.calculator.ProfitCalculator;
 import com.gantenx.nethuns.engine.model.Order;
@@ -33,7 +33,7 @@ public final class ReportPayloadBuilder {
 
     public static Summary buildSummary(Symbol symbol, Map<Long, Candle> klineMap, List<Long> timestamps,
             TradeRecord tradeRecord) {
-        BigDecimal initial = tradeRecord == null ? Decimal.ZERO : Decimal.nz(tradeRecord.getInitialBalance());
+        BigDecimal initial = tradeRecord == null ? DecimalUtils.ZERO : DecimalUtils.nz(tradeRecord.getInitialBalance());
         return buildSummary(symbol, klineMap, timestamps, tradeRecord,
                 equityMap(symbol, klineMap, timestamps, tradeRecord, initial));
     }
@@ -41,31 +41,31 @@ public final class ReportPayloadBuilder {
     static Summary buildSummary(Symbol symbol, Map<Long, Candle> klineMap, List<Long> timestamps,
             TradeRecord tradeRecord, Map<Long, BigDecimal> equityMap) {
         Summary summary = new Summary();
-        BigDecimal initial = tradeRecord == null ? Decimal.ZERO : Decimal.nz(tradeRecord.getInitialBalance());
-        BigDecimal balance = tradeRecord == null ? Decimal.ZERO : Decimal.nz(tradeRecord.getBalance());
+        BigDecimal initial = tradeRecord == null ? DecimalUtils.ZERO : DecimalUtils.nz(tradeRecord.getInitialBalance());
+        BigDecimal balance = tradeRecord == null ? DecimalUtils.ZERO : DecimalUtils.nz(tradeRecord.getBalance());
         List<Trade> trades = tradeRecord == null || tradeRecord.getRecords() == null
                 ? Collections.<Trade>emptyList()
                 : tradeRecord.getRecords();
         int winCount = 0;
         int lossCount = 0;
         for (Trade trade : trades) {
-            if (Decimal.isPositive(trade.getProfit())) {
+            if (DecimalUtils.isPositive(trade.getProfit())) {
                 winCount++;
-            } else if (Decimal.isNegative(trade.getProfit())) {
+            } else if (DecimalUtils.isNegative(trade.getProfit())) {
                 lossCount++;
             }
         }
         summary.setInitialBalance(initial);
         summary.setFinalBalance(balance);
-        summary.setReturnPct(Decimal.isZero(initial) ? Decimal.ZERO
-                : Decimal.percent(Decimal.subtract(balance, initial), initial));
-        summary.setFees(tradeRecord == null ? Decimal.ZERO : Decimal.nz(tradeRecord.getFeeCount()));
+        summary.setReturnPct(DecimalUtils.isZero(initial) ? DecimalUtils.ZERO
+                : DecimalUtils.percent(DecimalUtils.subtract(balance, initial), initial));
+        summary.setFees(tradeRecord == null ? DecimalUtils.ZERO : DecimalUtils.nz(tradeRecord.getFeeCount()));
         summary.setOrderCount(tradeRecord == null || tradeRecord.getOrders() == null ? 0 : tradeRecord.getOrders().size());
         summary.setTradeCount(trades.size());
         summary.setWinCount(winCount);
         summary.setLossCount(lossCount);
-        summary.setWinRate(trades.isEmpty() ? Decimal.ZERO
-                : Decimal.percent(Decimal.of(winCount), Decimal.of(trades.size())));
+        summary.setWinRate(trades.isEmpty() ? DecimalUtils.ZERO
+                : DecimalUtils.percent(DecimalUtils.of(winCount), DecimalUtils.of(trades.size())));
         summary.setBuyHoldReturnPct(buyHoldReturnPct(symbol, klineMap, timestamps));
         summary.setMaxDrawdownPct(maxDrawdownPct(equityMap, initial));
         return summary;
@@ -73,23 +73,23 @@ public final class ReportPayloadBuilder {
 
     private static BigDecimal buyHoldReturnPct(Symbol symbol, Map<Long, Candle> klineMap, List<Long> timestamps) {
         if (timestamps == null || timestamps.size() < 2) {
-            return Decimal.ZERO;
+            return DecimalUtils.ZERO;
         }
         try {
             List<ProfitRate> rates = ProfitCalculator.calculator(timestamps,
                     Collections.singletonMap(symbol, klineMap));
             if (rates.isEmpty()) {
-                return Decimal.ZERO;
+                return DecimalUtils.ZERO;
             }
-            return Decimal.multiply(Decimal.subtract(rates.get(0).getRate(), Decimal.ONE), Decimal.HUNDRED);
+            return DecimalUtils.multiply(DecimalUtils.subtract(rates.get(0).getRate(), DecimalUtils.ONE), DecimalUtils.HUNDRED);
         } catch (RuntimeException e) {
-            return Decimal.ZERO;
+            return DecimalUtils.ZERO;
         }
     }
 
     private static Map<Long, BigDecimal> equityMap(Symbol symbol, Map<Long, Candle> klineMap, List<Long> timestamps,
             TradeRecord tradeRecord, BigDecimal initial) {
-        if (timestamps == null || timestamps.isEmpty() || initial == null || Decimal.isNegative(initial)) {
+        if (timestamps == null || timestamps.isEmpty() || initial == null || DecimalUtils.isNegative(initial)) {
             return Collections.emptyMap();
         }
         List<Order> orders = tradeRecord == null || tradeRecord.getOrders() == null
@@ -106,11 +106,11 @@ public final class ReportPayloadBuilder {
     private static Map<Long, BigDecimal> buyHoldEquityMap(Map<Long, Candle> klineMap, List<Long> timestamps,
             BigDecimal initial) {
         Map<Long, BigDecimal> values = new LinkedHashMap<Long, BigDecimal>();
-        if (timestamps == null || timestamps.isEmpty() || initial == null || Decimal.le(initial, Decimal.ZERO)) {
+        if (timestamps == null || timestamps.isEmpty() || initial == null || DecimalUtils.le(initial, DecimalUtils.ZERO)) {
             return values;
         }
         Candle first = klineMap.get(timestamps.get(0));
-        if (first == null || Decimal.isZero(first.getClose())) {
+        if (first == null || DecimalUtils.isZero(first.getClose())) {
             return values;
         }
         BigDecimal startClose = first.getClose();
@@ -119,26 +119,26 @@ public final class ReportPayloadBuilder {
             if (candle == null) {
                 continue;
             }
-            values.put(timestamp, Decimal.divide(Decimal.multiply(initial, candle.getClose()), startClose));
+            values.put(timestamp, DecimalUtils.divide(DecimalUtils.multiply(initial, candle.getClose()), startClose));
         }
         return values;
     }
 
     private static BigDecimal maxDrawdownPct(Map<Long, BigDecimal> equityMap, BigDecimal initial) {
-        if (equityMap == null || equityMap.isEmpty() || initial == null || Decimal.le(initial, Decimal.ZERO)) {
-            return Decimal.ZERO;
+        if (equityMap == null || equityMap.isEmpty() || initial == null || DecimalUtils.le(initial, DecimalUtils.ZERO)) {
+            return DecimalUtils.ZERO;
         }
         BigDecimal peak = initial;
-        BigDecimal maxDrawdown = Decimal.ZERO;
+        BigDecimal maxDrawdown = DecimalUtils.ZERO;
         for (BigDecimal value : equityMap.values()) {
             if (value == null) {
                 continue;
             }
-            if (Decimal.gt(value, peak)) {
+            if (DecimalUtils.gt(value, peak)) {
                 peak = value;
             }
-            if (Decimal.isPositive(peak)) {
-                maxDrawdown = Decimal.max(maxDrawdown, Decimal.percent(Decimal.subtract(peak, value), peak));
+            if (DecimalUtils.isPositive(peak)) {
+                maxDrawdown = DecimalUtils.max(maxDrawdown, DecimalUtils.percent(DecimalUtils.subtract(peak, value), peak));
             }
         }
         return maxDrawdown;
@@ -198,7 +198,7 @@ public final class ReportPayloadBuilder {
             row.setSellPrice(trade.getSellPrice());
             row.setQuantity(trade.getQuantity());
             row.setProfit(trade.getProfit());
-            row.setProfitRate(Decimal.multiply(trade.getProfitRate(), Decimal.HUNDRED));
+            row.setProfitRate(DecimalUtils.multiply(trade.getProfitRate(), DecimalUtils.HUNDRED));
             row.setHoldDays(trade.getHoldDays());
             trades.add(row);
         }

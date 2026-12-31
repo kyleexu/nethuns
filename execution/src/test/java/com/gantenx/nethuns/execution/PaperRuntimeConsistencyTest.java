@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 import com.gantenx.nethuns.commons.enums.Proportion;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.broker.AccountSnapshot;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.config.TradingConfig;
@@ -51,8 +51,8 @@ class PaperRuntimeConsistencyTest {
         TradeRecord record = paperResult.getTradeRecord();
         Order buyOrder = record.getOrders().get(0);
         assertEquals(T3, buyOrder.getTimestamp());
-        assertTrue(Decimal.eq(Decimal.of(30), buyOrder.getPrice()));
-        assertTrue(Decimal.eq(backtest.getTradeRecord().getBalance(), record.getBalance()));
+        assertTrue(DecimalUtils.eq(DecimalUtils.of(30), buyOrder.getPrice()));
+        assertTrue(DecimalUtils.eq(backtest.getTradeRecord().getBalance(), record.getBalance()));
     }
 
     private static Candle candle(long timestamp, long open, long high, long low, long close, long volume) {
@@ -73,7 +73,7 @@ class PaperRuntimeConsistencyTest {
             @Override
             public TradingDecision decide(AccountSnapshot account, Symbol symbol, long timestamp) {
                 Candle candle = klines.get(timestamp);
-                if (Decimal.gt(candle.getClose(), Decimal.of(15)) && Decimal.le(account.getQuantity(symbol), Decimal.ZERO)) {
+                if (DecimalUtils.gt(candle.getClose(), DecimalUtils.of(15)) && DecimalUtils.le(account.getQuantity(symbol), DecimalUtils.ZERO)) {
                     return TradingDecision.buy(Proportion.PROPORTION_OF_100, "close breakout");
                 }
                 return TradingDecision.hold("wait");

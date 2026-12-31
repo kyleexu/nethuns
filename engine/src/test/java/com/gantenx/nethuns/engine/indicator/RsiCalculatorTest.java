@@ -8,7 +8,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import com.gantenx.nethuns.commons.constant.Constants;
 import com.gantenx.nethuns.commons.model.Candle;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 
 class RsiCalculatorTest {
 
@@ -25,7 +25,7 @@ class RsiCalculatorTest {
         Map<Long, BigDecimal> rsi = RsiCalculator.calculateRSI(candles);
         assertTrue(rsi.size() >= 1);
         for (BigDecimal value : rsi.values()) {
-            assertEquals(0, Decimal.HUNDRED.compareTo(value));
+            assertEquals(0, DecimalUtils.HUNDRED.compareTo(value));
         }
     }
 
@@ -49,7 +49,7 @@ class RsiCalculatorTest {
         Map<Long, BigDecimal> rsi = RsiCalculator.calculateRSI(candles, 3);
         assertEquals(3, rsi.size());
         for (BigDecimal value : rsi.values()) {
-            assertEquals(0, Decimal.HUNDRED.compareTo(value));
+            assertEquals(0, DecimalUtils.HUNDRED.compareTo(value));
         }
         assertEquals(3, new RsiIndicator(candles, 3).getPeriod());
     }

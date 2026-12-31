@@ -5,7 +5,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.enums.Symbol;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 
 public class Position {
     // 买入的时候的订单id
@@ -61,7 +61,7 @@ public class Position {
     }
 
     public Position(Symbol symbol, long orderId, BigDecimal price, BigDecimal quantity, long timestamp) {
-        this(symbol, orderId, price, quantity, Decimal.ZERO, timestamp);
+        this(symbol, orderId, price, quantity, DecimalUtils.ZERO, timestamp);
     }
 
     public Position(Symbol symbol, long orderId, BigDecimal price, BigDecimal quantity, BigDecimal buyFee, long timestamp) {
@@ -91,20 +91,20 @@ public class Position {
      */
     public static BigDecimal getAveragePrice(List<Position> positionList, long timestamp) {
         if (positionList == null || positionList.isEmpty()) {
-            return Decimal.ZERO;
+            return DecimalUtils.ZERO;
         }
 
-        BigDecimal totalValue = Decimal.ZERO;
-        BigDecimal totalQuantity = Decimal.ZERO;
+        BigDecimal totalValue = DecimalUtils.ZERO;
+        BigDecimal totalQuantity = DecimalUtils.ZERO;
 
         for (Position position : positionList) {
-            if (Decimal.isPositive(position.getQuantity()) && position.getTimestamp() <= timestamp) {
-                totalValue = Decimal.add(totalValue, Decimal.multiply(position.getPrice(), position.getQuantity()));
-                totalQuantity = Decimal.add(totalQuantity, position.getQuantity());
+            if (DecimalUtils.isPositive(position.getQuantity()) && position.getTimestamp() <= timestamp) {
+                totalValue = DecimalUtils.add(totalValue, DecimalUtils.multiply(position.getPrice(), position.getQuantity()));
+                totalQuantity = DecimalUtils.add(totalQuantity, position.getQuantity());
             }
         }
 
-        return Decimal.isPositive(totalQuantity) ? Decimal.divide(totalValue, totalQuantity) : Decimal.ZERO;
+        return DecimalUtils.isPositive(totalQuantity) ? DecimalUtils.divide(totalValue, totalQuantity) : DecimalUtils.ZERO;
     }
 
     /**
@@ -116,22 +116,22 @@ public class Position {
      */
     public static BigDecimal getAverageHoldingDays(List<Position> positionList, long timestamp) {
         if (positionList == null || positionList.isEmpty()) {
-            return Decimal.ZERO;
+            return DecimalUtils.ZERO;
         }
 
-        BigDecimal totalDays = Decimal.ZERO;
-        BigDecimal totalQuantity = Decimal.ZERO;
+        BigDecimal totalDays = DecimalUtils.ZERO;
+        BigDecimal totalQuantity = DecimalUtils.ZERO;
 
         for (Position position : positionList) {
-            if (Decimal.isPositive(position.getQuantity()) && position.getTimestamp() <= timestamp) {
+            if (DecimalUtils.isPositive(position.getQuantity()) && position.getTimestamp() <= timestamp) {
                 // 将毫秒转换为天
-                BigDecimal holdingDays = Decimal.divide(Decimal.of(timestamp - position.getTimestamp()),
-                        Decimal.of(Period.D_1.getMillisecond()));
-                totalDays = Decimal.add(totalDays, Decimal.multiply(holdingDays, position.getQuantity()));
-                totalQuantity = Decimal.add(totalQuantity, position.getQuantity());
+                BigDecimal holdingDays = DecimalUtils.divide(DecimalUtils.of(timestamp - position.getTimestamp()),
+                        DecimalUtils.of(Period.D_1.getMillisecond()));
+                totalDays = DecimalUtils.add(totalDays, DecimalUtils.multiply(holdingDays, position.getQuantity()));
+                totalQuantity = DecimalUtils.add(totalQuantity, position.getQuantity());
             }
         }
 
-        return Decimal.isPositive(totalQuantity) ? Decimal.divide(totalDays, totalQuantity) : Decimal.ZERO;
+        return DecimalUtils.isPositive(totalQuantity) ? DecimalUtils.divide(totalDays, totalQuantity) : DecimalUtils.ZERO;
     }
 }

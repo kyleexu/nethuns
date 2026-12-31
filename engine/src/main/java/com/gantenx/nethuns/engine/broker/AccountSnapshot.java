@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.List;
 import com.gantenx.nethuns.commons.enums.Symbol;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.model.Position;
 
 /**
@@ -37,7 +37,7 @@ public class AccountSnapshot {
 
     public BigDecimal getQuantity(Symbol requested) {
         if (requested == null || requested != symbol) {
-            return Decimal.ZERO;
+            return DecimalUtils.ZERO;
         }
         return quantity;
     }

@@ -24,7 +24,7 @@ import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.model.IndicatorPoint;
 import com.gantenx.nethuns.commons.model.IndicatorSeries;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.strategy.SavedStrategy;
 import com.gantenx.nethuns.strategy.StrategyRepository;
@@ -51,9 +51,9 @@ public class IndicatorService {
     public void ensureBuiltins() {
         seed("syssma20", "SMA(20)", "SMA", null, 20, null, null, null, null, null);
         seed("sysema20", "EMA(20)", "EMA", "close", 20, null, null, null, null, null);
-        seed("sysboll20", "BOLL(20,2) 中轨", "BOLL", null, 20, null, null, null, Decimal.TWO, "middle");
-        seed("sysbollupper", "BOLL(20,2) 上轨", "BOLL", null, 20, null, null, null, Decimal.TWO, "upper");
-        seed("sysbolllower", "BOLL(20,2) 下轨", "BOLL", null, 20, null, null, null, Decimal.TWO, "lower");
+        seed("sysboll20", "BOLL(20,2) 中轨", "BOLL", null, 20, null, null, null, DecimalUtils.TWO, "middle");
+        seed("sysbollupper", "BOLL(20,2) 上轨", "BOLL", null, 20, null, null, null, DecimalUtils.TWO, "upper");
+        seed("sysbolllower", "BOLL(20,2) 下轨", "BOLL", null, 20, null, null, null, DecimalUtils.TWO, "lower");
         seed("sysrsi14", "RSI(14)", "RSI", null, 14, null, null, null, null, null);
         seed("sysmacd", "MACD(12,26,9)", "MACD", null, null, 12, 26, 9, null, "macd");
         seed("sysmacdsignal", "MACD(12,26,9) 信号线", "MACD", null, null, 12, 26, 9, null, "signal");
@@ -571,7 +571,7 @@ public class IndicatorService {
             if (left == null || right == null) {
                 return left == right;
             }
-            return Decimal.eq((BigDecimal) left, (BigDecimal) right);
+            return DecimalUtils.eq((BigDecimal) left, (BigDecimal) right);
         }
         return left == null ? right == null : left.equals(right);
     }
@@ -614,15 +614,15 @@ public class IndicatorService {
         for (int i = 0; i < 120; i++) {
             long timestamp = start + i * 86_400_000L;
             BigDecimal close = dummyClose(i);
-            klines.put(timestamp, new Candle(timestamp, close, Decimal.add(close, Decimal.ONE),
-                    Decimal.subtract(close, Decimal.ONE), close, Decimal.of(1000 + i)));
+            klines.put(timestamp, new Candle(timestamp, close, DecimalUtils.add(close, DecimalUtils.ONE),
+                    DecimalUtils.subtract(close, DecimalUtils.ONE), close, DecimalUtils.of(1000 + i)));
         }
         return klines;
     }
 
     static BigDecimal dummyClose(int i) {
-        BigDecimal wave = Decimal.of(String.valueOf(Math.sin(i / 3.0)));
-        return Decimal.add(Decimal.of(100), Decimal.add(Decimal.multiply(wave, Decimal.of(8)),
-                Decimal.multiply(Decimal.of(i), Decimal.of("0.2"))));
+        BigDecimal wave = DecimalUtils.of(String.valueOf(Math.sin(i / 3.0)));
+        return DecimalUtils.add(DecimalUtils.of(100), DecimalUtils.add(DecimalUtils.multiply(wave, DecimalUtils.of(8)),
+                DecimalUtils.multiply(DecimalUtils.of(i), DecimalUtils.of("0.2"))));
     }
 }

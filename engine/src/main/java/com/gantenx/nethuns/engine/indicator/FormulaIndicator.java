@@ -5,7 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import com.gantenx.nethuns.commons.model.Candle;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.indicator.base.AbstractIndicator;
 import com.gantenx.nethuns.engine.indicator.base.Indicator;
 
@@ -99,7 +99,7 @@ public class FormulaIndicator extends AbstractIndicator<BigDecimal> {
                     @Override
                     public BigDecimal eval(List<Long> timestamps, int index) {
                         BigDecimal value = inner.eval(timestamps, index);
-                        return value == null ? null : Decimal.negate(value);
+                        return value == null ? null : DecimalUtils.negate(value);
                     }
                 };
             }
@@ -138,7 +138,7 @@ public class FormulaIndicator extends AbstractIndicator<BigDecimal> {
             while (pos < text.length() && (Character.isDigit(text.charAt(pos)) || text.charAt(pos) == '.')) {
                 pos++;
             }
-            final BigDecimal value = Decimal.of(text.substring(start, pos));
+            final BigDecimal value = DecimalUtils.of(text.substring(start, pos));
             return constant(value);
         }
 
@@ -200,18 +200,18 @@ public class FormulaIndicator extends AbstractIndicator<BigDecimal> {
                     return null;
                 }
                 if (op == '+') {
-                    return Decimal.add(a, b);
+                    return DecimalUtils.add(a, b);
                 }
                 if (op == '-') {
-                    return Decimal.subtract(a, b);
+                    return DecimalUtils.subtract(a, b);
                 }
                 if (op == '*') {
-                    return Decimal.multiply(a, b);
+                    return DecimalUtils.multiply(a, b);
                 }
-                if (Decimal.isZero(b)) {
+                if (DecimalUtils.isZero(b)) {
                     return null;
                 }
-                return Decimal.divide(a, b);
+                return DecimalUtils.divide(a, b);
             }
         };
     }
@@ -260,11 +260,11 @@ public class FormulaIndicator extends AbstractIndicator<BigDecimal> {
                         return null;
                     }
                     counted++;
-                    if (Decimal.le(value, current)) {
+                    if (DecimalUtils.le(value, current)) {
                         notAbove++;
                     }
                 }
-                return counted == 0 ? null : Decimal.percent(Decimal.of(notAbove), Decimal.of(counted));
+                return counted == 0 ? null : DecimalUtils.percent(DecimalUtils.of(notAbove), DecimalUtils.of(counted));
             }
         };
     }

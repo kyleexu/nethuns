@@ -7,7 +7,7 @@ import java.util.Map;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DateUtils;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.model.ProfitRate;
 
 public class ProfitCalculator {
@@ -25,7 +25,7 @@ public class ProfitCalculator {
             profitRate.setStartPrice(startPrice);
             profitRate.setSymbol(symbol);
             profitRate.setDays(DateUtils.getDaysBetween(start, end));
-            profitRate.setRate(Decimal.divide(endPrice, startPrice));
+            profitRate.setRate(DecimalUtils.divide(endPrice, startPrice));
             list.add(profitRate);
         }
         return list;

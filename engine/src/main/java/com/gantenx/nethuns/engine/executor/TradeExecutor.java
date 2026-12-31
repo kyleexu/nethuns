@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.broker.AccountSnapshot;
 import com.gantenx.nethuns.engine.broker.Broker;
 import com.gantenx.nethuns.engine.broker.SimulatedBroker;
@@ -135,7 +135,7 @@ public class TradeExecutor {
 
                 if (config.isVerboseLogging() && !decision.isHold()) {
                     log.debug("Time: {}, Decision: {}, Balance: {}", currentTime, decision,
-                            Decimal.plain(broker.getBalance()));
+                            DecimalUtils.plain(broker.getBalance()));
                 }
 
             } catch (Exception e) {
@@ -193,8 +193,8 @@ public class TradeExecutor {
                 "Strategy: %s | Symbol: %s | Duration: %dms | Trades: %d | "
                         + "Initial: %s | Final: %s | Return: %s%%",
                 strategy.getName(), symbol, statistics.getExecutionDuration(), statistics.getTradeCount(),
-                Decimal.plain(tradeRecord.getInitialBalance()), Decimal.plain(tradeRecord.getBalance()),
-                Decimal.plain(Decimal.percent(Decimal.subtract(tradeRecord.getBalance(), tradeRecord.getInitialBalance()),
+                DecimalUtils.plain(tradeRecord.getInitialBalance()), DecimalUtils.plain(tradeRecord.getBalance()),
+                DecimalUtils.plain(DecimalUtils.percent(DecimalUtils.subtract(tradeRecord.getBalance(), tradeRecord.getInitialBalance()),
                         tradeRecord.getInitialBalance())));
     }
 

@@ -3,7 +3,7 @@ package com.gantenx.nethuns.engine.indicator;
 import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.Map;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.indicator.base.AbstractIndicator;
 import com.gantenx.nethuns.engine.indicator.base.Indicator;
 
@@ -49,14 +49,14 @@ public class CrossIndicator extends AbstractIndicator<Boolean> {
             }
 
             // 当前差值
-            BigDecimal delta = Decimal.subtract(upValue, lowValue);
+            BigDecimal delta = DecimalUtils.subtract(upValue, lowValue);
 
-            if (Decimal.isPositive(delta)) {
+            if (DecimalUtils.isPositive(delta)) {
                 // 上轨大于下轨，无交叉
                 resultMap.put(timestamp, false);
             } else {
                 // 检查是否从正变为负，判断是否发生交叉
-                boolean isCrossed = previousDelta == null || Decimal.isPositive(previousDelta);
+                boolean isCrossed = previousDelta == null || DecimalUtils.isPositive(previousDelta);
                 resultMap.put(timestamp, isCrossed);
             }
 

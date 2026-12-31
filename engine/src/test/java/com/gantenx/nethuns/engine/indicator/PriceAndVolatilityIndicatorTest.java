@@ -7,7 +7,7 @@ import java.math.BigDecimal;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import com.gantenx.nethuns.commons.model.Candle;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 
 class PriceAndVolatilityIndicatorTest {
 
@@ -18,29 +18,29 @@ class PriceAndVolatilityIndicatorTest {
                 {11, 13, 10, 12, 200}
         });
 
-        assertEquals(0, Decimal.of(10).compareTo(new PriceIndicator(candles, PriceSource.OPEN)
+        assertEquals(0, DecimalUtils.of(10).compareTo(new PriceIndicator(candles, PriceSource.OPEN)
                 .getValue(IndicatorTestSupport.time(0))));
-        assertEquals(0, Decimal.of(13).compareTo(new PriceIndicator(candles, PriceSource.HIGH)
+        assertEquals(0, DecimalUtils.of(13).compareTo(new PriceIndicator(candles, PriceSource.HIGH)
                 .getValue(IndicatorTestSupport.time(1))));
-        assertEquals(0, Decimal.of(9).compareTo(new PriceIndicator(candles, PriceSource.LOW)
+        assertEquals(0, DecimalUtils.of(9).compareTo(new PriceIndicator(candles, PriceSource.LOW)
                 .getValue(IndicatorTestSupport.time(0))));
-        assertEquals(0, Decimal.of(12).compareTo(new PriceIndicator(candles, PriceSource.CLOSE)
+        assertEquals(0, DecimalUtils.of(12).compareTo(new PriceIndicator(candles, PriceSource.CLOSE)
                 .getValue(IndicatorTestSupport.time(1))));
-        assertEquals(0, Decimal.of(200).compareTo(new PriceIndicator(candles, PriceSource.VOLUME)
+        assertEquals(0, DecimalUtils.of(200).compareTo(new PriceIndicator(candles, PriceSource.VOLUME)
                 .getValue(IndicatorTestSupport.time(1))));
     }
 
     @Test
     void bollingerBandsWidenWithMultiplier() {
         Map<Long, Candle> candles = IndicatorTestSupport.closes(1, 2, 3, 4, 5);
-        BollingerBandsIndicator bands = new BollingerBandsIndicator(candles, 3, Decimal.TWO);
+        BollingerBandsIndicator bands = new BollingerBandsIndicator(candles, 3, DecimalUtils.TWO);
 
         assertNull(bands.getMiddle().getValue(IndicatorTestSupport.time(1)));
-        assertEquals(0, Decimal.TWO.compareTo(bands.getMiddle().getValue(IndicatorTestSupport.time(2))));
-        BigDecimal stdev = Decimal.sqrt(Decimal.divide(Decimal.TWO, Decimal.of(3)));
-        assertEquals(0, Decimal.add(Decimal.TWO, Decimal.multiply(Decimal.TWO, stdev))
+        assertEquals(0, DecimalUtils.TWO.compareTo(bands.getMiddle().getValue(IndicatorTestSupport.time(2))));
+        BigDecimal stdev = DecimalUtils.sqrt(DecimalUtils.divide(DecimalUtils.TWO, DecimalUtils.of(3)));
+        assertEquals(0, DecimalUtils.add(DecimalUtils.TWO, DecimalUtils.multiply(DecimalUtils.TWO, stdev))
                 .compareTo(bands.getUpper().getValue(IndicatorTestSupport.time(2))));
-        assertEquals(0, Decimal.subtract(Decimal.TWO, Decimal.multiply(Decimal.TWO, stdev))
+        assertEquals(0, DecimalUtils.subtract(DecimalUtils.TWO, DecimalUtils.multiply(DecimalUtils.TWO, stdev))
                 .compareTo(bands.getLower().getValue(IndicatorTestSupport.time(2))));
     }
 
@@ -55,9 +55,9 @@ class PriceAndVolatilityIndicatorTest {
         AtrIndicator atr = new AtrIndicator(candles, 2);
 
         // TR: 3, 4, 5, 3
-        assertEquals(0, Decimal.of("3.5").compareTo(atr.getValue(IndicatorTestSupport.time(1))));
-        assertEquals(0, Decimal.of("4.25").compareTo(atr.getValue(IndicatorTestSupport.time(2))));
-        assertEquals(0, Decimal.of("3.625").compareTo(atr.getValue(IndicatorTestSupport.time(3))));
+        assertEquals(0, DecimalUtils.of("3.5").compareTo(atr.getValue(IndicatorTestSupport.time(1))));
+        assertEquals(0, DecimalUtils.of("4.25").compareTo(atr.getValue(IndicatorTestSupport.time(2))));
+        assertEquals(0, DecimalUtils.of("3.625").compareTo(atr.getValue(IndicatorTestSupport.time(3))));
     }
 
     @Test
@@ -72,7 +72,7 @@ class PriceAndVolatilityIndicatorTest {
         Long last = IndicatorTestSupport.time(34);
         assertTrue(macd.getMacdLine().getValue(last) != null);
         assertTrue(macd.getSignalLine().getValue(last) != null);
-        BigDecimal expectedHist = Decimal.subtract(macd.getMacdLine().getValue(last), macd.getSignalLine().getValue(last));
+        BigDecimal expectedHist = DecimalUtils.subtract(macd.getMacdLine().getValue(last), macd.getSignalLine().getValue(last));
         assertEquals(0, expectedHist.compareTo(macd.getHistogram().getValue(last)));
     }
 }

@@ -1,7 +1,7 @@
 package com.gantenx.nethuns.engine.manager;
 
 import java.math.BigDecimal;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.exception.InsufficientFundsException;
 
 /**
@@ -21,10 +21,10 @@ public class BalanceManager {
      * @param epsilon        精度值
      */
     public BalanceManager(BigDecimal initialBalance, BigDecimal epsilon) {
-        if (initialBalance == null || Decimal.le(initialBalance, Decimal.ZERO)) {
+        if (initialBalance == null || DecimalUtils.le(initialBalance, DecimalUtils.ZERO)) {
             throw new IllegalArgumentException("Initial balance must be positive");
         }
-        if (epsilon == null || Decimal.le(epsilon, Decimal.ZERO)) {
+        if (epsilon == null || DecimalUtils.le(epsilon, DecimalUtils.ZERO)) {
             throw new IllegalArgumentException("Epsilon must be positive");
         }
 
@@ -41,7 +41,7 @@ public class BalanceManager {
      */
     public boolean canAfford(BigDecimal amount) {
         validateAmount(amount);
-        return Decimal.ge(Decimal.add(balance, epsilon), amount);
+        return DecimalUtils.ge(DecimalUtils.add(balance, epsilon), amount);
     }
 
     /**
@@ -54,9 +54,9 @@ public class BalanceManager {
         validateAmount(amount);
         if (!canAfford(amount)) {
             throw new InsufficientFundsException(String.format("Insufficient funds. Required: %s, Available: %s",
-                    Decimal.plain(amount), Decimal.plain(balance)));
+                    DecimalUtils.plain(amount), DecimalUtils.plain(balance)));
         }
-        balance = Decimal.subtract(balance, amount);
+        balance = DecimalUtils.subtract(balance, amount);
     }
 
     /**
@@ -66,7 +66,7 @@ public class BalanceManager {
      */
     public void add(BigDecimal amount) {
         validateAmount(amount);
-        balance = Decimal.add(balance, amount);
+        balance = DecimalUtils.add(balance, amount);
     }
 
     /**
@@ -93,7 +93,7 @@ public class BalanceManager {
      * @return 当前余额与初始余额的差值
      */
     public BigDecimal getProfitLoss() {
-        return Decimal.subtract(balance, initialBalance);
+        return DecimalUtils.subtract(balance, initialBalance);
     }
 
     /**
@@ -102,21 +102,21 @@ public class BalanceManager {
      * @return 盈亏比例（百分比）
      */
     public BigDecimal getProfitLossRate() {
-        return Decimal.percent(Decimal.subtract(balance, initialBalance), initialBalance);
+        return DecimalUtils.percent(DecimalUtils.subtract(balance, initialBalance), initialBalance);
     }
 
     /**
      * 验证金额有效性
      */
     private void validateAmount(BigDecimal amount) {
-        if (amount == null || Decimal.isNegative(amount)) {
+        if (amount == null || DecimalUtils.isNegative(amount)) {
             throw new IllegalArgumentException("Amount cannot be negative: " + amount);
         }
     }
 
     @Override
     public String toString() {
-        return String.format("BalanceManager{balance=%s, initial=%s, P&L=%s(%s%%)}", Decimal.plain(balance),
-                Decimal.plain(initialBalance), Decimal.plain(getProfitLoss()), Decimal.plain(getProfitLossRate()));
+        return String.format("BalanceManager{balance=%s, initial=%s, P&L=%s(%s%%)}", DecimalUtils.plain(balance),
+                DecimalUtils.plain(initialBalance), DecimalUtils.plain(getProfitLoss()), DecimalUtils.plain(getProfitLossRate()));
     }
 }

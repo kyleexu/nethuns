@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.CollectionUtils;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 
 public final class AtrCalculator {
 
@@ -27,31 +27,31 @@ public final class AtrCalculator {
                 return result;
             }
             if (i == 0) {
-                trueRanges[i] = Decimal.subtract(candle.getHigh(), candle.getLow());
+                trueRanges[i] = DecimalUtils.subtract(candle.getHigh(), candle.getLow());
             } else {
                 Candle previous = klineMap.get(timestamps.get(i - 1));
                 trueRanges[i] = trueRange(candle, previous.getClose());
             }
         }
 
-        BigDecimal sum = Decimal.ZERO;
+        BigDecimal sum = DecimalUtils.ZERO;
         for (int i = 0; i < period; i++) {
-            sum = Decimal.add(sum, trueRanges[i]);
+            sum = DecimalUtils.add(sum, trueRanges[i]);
         }
-        BigDecimal atr = Decimal.divide(sum, period);
+        BigDecimal atr = DecimalUtils.divide(sum, period);
         result.put(timestamps.get(period - 1), atr);
 
         for (int i = period; i < timestamps.size(); i++) {
-            atr = Decimal.divide(Decimal.add(Decimal.multiply(atr, Decimal.of(period - 1)), trueRanges[i]), period);
+            atr = DecimalUtils.divide(DecimalUtils.add(DecimalUtils.multiply(atr, DecimalUtils.of(period - 1)), trueRanges[i]), period);
             result.put(timestamps.get(i), atr);
         }
         return result;
     }
 
     static BigDecimal trueRange(Candle candle, BigDecimal previousClose) {
-        BigDecimal highLow = Decimal.subtract(candle.getHigh(), candle.getLow());
-        BigDecimal highClose = Decimal.abs(Decimal.subtract(candle.getHigh(), previousClose));
-        BigDecimal lowClose = Decimal.abs(Decimal.subtract(candle.getLow(), previousClose));
-        return Decimal.max(highLow, Decimal.max(highClose, lowClose));
+        BigDecimal highLow = DecimalUtils.subtract(candle.getHigh(), candle.getLow());
+        BigDecimal highClose = DecimalUtils.abs(DecimalUtils.subtract(candle.getHigh(), previousClose));
+        BigDecimal lowClose = DecimalUtils.abs(DecimalUtils.subtract(candle.getLow(), previousClose));
+        return DecimalUtils.max(highLow, DecimalUtils.max(highClose, lowClose));
     }
 }

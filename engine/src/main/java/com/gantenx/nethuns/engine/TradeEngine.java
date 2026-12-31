@@ -6,7 +6,7 @@ import java.util.Map;
 import com.gantenx.nethuns.commons.enums.Proportion;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.config.TradingConfig;
 import com.gantenx.nethuns.engine.manager.*;
 import com.gantenx.nethuns.engine.model.Order;
@@ -114,8 +114,8 @@ public class TradeEngine {
     public void buy(Symbol symbol, Proportion proportion) {
         validateTrading();
 
-        BigDecimal amount = Decimal.divide(Decimal.multiply(balanceManager.getBalance(), Decimal.of(proportion.getValue())),
-                Decimal.HUNDRED);
+        BigDecimal amount = DecimalUtils.divide(DecimalUtils.multiply(balanceManager.getBalance(), DecimalUtils.of(proportion.getValue())),
+                DecimalUtils.HUNDRED);
         BigDecimal price = getCurrentPrice(symbol);
         BigDecimal maxQuantity = feeCalculator.calculateMaxQuantity(amount, price);
 
@@ -131,13 +131,13 @@ public class TradeEngine {
     public void buy(Symbol symbol, BigDecimal quantity) {
         validateTrading();
 
-        if (quantity == null || Decimal.le(quantity, Decimal.ZERO)) {
+        if (quantity == null || DecimalUtils.le(quantity, DecimalUtils.ZERO)) {
             return;
         }
 
         BigDecimal price = getCurrentPrice(symbol);
         BigDecimal buyFee = feeCalculator.calculateFee(quantity, price);
-        BigDecimal totalCost = Decimal.add(Decimal.multiply(quantity, price), buyFee);
+        BigDecimal totalCost = DecimalUtils.add(DecimalUtils.multiply(quantity, price), buyFee);
 
         if (balanceManager.canAfford(totalCost)) {
             balanceManager.deduct(totalCost);
@@ -158,12 +158,12 @@ public class TradeEngine {
         validateTrading();
 
         BigDecimal totalQuantity = positionManager.getTotalQuantity(symbol);
-        if (Decimal.le(totalQuantity, Decimal.ZERO)) {
+        if (DecimalUtils.le(totalQuantity, DecimalUtils.ZERO)) {
             return;
         }
 
-        BigDecimal sellQuantity = Decimal.divide(
-                Decimal.multiply(totalQuantity, Decimal.of(proportion.getValue())), Decimal.HUNDRED);
+        BigDecimal sellQuantity = DecimalUtils.divide(
+                DecimalUtils.multiply(totalQuantity, DecimalUtils.of(proportion.getValue())), DecimalUtils.HUNDRED);
         sell(symbol, sellQuantity);
     }
 
@@ -176,16 +176,16 @@ public class TradeEngine {
     public void sell(Symbol symbol, BigDecimal quantity) {
         validateTrading();
 
-        if (quantity == null || Decimal.le(quantity, Decimal.ZERO)) {
+        if (quantity == null || DecimalUtils.le(quantity, DecimalUtils.ZERO)) {
             return;
         }
 
         BigDecimal heldQuantity = positionManager.getTotalQuantity(symbol);
-        if (Decimal.le(heldQuantity, Decimal.ZERO)) {
+        if (DecimalUtils.le(heldQuantity, DecimalUtils.ZERO)) {
             return;
         }
 
-        BigDecimal sellQuantity = Decimal.min(quantity, heldQuantity);
+        BigDecimal sellQuantity = DecimalUtils.min(quantity, heldQuantity);
         BigDecimal price = getCurrentPrice(symbol);
         Order sellOrder =
                 orderManager.createSellOrder(symbol, sellQuantity, price, timeManager.getCurrentTimestamp());
@@ -297,6 +297,6 @@ public class TradeEngine {
                 "TradeEngine Statistics:\n" + "  %s\n" + "  %s\n" + "  %s\n" + "  %s\n" + "  %s\n"
                         + "  Progress: %s%%",
                 balanceManager.toString(), feeCalculator.toString(), positionManager.toString(),
-                orderManager.toString(), timeManager.toString(), Decimal.plain(timeManager.getProgress()));
+                orderManager.toString(), timeManager.toString(), DecimalUtils.plain(timeManager.getProgress()));
     }
 }

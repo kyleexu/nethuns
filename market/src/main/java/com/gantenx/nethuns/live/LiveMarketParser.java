@@ -6,7 +6,7 @@ import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DateUtils;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -25,7 +25,7 @@ public final class LiveMarketParser {
         String path = text(data, "s");
         Symbol symbol = symbolByPath(path);
         BigDecimal last = number(data, "c");
-        if (symbol == null || last == null || !Decimal.gt(last, Decimal.ZERO)) {
+        if (symbol == null || last == null || !DecimalUtils.gt(last, DecimalUtils.ZERO)) {
             return null;
         }
         long ts = longValue(data, "E", System.currentTimeMillis());
@@ -66,7 +66,7 @@ public final class LiveMarketParser {
         Symbol symbol = symbolByPath(text(root, "symbol"));
         JsonObject data = root.has("data") && root.get("data").isJsonObject() ? root.getAsJsonObject("data") : null;
         BigDecimal last = data == null ? null : number(data, "last_price");
-        if (symbol == null || last == null || !Decimal.gt(last, Decimal.ZERO)) {
+        if (symbol == null || last == null || !DecimalUtils.gt(last, DecimalUtils.ZERO)) {
             return null;
         }
         long ts = data != null && data.has("data_time_ms") ? longValue(data, "data_time_ms", System.currentTimeMillis())
@@ -215,7 +215,7 @@ public final class LiveMarketParser {
 
     private static BigDecimal numberOrZero(JsonObject object, String field) {
         BigDecimal value = number(object, field);
-        return value == null ? Decimal.ZERO : value;
+        return value == null ? DecimalUtils.ZERO : value;
     }
 
     private static Long longObject(JsonObject object, String field) {

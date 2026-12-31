@@ -5,7 +5,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.utils.DateUtils;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.model.Order;
 import com.gantenx.nethuns.engine.model.Position;
 import com.gantenx.nethuns.engine.model.Trade;
@@ -45,7 +45,7 @@ public class PositionManager {
         if (buyOrder == null) {
             throw new IllegalArgumentException("Buy order cannot be null");
         }
-        if (buyFee == null || Decimal.isNegative(buyFee)) {
+        if (buyFee == null || DecimalUtils.isNegative(buyFee)) {
             throw new IllegalArgumentException("Buy fee cannot be negative");
         }
 
@@ -79,12 +79,12 @@ public class PositionManager {
      */
     public BigDecimal getTotalQuantity(Symbol symbol) {
         if (symbol == null) {
-            return Decimal.ZERO;
+            return DecimalUtils.ZERO;
         }
 
-        BigDecimal total = Decimal.ZERO;
+        BigDecimal total = DecimalUtils.ZERO;
         for (Position position : positions.getOrDefault(symbol, Collections.emptyList())) {
-            total = Decimal.add(total, position.getQuantity());
+            total = DecimalUtils.add(total, position.getQuantity());
         }
         return total;
     }
@@ -101,7 +101,7 @@ public class PositionManager {
      */
     public SellResult sellQuantity(Symbol symbol, BigDecimal sellQuantity, BigDecimal sellPrice, long sellOrderId,
             long timestamp) {
-        return sellQuantity(symbol, sellQuantity, sellPrice, sellOrderId, timestamp, Decimal.ZERO);
+        return sellQuantity(symbol, sellQuantity, sellPrice, sellOrderId, timestamp, DecimalUtils.ZERO);
     }
 
     /**
@@ -120,13 +120,13 @@ public class PositionManager {
         if (symbol == null) {
             throw new IllegalArgumentException("Symbol cannot be null");
         }
-        if (sellQuantity == null || Decimal.le(sellQuantity, Decimal.ZERO)) {
+        if (sellQuantity == null || DecimalUtils.le(sellQuantity, DecimalUtils.ZERO)) {
             return SellResult.empty();
         }
-        if (sellPrice == null || Decimal.le(sellPrice, Decimal.ZERO)) {
+        if (sellPrice == null || DecimalUtils.le(sellPrice, DecimalUtils.ZERO)) {
             throw new IllegalArgumentException("Sell price must be positive");
         }
-        if (sellFee == null || Decimal.isNegative(sellFee)) {
+        if (sellFee == null || DecimalUtils.isNegative(sellFee)) {
             throw new IllegalArgumentException("Sell fee must be a non-negative valid number");
         }
 
@@ -155,12 +155,12 @@ public class PositionManager {
      * @return 持仓总价值
      */
     public BigDecimal getTotalPositionValue(java.util.function.Function<Symbol, BigDecimal> priceFunction) {
-        BigDecimal total = Decimal.ZERO;
+        BigDecimal total = DecimalUtils.ZERO;
         for (Map.Entry<Symbol, List<Position>> entry : positions.entrySet()) {
             Symbol symbol = entry.getKey();
             BigDecimal quantity = getTotalQuantity(symbol);
             BigDecimal price = priceFunction.apply(symbol);
-            total = Decimal.add(total, Decimal.multiply(quantity, price));
+            total = DecimalUtils.add(total, DecimalUtils.multiply(quantity, price));
         }
         return total;
     }
@@ -174,48 +174,48 @@ public class PositionManager {
         BigDecimal remainingQuantity = sellQuantity;
         Iterator<Position> iterator = positions.iterator();
 
-        while (iterator.hasNext() && Decimal.gt(remainingQuantity, epsilon)) {
+        while (iterator.hasNext() && DecimalUtils.gt(remainingQuantity, epsilon)) {
             Position position = iterator.next();
 
             // 跳过数量为0的仓位
-            if (Decimal.lt(Decimal.abs(position.getQuantity()), epsilon)) {
+            if (DecimalUtils.lt(DecimalUtils.abs(position.getQuantity()), epsilon)) {
                 iterator.remove();
                 continue;
             }
 
-            BigDecimal quantityToSell = Decimal.min(position.getQuantity(), remainingQuantity);
+            BigDecimal quantityToSell = DecimalUtils.min(position.getQuantity(), remainingQuantity);
             BigDecimal allocatedBuyFee = allocateBuyFee(position, quantityToSell);
 
             // 创建交易记录
-            BigDecimal sliceFee = Decimal.le(sellQuantity, epsilon) ? Decimal.ZERO
-                    : Decimal.multiply(sellFee, Decimal.divide(quantityToSell, sellQuantity));
+            BigDecimal sliceFee = DecimalUtils.le(sellQuantity, epsilon) ? DecimalUtils.ZERO
+                    : DecimalUtils.multiply(sellFee, DecimalUtils.divide(quantityToSell, sellQuantity));
             Trade trade = createTrade(position, quantityToSell, sellPrice, sellOrderId, timestamp, allocatedBuyFee,
                     sliceFee);
             trades.add(trade);
 
             // 更新仓位数量和剩余买入手续费
-            BigDecimal newQuantity = Decimal.subtract(position.getQuantity(), quantityToSell);
+            BigDecimal newQuantity = DecimalUtils.subtract(position.getQuantity(), quantityToSell);
             position.setQuantity(newQuantity);
-            position.setBuyFee(Decimal.max(Decimal.ZERO, Decimal.subtract(position.getBuyFee(), allocatedBuyFee)));
-            remainingQuantity = Decimal.subtract(remainingQuantity, quantityToSell);
+            position.setBuyFee(DecimalUtils.max(DecimalUtils.ZERO, DecimalUtils.subtract(position.getBuyFee(), allocatedBuyFee)));
+            remainingQuantity = DecimalUtils.subtract(remainingQuantity, quantityToSell);
 
             // 如果仓位清空，从列表中移除
-            if (Decimal.lt(Decimal.abs(newQuantity), epsilon)) {
+            if (DecimalUtils.lt(DecimalUtils.abs(newQuantity), epsilon)) {
                 iterator.remove();
             }
         }
 
-        return new SellResult(trades, Decimal.subtract(sellQuantity, remainingQuantity));
+        return new SellResult(trades, DecimalUtils.subtract(sellQuantity, remainingQuantity));
     }
 
     private BigDecimal allocateBuyFee(Position position, BigDecimal quantityToSell) {
-        if (Decimal.le(position.getQuantity(), epsilon)) {
-            return Decimal.ZERO;
+        if (DecimalUtils.le(position.getQuantity(), epsilon)) {
+            return DecimalUtils.ZERO;
         }
-        if (Decimal.near(position.getQuantity(), quantityToSell, epsilon)) {
+        if (DecimalUtils.near(position.getQuantity(), quantityToSell, epsilon)) {
             return position.getBuyFee();
         }
-        return Decimal.multiply(position.getBuyFee(), Decimal.divide(quantityToSell, position.getQuantity()));
+        return DecimalUtils.multiply(position.getBuyFee(), DecimalUtils.divide(quantityToSell, position.getQuantity()));
     }
 
     /**
@@ -235,15 +235,15 @@ public class PositionManager {
         trade.setQuantity(sellQuantity);
         trade.setHoldDays(DateUtils.getDaysBetween(position.getTimestamp(), timestamp));
 
-        BigDecimal cost = Decimal.add(Decimal.multiply(sellQuantity, position.getPrice()), allocatedBuyFee);
-        BigDecimal grossRevenue = Decimal.multiply(sellQuantity, sellPrice);
-        BigDecimal revenue = Decimal.max(Decimal.ZERO, Decimal.subtract(grossRevenue, sellFee));
-        BigDecimal profit = Decimal.subtract(revenue, cost);
+        BigDecimal cost = DecimalUtils.add(DecimalUtils.multiply(sellQuantity, position.getPrice()), allocatedBuyFee);
+        BigDecimal grossRevenue = DecimalUtils.multiply(sellQuantity, sellPrice);
+        BigDecimal revenue = DecimalUtils.max(DecimalUtils.ZERO, DecimalUtils.subtract(grossRevenue, sellFee));
+        BigDecimal profit = DecimalUtils.subtract(revenue, cost);
 
         trade.setCost(cost);
         trade.setRevenue(revenue);
         trade.setProfit(profit);
-        trade.setProfitRate(Decimal.isPositive(cost) ? Decimal.divide(profit, cost) : Decimal.ZERO);
+        trade.setProfitRate(DecimalUtils.isPositive(cost) ? DecimalUtils.divide(profit, cost) : DecimalUtils.ZERO);
 
         return trade;
     }

@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 import com.gantenx.nethuns.commons.enums.Side;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.config.FeeMode;
 import com.gantenx.nethuns.engine.config.TradingConfig;
 import com.gantenx.nethuns.engine.model.Order;
@@ -27,51 +27,51 @@ class TradeEngineTest {
 
     @Test
     void buyAndSellIncludeFeesInBalanceAndProfit() {
-        TradeEngine engine = newEngine(Decimal.of(1000), Decimal.of("0.001"));
+        TradeEngine engine = newEngine(DecimalUtils.of(1000), DecimalUtils.of("0.001"));
 
         engine.next();
-        engine.buy(Symbol.QQQUSD, Decimal.ONE);
-        assertEquals(0, Decimal.of("899.9").compareTo(engine.getBalance()));
+        engine.buy(Symbol.QQQUSD, DecimalUtils.ONE);
+        assertEquals(0, DecimalUtils.of("899.9").compareTo(engine.getBalance()));
 
         engine.next();
-        engine.sell(Symbol.QQQUSD, Decimal.ONE);
+        engine.sell(Symbol.QQQUSD, DecimalUtils.ONE);
         TradeRecord record = engine.exit();
 
-        assertEquals(0, Decimal.of("1009.79").compareTo(record.getBalance()));
-        assertEquals(0, Decimal.of("0.21").compareTo(record.getFeeCount()));
+        assertEquals(0, DecimalUtils.of("1009.79").compareTo(record.getBalance()));
+        assertEquals(0, DecimalUtils.of("0.21").compareTo(record.getFeeCount()));
         assertEquals(1, record.getRecords().size());
 
         Trade trade = record.getRecords().get(0);
-        assertEquals(0, Decimal.of("100.1").compareTo(trade.getCost()));
-        assertEquals(0, Decimal.of("109.89").compareTo(trade.getRevenue()));
-        assertEquals(0, Decimal.of("9.79").compareTo(trade.getProfit()));
-        assertEquals(0, Decimal.divide(Decimal.of("9.79"), Decimal.of("100.1")).compareTo(trade.getProfitRate()));
+        assertEquals(0, DecimalUtils.of("100.1").compareTo(trade.getCost()));
+        assertEquals(0, DecimalUtils.of("109.89").compareTo(trade.getRevenue()));
+        assertEquals(0, DecimalUtils.of("9.79").compareTo(trade.getProfit()));
+        assertEquals(0, DecimalUtils.divide(DecimalUtils.of("9.79"), DecimalUtils.of("100.1")).compareTo(trade.getProfitRate()));
     }
 
     @Test
     void sellDoesNotCreateOrderWhenThereIsNoPosition() {
-        TradeEngine engine = newEngine(Decimal.of(1000), Decimal.of("0.001"));
+        TradeEngine engine = newEngine(DecimalUtils.of(1000), DecimalUtils.of("0.001"));
         engine.next();
-        engine.sell(Symbol.QQQUSD, Decimal.ONE);
+        engine.sell(Symbol.QQQUSD, DecimalUtils.ONE);
 
         TradeRecord record = engine.exit();
         assertTrue(record.getOrders() == null || record.getOrders().isEmpty());
-        assertEquals(0, Decimal.of(1000).compareTo(record.getBalance()));
+        assertEquals(0, DecimalUtils.of(1000).compareTo(record.getBalance()));
     }
 
     @Test
     void sellOrderQuantityMatchesActualFill() {
-        TradeEngine engine = newEngine(Decimal.of(1000), Decimal.ZERO);
+        TradeEngine engine = newEngine(DecimalUtils.of(1000), DecimalUtils.ZERO);
         engine.next();
-        engine.buy(Symbol.QQQUSD, Decimal.of(2));
+        engine.buy(Symbol.QQQUSD, DecimalUtils.of(2));
         engine.next();
-        engine.sell(Symbol.QQQUSD, Decimal.of(5));
+        engine.sell(Symbol.QQQUSD, DecimalUtils.of(5));
 
         TradeRecord record = engine.exit();
         Order sellOrder = record.getOrders().stream().filter(order -> order.getType() == Side.SELL).findFirst()
                 .orElseThrow(AssertionError::new);
-        assertEquals(0, Decimal.of(2).compareTo(sellOrder.getQuantity()));
-        assertEquals(0, Decimal.ZERO.compareTo(engine.getQuantity(Symbol.QQQUSD)));
+        assertEquals(0, DecimalUtils.of(2).compareTo(sellOrder.getQuantity()));
+        assertEquals(0, DecimalUtils.ZERO.compareTo(engine.getQuantity(Symbol.QQQUSD)));
     }
 
     private TradeEngine newEngine(BigDecimal initialBalance, BigDecimal feeRate) {
@@ -80,7 +80,7 @@ class TradeEngineTest {
         klines.put(T2, candle(T2, 110, 110));
         List<Long> timestamps = Arrays.asList(T1, T2);
         return new TradeEngine(timestamps, Collections.singletonMap(Symbol.QQQUSD, klines),
-                new TradingConfig(initialBalance, FeeMode.RATE, feeRate, Decimal.EPSILON));
+                new TradingConfig(initialBalance, FeeMode.RATE, feeRate, DecimalUtils.EPSILON));
     }
 
     private Candle candle(long timestamp, long open, long close) {

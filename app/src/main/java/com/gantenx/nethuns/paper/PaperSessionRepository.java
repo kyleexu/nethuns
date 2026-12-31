@@ -8,7 +8,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 import com.gantenx.nethuns.commons.enums.Symbol;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.model.Order;
 import com.gantenx.nethuns.engine.model.Position;
 import com.gantenx.nethuns.fee.FeeTemplateService;
@@ -148,13 +148,13 @@ public class PaperSessionRepository {
                 long endedAt = rs.getLong("ended_at");
                 row.setEndedAt(rs.wasNull() ? null : Long.valueOf(endedAt));
                 BigDecimal initialBalance = getDecimal(rs, "initial_balance");
-                row.setInitialBalance(initialBalance == null || Decimal.le(initialBalance, Decimal.ZERO)
+                row.setInitialBalance(initialBalance == null || DecimalUtils.le(initialBalance, DecimalUtils.ZERO)
                         ? FeeTemplateService.DEFAULT_INITIAL_BALANCE : initialBalance);
                 row.setFeeTemplateId(rs.getString("fee_template_id"));
                 row.setFeeTemplateName(rs.getString("fee_template_name"));
                 row.setFeeMode(rs.getString("fee_mode"));
                 BigDecimal feeValue = getDecimal(rs, "fee_value");
-                row.setFeeValue(feeValue == null ? Decimal.of("0.001") : feeValue);
+                row.setFeeValue(feeValue == null ? DecimalUtils.of("0.001") : feeValue);
                 BigDecimal addPct = getDecimal(rs, "add_pct");
                 if (addPct != null) {
                     row.setAddPct(addPct);

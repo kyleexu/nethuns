@@ -13,7 +13,7 @@ import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DateUtils;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.config.FeeMode;
 import com.gantenx.nethuns.engine.config.TradingConfig;
@@ -154,10 +154,10 @@ public class BacktestService {
             throw new IllegalArgumentException("unsupported strategy: " + request.getStrategy());
         }
         if (request.getRsiBuy() == null) {
-            request.setRsiBuy(Decimal.of(30));
+            request.setRsiBuy(DecimalUtils.of(30));
         }
         if (request.getRsiSell() == null) {
-            request.setRsiSell(Decimal.of(70));
+            request.setRsiSell(DecimalUtils.of(70));
         }
         if (request.getRsiPeriod() == null) {
             request.setRsiPeriod(Constants.RSI_PERIOD);
@@ -173,7 +173,7 @@ public class BacktestService {
         parseDate(request.getEndDate());
         if (request.getInitialBalance() == null) {
             request.setInitialBalance(FeeTemplateService.DEFAULT_INITIAL_BALANCE);
-        } else if (Decimal.le(request.getInitialBalance(), Decimal.ZERO)) {
+        } else if (DecimalUtils.le(request.getInitialBalance(), DecimalUtils.ZERO)) {
             throw new IllegalArgumentException("initialBalance must be positive");
         }
         FeeTemplate template = fees.resolve(listed, request.getFeeTemplateId());
@@ -195,7 +195,7 @@ public class BacktestService {
         BigDecimal balance = request.getInitialBalance() == null ? FeeTemplateService.DEFAULT_INITIAL_BALANCE
                 : request.getInitialBalance();
         return new TradingConfig(balance, FeeMode.from(request.getFeeMode()),
-                request.getFeeValue() == null ? Decimal.of("0.001") : request.getFeeValue(), Decimal.EPSILON);
+                request.getFeeValue() == null ? DecimalUtils.of("0.001") : request.getFeeValue(), DecimalUtils.EPSILON);
     }
 
     static ReportParams reportMeta(BacktestRequest request, Period period, CompiledStrategy compiled) {

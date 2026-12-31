@@ -23,7 +23,7 @@ import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DateUtils;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.config.DatabaseConfig;
 import com.gantenx.nethuns.config.ReportProperties;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
@@ -57,7 +57,7 @@ class ReportCatalogTest {
 
             @Override
             public BigDecimal getLastPrice(Symbol symbol) {
-                return Decimal.of(100);
+                return DecimalUtils.of(100);
             }
 
             @Override
@@ -130,11 +130,11 @@ class ReportCatalogTest {
         request.setEndDate("20240120");
         request.setStrategy("RSI");
         request.setRsiPeriod(6);
-        request.setRsiBuy(Decimal.of(30));
-        request.setRsiSell(Decimal.of(70));
-        request.setInitialBalance(Decimal.of(10000));
+        request.setRsiBuy(DecimalUtils.of(30));
+        request.setRsiSell(DecimalUtils.of(70));
+        request.setInitialBalance(DecimalUtils.of(10000));
         request.setFeeMode("RATE");
-        request.setFeeValue(Decimal.of("0.001"));
+        request.setFeeValue(DecimalUtils.of("0.001"));
         return request;
     }
 
@@ -143,9 +143,9 @@ class ReportCatalogTest {
         long start = DateUtils.getTimestamp("20240101");
         for (int i = 0; i < 20; i++) {
             long timestamp = start + i * 86_400_000L;
-            BigDecimal close = Decimal.of(100 - i);
-            map.put(timestamp, new Candle(timestamp, close, Decimal.add(close, Decimal.ONE),
-                    Decimal.subtract(close, Decimal.ONE), close, Decimal.of(1000)));
+            BigDecimal close = DecimalUtils.of(100 - i);
+            map.put(timestamp, new Candle(timestamp, close, DecimalUtils.add(close, DecimalUtils.ONE),
+                    DecimalUtils.subtract(close, DecimalUtils.ONE), close, DecimalUtils.of(1000)));
         }
         return map;
     }

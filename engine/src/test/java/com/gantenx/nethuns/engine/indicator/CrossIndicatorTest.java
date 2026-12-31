@@ -8,7 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import com.gantenx.nethuns.commons.model.Candle;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.indicator.base.AbstractIndicator;
 
 class CrossIndicatorTest {
@@ -21,11 +21,11 @@ class CrossIndicatorTest {
     void detectsCrossDownThroughThreshold() {
         Map<Long, Candle> klines = klines();
         IndicatorStub rsi = new IndicatorStub(klines);
-        rsi.put(T1, Decimal.of(40));
-        rsi.put(T2, Decimal.of(35));
-        rsi.put(T3, Decimal.of(25));
+        rsi.put(T1, DecimalUtils.of(40));
+        rsi.put(T2, DecimalUtils.of(35));
+        rsi.put(T3, DecimalUtils.of(25));
 
-        CrossIndicator cross = new CrossIndicator(rsi, new ConstantIndicator<>(klines, Decimal.of(30)));
+        CrossIndicator cross = new CrossIndicator(rsi, new ConstantIndicator<>(klines, DecimalUtils.of(30)));
 
         assertFalse(cross.getValue(T1));
         assertFalse(cross.getValue(T2));
@@ -36,11 +36,11 @@ class CrossIndicatorTest {
     void firstBarBelowThresholdCountsAsCross() {
         Map<Long, Candle> klines = klines();
         IndicatorStub rsi = new IndicatorStub(klines);
-        rsi.put(T1, Decimal.of(20));
-        rsi.put(T2, Decimal.of(18));
-        rsi.put(T3, Decimal.of(22));
+        rsi.put(T1, DecimalUtils.of(20));
+        rsi.put(T2, DecimalUtils.of(18));
+        rsi.put(T3, DecimalUtils.of(22));
 
-        CrossIndicator cross = new CrossIndicator(rsi, new ConstantIndicator<>(klines, Decimal.of(30)));
+        CrossIndicator cross = new CrossIndicator(rsi, new ConstantIndicator<>(klines, DecimalUtils.of(30)));
         assertEquals(Boolean.TRUE, cross.getValue(T1));
         assertFalse(cross.getValue(T2));
     }

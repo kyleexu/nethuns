@@ -5,7 +5,7 @@ import com.gantenx.nethuns.commons.model.Time;
 import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 
 
 public class CollectionUtils {
@@ -21,7 +21,7 @@ public class CollectionUtils {
 
     public static BigDecimal getMaxValue(Map<Long, BigDecimal> map) {
         if (map.isEmpty()) {
-            return Decimal.HUNDRED;
+            return DecimalUtils.HUNDRED;
         }
         return Collections.max(map.values());
     }
@@ -36,7 +36,7 @@ public class CollectionUtils {
 
     public static BigDecimal getMinValue(Map<Long, BigDecimal> map) {
         if (map.isEmpty()) {
-            return Decimal.ZERO;
+            return DecimalUtils.ZERO;
         }
         return Collections.min(map.values());
     }

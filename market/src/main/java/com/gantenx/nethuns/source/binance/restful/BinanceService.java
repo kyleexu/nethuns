@@ -7,7 +7,7 @@ import java.util.List;
 import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DateUtils;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.converter.CandleConverter;
 import com.gantenx.nethuns.converter.OrderListResponse;
 import com.gantenx.nethuns.source.binance.model.AccountInfo;
@@ -59,7 +59,7 @@ public class BinanceService {
         if (ticker == null || ticker.getPrice() == null) {
             throw new IllegalStateException("Binance ticker price missing for " + symbol);
         }
-        return Decimal.of(ticker.getPrice());
+        return DecimalUtils.of(ticker.getPrice());
     }
 
     public static TickerPrice getTicker24hr(String symbol) {

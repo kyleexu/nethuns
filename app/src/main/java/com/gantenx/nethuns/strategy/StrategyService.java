@@ -9,7 +9,7 @@ import org.springframework.stereotype.Service;
 import com.gantenx.nethuns.backtest.BacktestRequest;
 import com.gantenx.nethuns.backtest.StrategyCompiler;
 import com.gantenx.nethuns.commons.model.Candle;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
 
 @Service
@@ -141,9 +141,9 @@ public class StrategyService {
         long start = 1_704_067_200_000L;
         for (int i = 0; i < 120; i++) {
             long timestamp = start + i * 86_400_000L;
-            BigDecimal close = Decimal.of(100 + i);
-            klines.put(timestamp, new Candle(timestamp, close, Decimal.add(close, Decimal.ONE),
-                    Decimal.subtract(close, Decimal.ONE), close, Decimal.of(1000)));
+            BigDecimal close = DecimalUtils.of(100 + i);
+            klines.put(timestamp, new Candle(timestamp, close, DecimalUtils.add(close, DecimalUtils.ONE),
+                    DecimalUtils.subtract(close, DecimalUtils.ONE), close, DecimalUtils.of(1000)));
         }
         return klines;
     }

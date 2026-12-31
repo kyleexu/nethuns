@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.Objects;
 import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.model.Candle;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 
 
 public class CandleConverter {
@@ -36,16 +36,16 @@ public class CandleConverter {
         Candle kline = new Candle(base.getTimestamp());
 
         // 2. 开盘价：A/USD 的开盘价 / B/USD 的开盘价
-        kline.setOpen(Decimal.divide(base.getOpen(), quote.getOpen()));
+        kline.setOpen(DecimalUtils.divide(base.getOpen(), quote.getOpen()));
 
         // 3. 最高价：A/USD 的最高价 / B/USD 的最高价
-        kline.setHigh(Decimal.divide(base.getHigh(), quote.getHigh()));
+        kline.setHigh(DecimalUtils.divide(base.getHigh(), quote.getHigh()));
 
         // 4. 最低价：A/USD 的最低价 / B/USD 的最低价
-        kline.setLow(Decimal.divide(base.getLow(), quote.getLow()));
+        kline.setLow(DecimalUtils.divide(base.getLow(), quote.getLow()));
 
         // 5. 收盘价：A/USD 的收盘价 / B/USD 的收盘价
-        kline.setClose(Decimal.divide(base.getClose(), quote.getClose()));
+        kline.setClose(DecimalUtils.divide(base.getClose(), quote.getClose()));
 
         // 6. 成交量：可以选择使用 base 或 quote 的成交量，这里我们选择 base 的成交量
         kline.setVolume(base.getVolume());
@@ -58,11 +58,11 @@ public class CandleConverter {
         List<Candle> klines = new ArrayList<>();
         for (List<Object> kline : klinesData) {
             Candle model = new Candle(timestamp(kline.get(0)));
-            model.setOpen(Decimal.of((String) kline.get(1)));
-            model.setHigh(Decimal.of((String) kline.get(2)));
-            model.setLow(Decimal.of((String) kline.get(3)));
-            model.setClose(Decimal.of((String) kline.get(4)));
-            model.setVolume(Decimal.of((String) kline.get(5)));
+            model.setOpen(DecimalUtils.of((String) kline.get(1)));
+            model.setHigh(DecimalUtils.of((String) kline.get(2)));
+            model.setLow(DecimalUtils.of((String) kline.get(3)));
+            model.setClose(DecimalUtils.of((String) kline.get(4)));
+            model.setVolume(DecimalUtils.of((String) kline.get(5)));
             klines.add(model);
         }
         return klines;

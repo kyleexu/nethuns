@@ -7,7 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import com.gantenx.nethuns.commons.model.Candle;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.indicator.ConstantIndicator;
 import com.gantenx.nethuns.engine.indicator.PriceIndicator;
 import com.gantenx.nethuns.engine.indicator.SmaIndicator;
@@ -23,25 +23,25 @@ class CompareRuleTest {
     void compareRulesRespectThresholdAndMissingValues() {
         Map<Long, Candle> klines = klines();
         IndicatorStub rsi = new IndicatorStub(klines);
-        rsi.put(T1, Decimal.of(40));
-        rsi.put(T2, Decimal.of(30));
-        rsi.put(T3, Decimal.of(20));
+        rsi.put(T1, DecimalUtils.of(40));
+        rsi.put(T2, DecimalUtils.of(30));
+        rsi.put(T3, DecimalUtils.of(20));
 
-        assertTrue(new OverIndicatorRule(rsi, Decimal.of(30)).isSatisfied(T1));
-        assertFalse(new OverIndicatorRule(rsi, Decimal.of(30)).isSatisfied(T2));
-        assertTrue(new OverOrEqualIndicatorRule(rsi, Decimal.of(30)).isSatisfied(T2));
-        assertTrue(new UnderIndicatorRule(rsi, Decimal.of(30)).isSatisfied(T3));
-        assertTrue(new UnderOrEqualIndicatorRule(rsi, Decimal.of(30)).isSatisfied(T2));
-        assertFalse(new OverIndicatorRule(rsi, Decimal.of(30)).isSatisfied(T1 + 1));
+        assertTrue(new OverIndicatorRule(rsi, DecimalUtils.of(30)).isSatisfied(T1));
+        assertFalse(new OverIndicatorRule(rsi, DecimalUtils.of(30)).isSatisfied(T2));
+        assertTrue(new OverOrEqualIndicatorRule(rsi, DecimalUtils.of(30)).isSatisfied(T2));
+        assertTrue(new UnderIndicatorRule(rsi, DecimalUtils.of(30)).isSatisfied(T3));
+        assertTrue(new UnderOrEqualIndicatorRule(rsi, DecimalUtils.of(30)).isSatisfied(T2));
+        assertFalse(new OverIndicatorRule(rsi, DecimalUtils.of(30)).isSatisfied(T1 + 1));
     }
 
     @Test
     void risingAndFallingUsePreviousBar() {
         Map<Long, Candle> klines = klines();
         IndicatorStub rsi = new IndicatorStub(klines);
-        rsi.put(T1, Decimal.of(20));
-        rsi.put(T2, Decimal.of(25));
-        rsi.put(T3, Decimal.of(22));
+        rsi.put(T1, DecimalUtils.of(20));
+        rsi.put(T2, DecimalUtils.of(25));
+        rsi.put(T3, DecimalUtils.of(22));
 
         IsRisingRule rising = new IsRisingRule(rsi);
         IsFallingRule falling = new IsFallingRule(rsi);
@@ -64,9 +64,9 @@ class CompareRuleTest {
         PriceIndicator close = new PriceIndicator(klines);
         SmaIndicator fast = new SmaIndicator(close, 2);
         SmaIndicator slow = new SmaIndicator(close, 3);
-        Rule entry = new CrossedUpIndicatorRule(fast, slow).and(new OverIndicatorRule(close, Decimal.of(11)));
+        Rule entry = new CrossedUpIndicatorRule(fast, slow).and(new OverIndicatorRule(close, DecimalUtils.of(11)));
         Rule exit = new CrossedDownIndicatorRule(fast, slow)
-                .or(new UnderIndicatorRule(close, new ConstantIndicator<BigDecimal>(klines, Decimal.of(12))));
+                .or(new UnderIndicatorRule(close, new ConstantIndicator<BigDecimal>(klines, DecimalUtils.of(12))));
 
         long crossUp = T1 + 4 * 86_400_000L;
         long laterDrop = T1 + 7 * 86_400_000L;

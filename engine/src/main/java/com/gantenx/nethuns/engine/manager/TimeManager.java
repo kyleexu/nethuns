@@ -94,11 +94,11 @@ public class TimeManager {
      */
     public java.math.BigDecimal getProgress() {
         if (currentIndex < 0) {
-            return com.gantenx.nethuns.commons.utils.Decimal.ZERO;
+            return com.gantenx.nethuns.commons.utils.DecimalUtils.ZERO;
         }
-        return com.gantenx.nethuns.commons.utils.Decimal.percent(
-                com.gantenx.nethuns.commons.utils.Decimal.of(currentIndex + 1),
-                com.gantenx.nethuns.commons.utils.Decimal.of(timestamps.size()));
+        return com.gantenx.nethuns.commons.utils.DecimalUtils.percent(
+                com.gantenx.nethuns.commons.utils.DecimalUtils.of(currentIndex + 1),
+                com.gantenx.nethuns.commons.utils.DecimalUtils.of(timestamps.size()));
     }
 
     /**

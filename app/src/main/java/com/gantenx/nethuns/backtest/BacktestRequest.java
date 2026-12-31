@@ -2,7 +2,7 @@ package com.gantenx.nethuns.backtest;
 
 import java.math.BigDecimal;
 import java.util.List;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 
 public class BacktestRequest {
 
@@ -13,8 +13,8 @@ public class BacktestRequest {
     private String strategy = "RSI";
     private String strategyId;
     private String strategyName;
-    private BigDecimal rsiBuy = Decimal.of(30);
-    private BigDecimal rsiSell = Decimal.of(70);
+    private BigDecimal rsiBuy = DecimalUtils.of(30);
+    private BigDecimal rsiSell = DecimalUtils.of(70);
     private Integer rsiPeriod;
     private BigDecimal initialBalance;
     private String feeTemplateId;

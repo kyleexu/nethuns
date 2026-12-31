@@ -11,7 +11,7 @@ import java.util.TreeMap;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.CollectionUtils;
-import com.gantenx.nethuns.commons.utils.Decimal;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.model.Order;
 
 public class AssetCalculator {
@@ -19,7 +19,7 @@ public class AssetCalculator {
     public static Map<Long, BigDecimal> calculateAssetMap(Map<Symbol, Map<Long, Candle>> klineMap, List<Long> timestampList,
             List<Order> orders, BigDecimal init) {
         // 参数验证
-        if (CollectionUtils.isEmpty(timestampList) || klineMap == null || init == null || Decimal.isNegative(init)) {
+        if (CollectionUtils.isEmpty(timestampList) || klineMap == null || init == null || DecimalUtils.isNegative(init)) {
             throw new IllegalArgumentException("Invalid input parameters");
         }
 
@@ -43,14 +43,14 @@ public class AssetCalculator {
                     Symbol symbol = order.getSymbol();
                     BigDecimal price = order.getPrice();
                     BigDecimal quantity = order.getQuantity();
-                    BigDecimal fee = Decimal.multiply(Decimal.multiply(price, quantity), FEE);
+                    BigDecimal fee = DecimalUtils.multiply(DecimalUtils.multiply(price, quantity), FEE);
 
                     if (order.getType() == BUY) {
-                        currentBalance = Decimal.subtract(currentBalance, Decimal.add(Decimal.multiply(price, quantity), fee));
-                        currentPosition.merge(symbol, quantity, Decimal::add);
+                        currentBalance = DecimalUtils.subtract(currentBalance, DecimalUtils.add(DecimalUtils.multiply(price, quantity), fee));
+                        currentPosition.merge(symbol, quantity, DecimalUtils::add);
                     } else if (order.getType() == SELL) {
-                        currentBalance = Decimal.add(currentBalance, Decimal.subtract(Decimal.multiply(price, quantity), fee));
-                        currentPosition.merge(symbol, Decimal.negate(quantity), Decimal::add);
+                        currentBalance = DecimalUtils.add(currentBalance, DecimalUtils.subtract(DecimalUtils.multiply(price, quantity), fee));
+                        currentPosition.merge(symbol, DecimalUtils.negate(quantity), DecimalUtils::add);
                     }
                 }
             }
@@ -58,7 +58,7 @@ public class AssetCalculator {
             // 计算当天的持仓市值
             BigDecimal assetOfPosition = calculatePositionAsset(currentPosition, klineMap, timestamp);
             // 更新当天的总资产
-            assetMap.put(timestamp, Decimal.add(assetOfPosition, currentBalance));
+            assetMap.put(timestamp, DecimalUtils.add(assetOfPosition, currentBalance));
         }
         return assetMap;
     }
@@ -66,7 +66,7 @@ public class AssetCalculator {
     // 抽取持仓市值计算逻辑
     private static BigDecimal calculatePositionAsset(Map<Symbol, BigDecimal> positions,
             Map<Symbol, Map<Long, Candle>> klineMap, long timestamp) {
-        BigDecimal total = Decimal.ZERO;
+        BigDecimal total = DecimalUtils.ZERO;
         for (Map.Entry<Symbol, BigDecimal> entry : positions.entrySet()) {
             Symbol symbol = entry.getKey();
             BigDecimal quantity = entry.getValue();
@@ -74,7 +74,7 @@ public class AssetCalculator {
             if (kline == null) {
                 throw new IllegalStateException("No kline data found for " + symbol + " at " + timestamp);
             }
-            total = Decimal.add(total, Decimal.multiply(kline.getClose(), quantity));
+            total = DecimalUtils.add(total, DecimalUtils.multiply(kline.getClose(), quantity));
         }
         return total;
     }
