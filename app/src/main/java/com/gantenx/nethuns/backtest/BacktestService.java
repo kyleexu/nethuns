@@ -25,14 +25,11 @@ import com.gantenx.nethuns.report.ReportCatalog;
 import com.gantenx.nethuns.strategy.StrategyService;
 import com.gantenx.nethuns.symbol.ListedSymbol;
 import com.gantenx.nethuns.symbol.SymbolCatalog;
-import com.google.gson.Gson;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @Service
 public class BacktestService {
-
-    private static final Gson GSON = new Gson();
 
     private final MarketData marketData;
     private final BacktestJobRepository jobs;
@@ -65,8 +62,7 @@ public class BacktestService {
         job.setPeriod(normalized.getPeriod());
         job.setStartDate(normalized.getStartDate());
         job.setEndDate(normalized.getEndDate());
-        job.setStrategy(strategyLabel(normalized));
-        job.setParamsJson(GSON.toJson(normalized));
+        JobRequest.fill(job, normalized);
         long now = System.currentTimeMillis();
         job.setCreatedAt(now);
         job.setUpdatedAt(now);
@@ -99,7 +95,7 @@ public class BacktestService {
         }
         job.setStatus("RUNNING");
         job.setUpdatedAt(System.currentTimeMillis());
-        jobs.update(job);
+        jobs.updateStatus(job);
         try {
             Symbol symbol = symbols.requireMarketSymbol(request.getSymbol());
             Period period = symbols.requirePeriod(request.getSymbol(), request.getPeriod());
@@ -117,7 +113,6 @@ public class BacktestService {
                     BrokerFactory.createBacktest(symbol, klineMap, trading));
             tradeExecutor.execute();
             reports.save(jobId, request, period, compiled, tradeExecutor.getTradeRecord(), klineMap);
-            job.setReportId(jobId);
             job.setStatus("SUCCEEDED");
             job.setError(null);
         } catch (Exception e) {
@@ -126,7 +121,7 @@ public class BacktestService {
             job.setError(e.getMessage());
         }
         job.setUpdatedAt(System.currentTimeMillis());
-        jobs.update(job);
+        jobs.updateStatus(job);
     }
 
     private BacktestRequest normalize(BacktestRequest request) {

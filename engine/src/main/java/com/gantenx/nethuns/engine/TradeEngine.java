@@ -237,6 +237,10 @@ public class TradeEngine {
         return orderManager.getAllTrades();
     }
 
+    public BigDecimal getTotalFees() {
+        return feeCalculator.getTotalFees();
+    }
+
     /**
      * 获取持仓总价值
      */

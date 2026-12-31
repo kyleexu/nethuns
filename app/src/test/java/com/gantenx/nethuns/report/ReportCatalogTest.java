@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import com.gantenx.nethuns.MarketData;
 import com.gantenx.nethuns.QuoteSnapshot;
+import com.gantenx.nethuns.backtest.BacktestJobRepository;
 import com.gantenx.nethuns.backtest.BacktestRequest;
 import com.gantenx.nethuns.backtest.CompiledStrategy;
 import com.gantenx.nethuns.backtest.StrategyCompiler;
@@ -42,7 +43,7 @@ class ReportCatalogTest {
         jdbc = new JdbcTemplate(dataSource);
         jdbc.update("DELETE FROM backtest_trade");
         jdbc.update("DELETE FROM backtest_order");
-        jdbc.update("DELETE FROM report");
+        jdbc.update("DELETE FROM backtest_job");
         repository = new JdbcReportRepository(jdbc);
         klines = sampleKlines();
         catalog = new ReportCatalog(repository, new MarketData() {
@@ -60,14 +61,14 @@ class ReportCatalogTest {
             public QuoteSnapshot getQuote(Symbol symbol) {
                 return null;
             }
-        });
+        }, new BacktestJobRepository(jdbc));
     }
 
     @AfterEach
     void close() throws Exception {
         jdbc.update("DELETE FROM backtest_trade");
         jdbc.update("DELETE FROM backtest_order");
-        jdbc.update("DELETE FROM report");
+        jdbc.update("DELETE FROM backtest_job");
         if (dataSource instanceof AutoCloseable) {
             ((AutoCloseable) dataSource).close();
         }
@@ -95,7 +96,7 @@ class ReportCatalogTest {
         assertTrue(payload.getIndicators().size() > 0);
         assertTrue(payload.getEquity().size() > 0);
         assertEquals("job1", reports.get(0).getId());
-        assertTrue(reports.get(0).getParamsJson() != null && reports.get(0).getParamsJson().contains("QQQUSD"));
+        assertEquals(6, payload.getParams().getRsiPeriod().intValue());
     }
 
     @Test

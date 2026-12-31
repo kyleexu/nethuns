@@ -1,6 +1,8 @@
 -- PostgreSQL schema.
-CREATE TABLE IF NOT EXISTS report (
+CREATE TABLE IF NOT EXISTS backtest_job (
   id TEXT PRIMARY KEY,
+  status TEXT NOT NULL,
+  error TEXT,
   symbol TEXT,
   strategy TEXT,
   strategy_id TEXT,
@@ -11,69 +13,45 @@ CREATE TABLE IF NOT EXISTS report (
   final_balance NUMERIC,
   return_pct NUMERIC,
   buy_hold_return_pct NUMERIC,
+  fees NUMERIC,
   trade_count BIGINT,
   order_count BIGINT,
-  exported_at TEXT,
-  modified_at BIGINT,
-  params_json TEXT,
-  fees NUMERIC,
   win_count BIGINT,
   loss_count BIGINT,
   win_rate NUMERIC,
-  max_drawdown_pct NUMERIC
-);
-
-CREATE TABLE IF NOT EXISTS backtest_job (
-  id TEXT PRIMARY KEY,
-  status TEXT NOT NULL,
-  symbol TEXT,
-  period TEXT,
-  start_date TEXT,
-  end_date TEXT,
-  strategy TEXT,
-  params_json TEXT,
-  report_id TEXT,
-  error TEXT,
-  created_at BIGINT,
-  updated_at BIGINT
-);
-
-CREATE TABLE IF NOT EXISTS paper_session (
-  id TEXT PRIMARY KEY,
-  status TEXT NOT NULL,
-  symbol TEXT,
-  strategy_id TEXT,
-  period TEXT,
-  poll_seconds BIGINT,
-  balance NUMERIC,
-  quantity NUMERIC,
-  last_price NUMERIC,
-  last_timestamp BIGINT,
-  started_at BIGINT,
-  updated_at BIGINT,
-  ended_at BIGINT,
-  initial_balance NUMERIC,
+  max_drawdown_pct NUMERIC,
   fee_template_id TEXT,
   fee_template_name TEXT,
   fee_mode TEXT,
   fee_value NUMERIC,
-  add_pct NUMERIC
+  buy_pct NUMERIC,
+  add_pct NUMERIC,
+  sell_pct NUMERIC,
+  max_position_pct NUMERIC,
+  stop_loss_pct NUMERIC,
+  take_profit_pct NUMERIC,
+  trail_stop_pct NUMERIC,
+  rsi_period INTEGER,
+  rsi_buy NUMERIC,
+  rsi_sell NUMERIC,
+  spec_json TEXT,
+  created_at BIGINT,
+  updated_at BIGINT
 );
 
 CREATE TABLE IF NOT EXISTS backtest_order (
-  report_id TEXT NOT NULL,
-  order_index INTEGER NOT NULL,
+  job_id TEXT NOT NULL,
+  order_id BIGINT NOT NULL,
   timestamp BIGINT,
-  trade_date TEXT,
   side TEXT,
   price NUMERIC,
   quantity NUMERIC,
-  PRIMARY KEY (report_id, order_index)
+  PRIMARY KEY (job_id, order_id)
 );
 
 CREATE TABLE IF NOT EXISTS backtest_trade (
-  report_id TEXT NOT NULL,
-  trade_index INTEGER NOT NULL,
+  job_id TEXT NOT NULL,
+  trade_id BIGINT NOT NULL,
   buy_time BIGINT,
   sell_time BIGINT,
   buy_date TEXT,
@@ -84,27 +62,67 @@ CREATE TABLE IF NOT EXISTS backtest_trade (
   profit NUMERIC,
   profit_rate NUMERIC,
   hold_days BIGINT,
-  PRIMARY KEY (report_id, trade_index)
+  PRIMARY KEY (job_id, trade_id)
+);
+
+CREATE TABLE IF NOT EXISTS paper_job (
+  id TEXT PRIMARY KEY,
+  status TEXT NOT NULL,
+  symbol TEXT,
+  strategy TEXT,
+  strategy_id TEXT,
+  period TEXT,
+  poll_seconds BIGINT,
+  initial_balance NUMERIC,
+  balance NUMERIC,
+  quantity NUMERIC,
+  last_price NUMERIC,
+  last_timestamp BIGINT,
+  fees NUMERIC,
+  return_pct NUMERIC,
+  trade_count BIGINT,
+  order_count BIGINT,
+  fee_template_id TEXT,
+  fee_template_name TEXT,
+  fee_mode TEXT,
+  fee_value NUMERIC,
+  buy_pct NUMERIC,
+  add_pct NUMERIC,
+  sell_pct NUMERIC,
+  max_position_pct NUMERIC,
+  stop_loss_pct NUMERIC,
+  take_profit_pct NUMERIC,
+  trail_stop_pct NUMERIC,
+  spec_json TEXT,
+  started_at BIGINT,
+  updated_at BIGINT,
+  ended_at BIGINT
 );
 
 CREATE TABLE IF NOT EXISTS paper_order (
-  session_id TEXT NOT NULL,
+  job_id TEXT NOT NULL,
   order_id BIGINT NOT NULL,
   timestamp BIGINT,
   side TEXT,
   price NUMERIC,
   quantity NUMERIC,
-  PRIMARY KEY (session_id, order_id)
+  PRIMARY KEY (job_id, order_id)
 );
 
-CREATE TABLE IF NOT EXISTS paper_position (
-  session_id TEXT NOT NULL,
-  order_id BIGINT NOT NULL,
-  price NUMERIC,
+CREATE TABLE IF NOT EXISTS paper_trade (
+  job_id TEXT NOT NULL,
+  trade_id BIGINT NOT NULL,
+  buy_time BIGINT,
+  sell_time BIGINT,
+  buy_date TEXT,
+  sell_date TEXT,
+  buy_price NUMERIC,
+  sell_price NUMERIC,
   quantity NUMERIC,
-  buy_fee NUMERIC,
-  timestamp BIGINT,
-  PRIMARY KEY (session_id, order_id)
+  profit NUMERIC,
+  profit_rate NUMERIC,
+  hold_days BIGINT,
+  PRIMARY KEY (job_id, trade_id)
 );
 
 CREATE TABLE IF NOT EXISTS strategy (

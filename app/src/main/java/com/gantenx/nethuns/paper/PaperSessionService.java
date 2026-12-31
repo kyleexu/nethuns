@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import com.gantenx.nethuns.MarketData;
 import com.gantenx.nethuns.backtest.BacktestRequest;
 import com.gantenx.nethuns.backtest.CompiledStrategy;
+import com.gantenx.nethuns.backtest.JobRequest;
 import com.gantenx.nethuns.backtest.StrategyCompiler;
 import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.enums.Symbol;
@@ -32,9 +33,13 @@ import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.config.TradingConfig;
 import com.gantenx.nethuns.engine.executor.PaperLiveSession;
 import com.gantenx.nethuns.engine.executor.PaperRuntime;
+import com.gantenx.nethuns.engine.export.ReportPayloadBuilder;
 import com.gantenx.nethuns.engine.model.Order;
 import com.gantenx.nethuns.engine.model.Position;
 import com.gantenx.nethuns.engine.model.ReportOrder;
+import com.gantenx.nethuns.engine.model.ReportTrade;
+import com.gantenx.nethuns.engine.model.Trade;
+import com.gantenx.nethuns.engine.model.TradeRecord;
 import com.gantenx.nethuns.execution.BrokerFactory;
 import com.gantenx.nethuns.execution.ExecutionSource;
 import com.gantenx.nethuns.execution.paper.PaperBroker;
@@ -133,6 +138,13 @@ public class PaperSessionService {
         paper.feeMode = trading.getFeeMode().name();
         paper.feeValue = trading.getFeeValue();
         paper.addPct = addPct;
+        paper.buyPct = request.getBuyPct();
+        paper.sellPct = request.getSellPct();
+        paper.maxPositionPct = request.getMaxPositionPct();
+        paper.stopLossPct = request.getStopLossPct();
+        paper.takeProfitPct = request.getTakeProfitPct();
+        paper.trailStopPct = request.getTrailStopPct();
+        paper.specJson = JobRequest.specJson(request);
         paper.broker = broker;
         paper.session = session;
         paper.running = true;
@@ -273,13 +285,9 @@ public class PaperSessionService {
         if (paper.broker == null || paper.session == null) {
             return;
         }
-        AccountSnapshot snapshot = paper.broker.snapshot(paper.symbol);
-        repository.saveSnapshot(paper.id, status, paper.symbol, paper.strategyId,
-                paper.period == null ? "1d" : paper.period.getDesc(), paper.pollSeconds, paper.broker.getBalance(),
-                paper.broker.currentQuantity(paper.symbol), snapshot.getCurrentPrice(paper.symbol),
-                paper.session.getLastTimestamp(), paper.startedAt, paper.initialBalance, paper.feeTemplateId,
-                paper.feeTemplateName, paper.feeMode, paper.feeValue, paper.addPct, paper.broker.currentOrders(),
-                paper.broker.currentPositions(paper.symbol));
+        PaperSession snapshot = liveSnapshot(paper, status);
+        withEquity(snapshot);
+        repository.saveSnapshot(snapshot, paper.broker.currentOrders(), paper.broker.currentTrades());
     }
 
     private PaperSession liveSnapshot(LivePaper paper, String status) {
@@ -289,6 +297,7 @@ public class PaperSessionService {
         body.setStatus(status);
         body.setSymbol(paper.symbol.name());
         body.setStrategyId(paper.strategyId);
+        body.setStrategy(paper.strategyName);
         body.setStrategyName(paper.strategyName);
         body.setPeriod(paper.period == null ? "1d" : paper.period.getDesc());
         body.setPollSeconds(paper.pollSeconds);
@@ -306,15 +315,29 @@ public class PaperSessionService {
         body.setFeeTemplateName(paper.feeTemplateName);
         body.setFeeMode(paper.feeMode);
         body.setFeeValue(paper.feeValue);
+        body.setBuyPct(paper.buyPct);
         body.setAddPct(paper.addPct);
-        body.setOrders(orderRows(paper.broker.currentOrders()));
+        body.setSellPct(paper.sellPct);
+        body.setMaxPositionPct(paper.maxPositionPct);
+        body.setStopLossPct(paper.stopLossPct);
+        body.setTakeProfitPct(paper.takeProfitPct);
+        body.setTrailStopPct(paper.trailStopPct);
+        body.setSpecJson(paper.specJson);
+        body.setFees(paper.broker.getTotalFees());
+        List<Order> orders = paper.broker.currentOrders();
+        List<Trade> trades = paper.broker.currentTrades();
+        body.setOrders(orderRows(orders));
+        body.setTrades(tradeRows(trades));
         body.setPositions(positionRows(paper.broker.currentPositions(paper.symbol)));
+        body.setOrderCount(orders == null ? 0 : orders.size());
+        body.setTradeCount(trades == null ? 0 : trades.size());
         return body;
     }
 
     private PaperSession summary(PaperSession session) {
         PaperSession row = withEquity(session);
         row.setOrders(new ArrayList<PaperOrder>());
+        row.setTrades(new ArrayList<ReportTrade>());
         row.setPositions(new ArrayList<PaperPosition>());
         return row;
     }
@@ -479,6 +502,12 @@ public class PaperSessionService {
         return rows;
     }
 
+    private static List<ReportTrade> tradeRows(List<Trade> trades) {
+        TradeRecord record = new TradeRecord();
+        record.setRecords(trades);
+        return ReportPayloadBuilder.tradeRows(record);
+    }
+
     private static List<PaperPosition> positionRows(List<Position> positions) {
         List<PaperPosition> rows = new ArrayList<PaperPosition>();
         if (positions == null) {
@@ -521,6 +550,13 @@ public class PaperSessionService {
         private String feeMode;
         private BigDecimal feeValue;
         private BigDecimal addPct;
+        private BigDecimal buyPct;
+        private BigDecimal sellPct;
+        private BigDecimal maxPositionPct;
+        private BigDecimal stopLossPct;
+        private BigDecimal takeProfitPct;
+        private BigDecimal trailStopPct;
+        private String specJson;
         private volatile boolean running;
         private Thread worker;
         private PaperLiveSession session;

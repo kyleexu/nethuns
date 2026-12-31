@@ -18,7 +18,7 @@ public class ReportSummary {
     private Integer orderCount;
     private String exportedAt;
     private long modifiedAt;
-    private String paramsJson;
+    private String specJson;
     private BigDecimal fees;
     private Integer winCount;
     private Integer lossCount;
@@ -145,12 +145,12 @@ public class ReportSummary {
         this.buyHoldReturnPct = buyHoldReturnPct;
     }
 
-    public String getParamsJson() {
-        return paramsJson;
+    public String getSpecJson() {
+        return specJson;
     }
 
-    public void setParamsJson(String paramsJson) {
-        this.paramsJson = paramsJson;
+    public void setSpecJson(String specJson) {
+        this.specJson = specJson;
     }
 
     public BigDecimal getFees() {

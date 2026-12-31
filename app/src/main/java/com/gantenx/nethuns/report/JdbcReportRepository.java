@@ -7,6 +7,7 @@ import java.util.List;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
+import com.gantenx.nethuns.commons.utils.DateUtils;
 import com.gantenx.nethuns.engine.model.ReportOrder;
 import com.gantenx.nethuns.engine.model.ReportTrade;
 import com.gantenx.nethuns.engine.model.Summary;
@@ -21,35 +22,37 @@ public class JdbcReportRepository implements ReportRepository {
     }
 
     @Override
-    public void save(ReportSummary summary, String paramsJson, List<ReportOrder> orders, List<ReportTrade> trades) {
+    public void save(ReportSummary summary, List<ReportOrder> orders, List<ReportTrade> trades) {
+        long now = summary.getModifiedAt() > 0 ? summary.getModifiedAt() : System.currentTimeMillis();
         jdbc.update(
-                "INSERT INTO report (id, symbol, strategy, strategy_id, period, start_date, end_date, "
-                        + "initial_balance, final_balance, return_pct, buy_hold_return_pct, trade_count, order_count, exported_at, "
-                        + "modified_at, params_json, fees, win_count, loss_count, win_rate, max_drawdown_pct) "
-                        + "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT (id) DO UPDATE SET "
-                        + "symbol=excluded.symbol, strategy=excluded.strategy, "
-                        + "strategy_id=excluded.strategy_id, period=excluded.period, "
-                        + "start_date=excluded.start_date, end_date=excluded.end_date, "
-                        + "initial_balance=excluded.initial_balance, final_balance=excluded.final_balance, "
-                        + "return_pct=excluded.return_pct, buy_hold_return_pct=excluded.buy_hold_return_pct, "
+                "INSERT INTO backtest_job (id, status, symbol, strategy, strategy_id, period, start_date, end_date, "
+                        + "initial_balance, final_balance, return_pct, buy_hold_return_pct, fees, trade_count, order_count, "
+                        + "win_count, loss_count, win_rate, max_drawdown_pct, spec_json, created_at, updated_at) "
+                        + "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT (id) DO UPDATE SET "
+                        + "status='SUCCEEDED', symbol=excluded.symbol, strategy=excluded.strategy, "
+                        + "strategy_id=excluded.strategy_id, period=excluded.period, start_date=excluded.start_date, "
+                        + "end_date=excluded.end_date, initial_balance=excluded.initial_balance, "
+                        + "final_balance=excluded.final_balance, return_pct=excluded.return_pct, "
+                        + "buy_hold_return_pct=excluded.buy_hold_return_pct, fees=excluded.fees, "
                         + "trade_count=excluded.trade_count, order_count=excluded.order_count, "
-                        + "exported_at=excluded.exported_at, modified_at=excluded.modified_at, "
-                        + "params_json=excluded.params_json, fees=excluded.fees, "
                         + "win_count=excluded.win_count, loss_count=excluded.loss_count, win_rate=excluded.win_rate, "
-                        + "max_drawdown_pct=excluded.max_drawdown_pct",
-                summary.getId(), summary.getSymbol(), summary.getStrategy(), summary.getStrategyId(), summary.getPeriod(),
-                summary.getStartDate(), summary.getEndDate(), summary.getInitialBalance(), summary.getFinalBalance(),
-                summary.getReturnPct(), summary.getBuyHoldReturnPct(), summary.getTradeCount(), summary.getOrderCount(),
-                summary.getExportedAt(), summary.getModifiedAt(), paramsJson, summary.getFees(), summary.getWinCount(),
-                summary.getLossCount(), summary.getWinRate(), summary.getMaxDrawdownPct());
+                        + "max_drawdown_pct=excluded.max_drawdown_pct, "
+                        + "spec_json=COALESCE(excluded.spec_json, backtest_job.spec_json), "
+                        + "updated_at=excluded.updated_at",
+                summary.getId(), "SUCCEEDED", summary.getSymbol(), summary.getStrategy(), summary.getStrategyId(),
+                summary.getPeriod(), summary.getStartDate(), summary.getEndDate(), summary.getInitialBalance(),
+                summary.getFinalBalance(), summary.getReturnPct(), summary.getBuyHoldReturnPct(), summary.getFees(),
+                summary.getTradeCount(), summary.getOrderCount(), summary.getWinCount(), summary.getLossCount(),
+                summary.getWinRate(), summary.getMaxDrawdownPct(), summary.getSpecJson(), now, now);
         replaceOrders(summary.getId(), orders);
         replaceTrades(summary.getId(), trades);
     }
 
     private static final String SELECT =
             "SELECT id, symbol, strategy, strategy_id, period, start_date, end_date, initial_balance, "
-                    + "final_balance, return_pct, buy_hold_return_pct, trade_count, order_count, exported_at, modified_at, "
-                    + "params_json, fees, win_count, loss_count, win_rate, max_drawdown_pct FROM report";
+                    + "final_balance, return_pct, buy_hold_return_pct, trade_count, order_count, updated_at, "
+                    + "spec_json, fees, win_count, loss_count, win_rate, max_drawdown_pct FROM backtest_job "
+                    + "WHERE status = 'SUCCEEDED'";
 
     private static final RowMapper<ReportSummary> MAPPER = new RowMapper<ReportSummary>() {
         @Override
@@ -68,9 +71,8 @@ public class JdbcReportRepository implements ReportRepository {
             summary.setBuyHoldReturnPct(getDecimal(rs, "buy_hold_return_pct"));
             summary.setTradeCount(getInt(rs, "trade_count"));
             summary.setOrderCount(getInt(rs, "order_count"));
-            summary.setExportedAt(rs.getString("exported_at"));
-            summary.setModifiedAt(rs.getLong("modified_at"));
-            summary.setParamsJson(rs.getString("params_json"));
+            summary.setModifiedAt(rs.getLong("updated_at"));
+            summary.setSpecJson(rs.getString("spec_json"));
             summary.setFees(getDecimal(rs, "fees"));
             summary.setWinCount(getInt(rs, "win_count"));
             summary.setLossCount(getInt(rs, "loss_count"));
@@ -82,20 +84,20 @@ public class JdbcReportRepository implements ReportRepository {
 
     @Override
     public List<ReportSummary> list() {
-        return jdbc.query(SELECT + " ORDER BY modified_at DESC", MAPPER);
+        return jdbc.query(SELECT + " ORDER BY updated_at DESC", MAPPER);
     }
 
     @Override
     public ReportSummary find(String id) {
-        List<ReportSummary> rows = jdbc.query(SELECT + " WHERE id = ?", MAPPER, id);
+        List<ReportSummary> rows = jdbc.query(SELECT + " AND id = ?", MAPPER, id);
         return rows.isEmpty() ? null : rows.get(0);
     }
 
     @Override
     public void delete(String id) {
-        jdbc.update("DELETE FROM backtest_trade WHERE report_id = ?", id);
-        jdbc.update("DELETE FROM backtest_order WHERE report_id = ?", id);
-        jdbc.update("DELETE FROM report WHERE id = ?", id);
+        jdbc.update("DELETE FROM backtest_trade WHERE job_id = ?", id);
+        jdbc.update("DELETE FROM backtest_order WHERE job_id = ?", id);
+        jdbc.update("DELETE FROM backtest_job WHERE id = ?", id);
     }
 
     @Override
@@ -134,57 +136,56 @@ public class JdbcReportRepository implements ReportRepository {
         return stats;
     }
 
-    private void replaceOrders(String reportId, List<ReportOrder> orders) {
-        jdbc.update("DELETE FROM backtest_order WHERE report_id = ?", reportId);
+    private void replaceOrders(String jobId, List<ReportOrder> orders) {
+        jdbc.update("DELETE FROM backtest_order WHERE job_id = ?", jobId);
         if (orders == null) {
             return;
         }
         for (int i = 0; i < orders.size(); i++) {
             ReportOrder order = orders.get(i);
             jdbc.update(
-                    "INSERT INTO backtest_order (report_id, order_index, timestamp, trade_date, side, price, quantity) "
-                            + "VALUES (?,?,?,?,?,?,?)",
-                    reportId, i, order.getT(), order.getDate(), order.getSide(), order.getPrice(), order.getQuantity());
+                    "INSERT INTO backtest_order (job_id, order_id, timestamp, side, price, quantity) VALUES (?,?,?,?,?,?)",
+                    jobId, i + 1L, order.getT(), order.getSide(), order.getPrice(), order.getQuantity());
         }
     }
 
-    private void replaceTrades(String reportId, List<ReportTrade> trades) {
-        jdbc.update("DELETE FROM backtest_trade WHERE report_id = ?", reportId);
+    private void replaceTrades(String jobId, List<ReportTrade> trades) {
+        jdbc.update("DELETE FROM backtest_trade WHERE job_id = ?", jobId);
         if (trades == null) {
             return;
         }
         for (int i = 0; i < trades.size(); i++) {
             ReportTrade trade = trades.get(i);
             jdbc.update(
-                    "INSERT INTO backtest_trade (report_id, trade_index, buy_time, sell_time, buy_date, sell_date, buy_price, "
+                    "INSERT INTO backtest_trade (job_id, trade_id, buy_time, sell_time, buy_date, sell_date, buy_price, "
                             + "sell_price, quantity, profit, profit_rate, hold_days) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
-                    reportId, i, trade.getBuyTime(), trade.getSellTime(), trade.getBuyDate(), trade.getSellDate(),
+                    jobId, i + 1L, trade.getBuyTime(), trade.getSellTime(), trade.getBuyDate(), trade.getSellDate(),
                     trade.getBuyPrice(), trade.getSellPrice(), trade.getQuantity(), trade.getProfit(),
                     trade.getProfitRate(), trade.getHoldDays());
         }
     }
 
-    private List<ReportOrder> loadOrders(String reportId) {
+    private List<ReportOrder> loadOrders(String jobId) {
         return jdbc.query(
-                "SELECT timestamp, trade_date, side, price, quantity FROM backtest_order WHERE report_id = ? ORDER BY order_index",
+                "SELECT timestamp, side, price, quantity FROM backtest_order WHERE job_id = ? ORDER BY order_id",
                 new RowMapper<ReportOrder>() {
                     @Override
                     public ReportOrder mapRow(ResultSet rs, int rowNum) throws SQLException {
                         ReportOrder row = new ReportOrder();
                         row.setT(rs.getLong("timestamp"));
-                        row.setDate(rs.getString("trade_date"));
+                        row.setDate(DateUtils.getDate(row.getT()));
                         row.setSide(rs.getString("side"));
                         row.setPrice(getDecimal(rs, "price"));
                         row.setQuantity(getDecimal(rs, "quantity"));
                         return row;
                     }
-                }, reportId);
+                }, jobId);
     }
 
-    private List<ReportTrade> loadTrades(String reportId) {
+    private List<ReportTrade> loadTrades(String jobId) {
         return jdbc.query(
                 "SELECT buy_date, sell_date, buy_price, sell_price, quantity, profit, profit_rate, hold_days "
-                        + "FROM backtest_trade WHERE report_id = ? ORDER BY trade_index",
+                        + "FROM backtest_trade WHERE job_id = ? ORDER BY trade_id",
                 new RowMapper<ReportTrade>() {
                     @Override
                     public ReportTrade mapRow(ResultSet rs, int rowNum) throws SQLException {
@@ -199,10 +200,10 @@ public class JdbcReportRepository implements ReportRepository {
                         row.setHoldDays(rs.getLong("hold_days"));
                         return row;
                     }
-                }, reportId);
+                }, jobId);
     }
 
-    private static BigDecimal getDecimal(ResultSet rs, String column) throws SQLException {
+    static BigDecimal getDecimal(ResultSet rs, String column) throws SQLException {
         BigDecimal value = rs.getBigDecimal(column);
         return rs.wasNull() ? null : value;
     }

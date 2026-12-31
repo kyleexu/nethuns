@@ -6,9 +6,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import com.gantenx.nethuns.MarketData;
 import com.gantenx.nethuns.backtest.BacktestJob;
@@ -16,6 +13,7 @@ import com.gantenx.nethuns.backtest.BacktestJobRepository;
 import com.gantenx.nethuns.backtest.BacktestRequest;
 import com.gantenx.nethuns.backtest.BacktestService;
 import com.gantenx.nethuns.backtest.CompiledStrategy;
+import com.gantenx.nethuns.backtest.JobRequest;
 import com.gantenx.nethuns.backtest.ReportParams;
 import com.gantenx.nethuns.backtest.StrategyCompiler;
 import com.gantenx.nethuns.commons.enums.Period;
@@ -30,39 +28,20 @@ import com.gantenx.nethuns.engine.model.Order;
 import com.gantenx.nethuns.engine.model.ReportOrder;
 import com.gantenx.nethuns.engine.model.Summary;
 import com.gantenx.nethuns.engine.model.TradeRecord;
-import com.google.gson.Gson;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @Service
 public class ReportCatalog {
 
-    private static final Gson GSON = new Gson();
-
     private final ReportRepository repository;
     private final MarketData marketData;
-    private BacktestJobRepository jobs;
+    private final BacktestJobRepository jobs;
 
-    public ReportCatalog(ReportRepository repository, MarketData marketData) {
+    public ReportCatalog(ReportRepository repository, MarketData marketData, BacktestJobRepository jobs) {
         this.repository = repository;
         this.marketData = marketData;
-    }
-
-    @Autowired(required = false)
-    void setJobs(BacktestJobRepository jobs) {
         this.jobs = jobs;
-    }
-
-    /** Fills columns, params and orders for reports stored before those tables existed. */
-    @EventListener(ApplicationReadyEvent.class)
-    public void backfillStoredReports() {
-        for (ReportSummary report : repository.list()) {
-            try {
-                backfill(report);
-            } catch (RuntimeException e) {
-                log.warn("Skip backfilling report {}", report.getId(), e);
-            }
-        }
     }
 
     public String save(String reportId, BacktestRequest request, Period period, CompiledStrategy compiled,
@@ -73,6 +52,7 @@ public class ReportCatalog {
         if (klineMap == null || klineMap.isEmpty()) {
             throw new IllegalStateException("no kline data to save");
         }
+        jobs.ensureRequest(reportId, request);
         List<Long> timestamps = new ArrayList<Long>(klineMap.keySet());
         Collections.sort(timestamps);
         Symbol symbol = Symbol.valueOf(request.getSymbol());
@@ -99,9 +79,9 @@ public class ReportCatalog {
         row.setMaxDrawdownPct(summary.getMaxDrawdownPct());
         row.setExportedAt(exportedAt(now));
         row.setModifiedAt(now);
-        row.setParamsJson(GSON.toJson(request));
-        repository.save(row, row.getParamsJson(), ReportPayloadBuilder.orderRows(record),
-                ReportPayloadBuilder.tradeRows(record));
+        row.setSpecJson(JobRequest.specJson(request));
+        jobs.applyResults(reportId, row);
+        repository.save(row, ReportPayloadBuilder.orderRows(record), ReportPayloadBuilder.tradeRows(record));
         return reportId;
     }
 
@@ -134,100 +114,30 @@ public class ReportCatalog {
             throw new ReportNotFoundException("report not found");
         }
         repository.delete(id);
-        if (jobs != null) {
-            jobs.deleteByReportId(id);
-        }
-    }
-
-    private void backfill(ReportSummary report) {
-        BacktestReport payload = repository.load(report.getId());
-        boolean changed = false;
-        if (report.getStrategy() == null || report.getBuyHoldReturnPct() == null || report.getWinRate() == null
-                || report.getParamsJson() == null || report.getParamsJson().trim().isEmpty()) {
-            fillFromPayload(report, payload);
-            fillFromJob(report);
-            changed = true;
-        }
-        if (changed) {
-            repository.save(report, report.getParamsJson(), payload.getOrders(), payload.getTrades());
-        }
-    }
-
-    private void fillFromPayload(ReportSummary report, BacktestReport payload) {
-        if (report.getStrategy() == null) {
-            report.setStrategy(payload.getStrategy());
-        }
-        if (report.getPeriod() == null) {
-            report.setPeriod(payload.getPeriod());
-        }
-        ReportParams params = payload.getParams();
-        if (report.getStrategyId() == null && params != null) {
-            report.setStrategyId(params.getStrategyId());
-        }
-        Summary stats = payload.getSummary();
-        if (stats != null) {
-            if (report.getBuyHoldReturnPct() == null) {
-                report.setBuyHoldReturnPct(stats.getBuyHoldReturnPct());
-            }
-            if (report.getFees() == null) {
-                report.setFees(stats.getFees());
-            }
-            if (report.getWinCount() == null) {
-                report.setWinCount(stats.getWinCount());
-            }
-            if (report.getLossCount() == null) {
-                report.setLossCount(stats.getLossCount());
-            }
-            if (report.getWinRate() == null) {
-                report.setWinRate(stats.getWinRate());
-            }
-            if (report.getMaxDrawdownPct() == null) {
-                report.setMaxDrawdownPct(stats.getMaxDrawdownPct());
-            }
-        }
-        if ((report.getParamsJson() == null || report.getParamsJson().trim().isEmpty()) && params != null) {
-            report.setParamsJson(GSON.toJson(requestFrom(report, params)));
-        }
-    }
-
-    private void fillFromJob(ReportSummary report) {
-        if (jobs == null) {
-            return;
-        }
-        for (BacktestJob job : jobs.list()) {
-            if (!report.getId().equals(job.getReportId())) {
-                continue;
-            }
-            if (report.getStrategy() == null) {
-                report.setStrategy(job.getStrategy());
-            }
-            if (report.getPeriod() == null) {
-                report.setPeriod(job.getPeriod());
-            }
-            if ((report.getParamsJson() == null || report.getParamsJson().trim().isEmpty())
-                    && job.getParamsJson() != null) {
-                report.setParamsJson(job.getParamsJson());
-                try {
-                    if (report.getStrategyId() == null) {
-                        report.setStrategyId(GSON.fromJson(job.getParamsJson(), BacktestRequest.class).getStrategyId());
-                    }
-                } catch (RuntimeException ignored) {
-                    // Older jobs may have no params.
-                }
-            }
-            return;
-        }
     }
 
     private void attachChart(ReportSummary stored, BacktestReport payload) {
-        ReportParams params = paramsOf(stored, payload);
+        BacktestJob job = jobs.find(stored.getId());
+        ReportParams params = job == null ? new ReportParams() : JobRequest.paramsOf(job);
         payload.setParams(params);
         try {
             Map<Long, Candle> klineMap = loadKlines(stored);
             if (klineMap == null || klineMap.isEmpty()) {
                 return;
             }
-            BacktestRequest request = requestFrom(stored, params);
+            BacktestRequest request = job == null ? requestFrom(stored, params) : JobRequest.requestOf(job);
+            if (stored.getSymbol() != null) {
+                request.setSymbol(stored.getSymbol());
+            }
+            if (stored.getPeriod() != null) {
+                request.setPeriod(stored.getPeriod());
+            }
+            if (stored.getStartDate() != null) {
+                request.setStartDate(stored.getStartDate());
+            }
+            if (stored.getEndDate() != null) {
+                request.setEndDate(stored.getEndDate());
+            }
             ExecutorConfig config = ExecutorConfig.defaultConfig();
             StrategyCompiler.applyRiskAndSize(request, config);
             CompiledStrategy compiled = StrategyCompiler.compile(request, klineMap, config);
@@ -257,30 +167,9 @@ public class ReportCatalog {
                 BacktestService.parseDate(stored.getEndDate()));
     }
 
-    private ReportParams paramsOf(ReportSummary stored, BacktestReport payload) {
-        if (stored.getParamsJson() != null && !stored.getParamsJson().trim().isEmpty()) {
-            try {
-                return reportParams(GSON.fromJson(stored.getParamsJson(), BacktestRequest.class), null);
-            } catch (RuntimeException ignored) {
-                // Fall through to payload params.
-            }
-        }
-        return payload.getParams() == null ? new ReportParams() : payload.getParams();
-    }
-
     private BacktestRequest requestFrom(ReportSummary stored, ReportParams params) {
-        BacktestRequest request = null;
-        if (stored.getParamsJson() != null && !stored.getParamsJson().trim().isEmpty()) {
-            try {
-                request = GSON.fromJson(stored.getParamsJson(), BacktestRequest.class);
-            } catch (RuntimeException ignored) {
-                request = null;
-            }
-        }
-        if (request == null) {
-            request = new BacktestRequest();
-            copyParams(request, params);
-        }
+        BacktestRequest request = new BacktestRequest();
+        copyParams(request, params);
         if (stored.getSymbol() != null) {
             request.setSymbol(stored.getSymbol());
         }

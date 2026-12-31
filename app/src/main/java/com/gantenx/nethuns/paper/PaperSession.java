@@ -1,15 +1,17 @@
 package com.gantenx.nethuns.paper;
 
 import java.math.BigDecimal;
-
 import java.util.ArrayList;
 import java.util.List;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.gantenx.nethuns.engine.model.ReportTrade;
 
 public class PaperSession {
 
     private String id;
     private String status;
     private String symbol;
+    private String strategy;
     private String strategyId;
     private String strategyName;
     private String period;
@@ -24,12 +26,23 @@ public class PaperSession {
     private BigDecimal initialBalance;
     private BigDecimal equity;
     private BigDecimal returnPct;
+    private BigDecimal fees;
+    private Integer tradeCount;
+    private Integer orderCount;
     private String feeTemplateId;
     private String feeTemplateName;
     private String feeMode;
     private BigDecimal feeValue;
+    private BigDecimal buyPct;
     private BigDecimal addPct;
+    private BigDecimal sellPct;
+    private BigDecimal maxPositionPct;
+    private BigDecimal stopLossPct;
+    private BigDecimal takeProfitPct;
+    private BigDecimal trailStopPct;
+    private String specJson;
     private List<PaperOrder> orders = new ArrayList<PaperOrder>();
+    private List<ReportTrade> trades = new ArrayList<ReportTrade>();
     private List<PaperPosition> positions = new ArrayList<PaperPosition>();
 
     public String getId() {
@@ -54,6 +67,14 @@ public class PaperSession {
 
     public void setSymbol(String symbol) {
         this.symbol = symbol;
+    }
+
+    public String getStrategy() {
+        return strategy;
+    }
+
+    public void setStrategy(String strategy) {
+        this.strategy = strategy;
     }
 
     public String getStrategyId() {
@@ -168,6 +189,30 @@ public class PaperSession {
         this.returnPct = returnPct;
     }
 
+    public BigDecimal getFees() {
+        return fees;
+    }
+
+    public void setFees(BigDecimal fees) {
+        this.fees = fees;
+    }
+
+    public Integer getTradeCount() {
+        return tradeCount;
+    }
+
+    public void setTradeCount(Integer tradeCount) {
+        this.tradeCount = tradeCount;
+    }
+
+    public Integer getOrderCount() {
+        return orderCount;
+    }
+
+    public void setOrderCount(Integer orderCount) {
+        this.orderCount = orderCount;
+    }
+
     public String getFeeTemplateId() {
         return feeTemplateId;
     }
@@ -200,6 +245,14 @@ public class PaperSession {
         this.feeValue = feeValue;
     }
 
+    public BigDecimal getBuyPct() {
+        return buyPct;
+    }
+
+    public void setBuyPct(BigDecimal buyPct) {
+        this.buyPct = buyPct;
+    }
+
     public BigDecimal getAddPct() {
         return addPct;
     }
@@ -208,12 +261,69 @@ public class PaperSession {
         this.addPct = addPct;
     }
 
+    public BigDecimal getSellPct() {
+        return sellPct;
+    }
+
+    public void setSellPct(BigDecimal sellPct) {
+        this.sellPct = sellPct;
+    }
+
+    public BigDecimal getMaxPositionPct() {
+        return maxPositionPct;
+    }
+
+    public void setMaxPositionPct(BigDecimal maxPositionPct) {
+        this.maxPositionPct = maxPositionPct;
+    }
+
+    public BigDecimal getStopLossPct() {
+        return stopLossPct;
+    }
+
+    public void setStopLossPct(BigDecimal stopLossPct) {
+        this.stopLossPct = stopLossPct;
+    }
+
+    public BigDecimal getTakeProfitPct() {
+        return takeProfitPct;
+    }
+
+    public void setTakeProfitPct(BigDecimal takeProfitPct) {
+        this.takeProfitPct = takeProfitPct;
+    }
+
+    public BigDecimal getTrailStopPct() {
+        return trailStopPct;
+    }
+
+    public void setTrailStopPct(BigDecimal trailStopPct) {
+        this.trailStopPct = trailStopPct;
+    }
+
+    @JsonIgnore
+    public String getSpecJson() {
+        return specJson;
+    }
+
+    public void setSpecJson(String specJson) {
+        this.specJson = specJson;
+    }
+
     public List<PaperOrder> getOrders() {
         return orders;
     }
 
     public void setOrders(List<PaperOrder> orders) {
         this.orders = orders == null ? new ArrayList<PaperOrder>() : orders;
+    }
+
+    public List<ReportTrade> getTrades() {
+        return trades;
+    }
+
+    public void setTrades(List<ReportTrade> trades) {
+        this.trades = trades == null ? new ArrayList<ReportTrade>() : trades;
     }
 
     public List<PaperPosition> getPositions() {

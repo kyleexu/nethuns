@@ -6,7 +6,7 @@ import com.gantenx.nethuns.engine.model.ReportTrade;
 
 public interface ReportRepository {
 
-    void save(ReportSummary summary, String paramsJson, List<ReportOrder> orders, List<ReportTrade> trades);
+    void save(ReportSummary summary, List<ReportOrder> orders, List<ReportTrade> trades);
 
     List<ReportSummary> list();
 

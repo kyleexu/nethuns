@@ -89,6 +89,10 @@ public class PaperBroker implements Broker {
         return engine.getTrades();
     }
 
+    public BigDecimal getTotalFees() {
+        return engine.getTotalFees();
+    }
+
     public List<Position> currentPositions(Symbol symbol) {
         return engine.getPositions(symbol);
     }
