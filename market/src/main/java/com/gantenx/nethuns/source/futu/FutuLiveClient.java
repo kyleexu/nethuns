@@ -6,6 +6,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 import com.gantenx.nethuns.QuoteSnapshot;
 import com.gantenx.nethuns.commons.enums.From;
 import com.gantenx.nethuns.commons.enums.Period;
@@ -25,6 +28,14 @@ public class FutuLiveClient extends ReconnectingSocket {
     private static final Gson GSON = new Gson();
     private static final long REFRESH_MS = 5L * 60L * 1000L;
 
+    private static final long RETRY_SECONDS = 15L;
+    private static final ScheduledExecutorService RETRY = Executors.newSingleThreadScheduledExecutor(r -> {
+        Thread thread = new Thread(r, "futu-live-retry");
+        thread.setDaemon(true);
+        return thread;
+    });
+
+    private volatile boolean subscribed;
     private volatile boolean authenticated;
     private volatile long lastRefreshAt;
     private volatile WebSocket current;
@@ -43,6 +54,7 @@ public class FutuLiveClient extends ReconnectingSocket {
     protected void onOpen(WebSocket webSocket) {
         current = webSocket;
         authenticated = false;
+        subscribed = false;
         lastRefreshAt = 0L;
         try {
             FutuConfig.requireCredentials();
@@ -71,11 +83,18 @@ public class FutuLiveClient extends ReconnectingSocket {
         }
         if (root.has("ret_code") && root.get("ret_code").getAsInt() != 0) {
             log.warn("Futu live quote error: {}", text);
+            if (authenticated && !subscribed && text.contains("rate_limited")) {
+                scheduleResubscribe(webSocket);
+            }
             return;
         }
         if (!root.has("type") && root.has("ret_code") && root.get("ret_code").getAsInt() == 0 && root.has("data")
                 && root.get("data").isJsonObject() && root.getAsJsonObject("data").has("id")) {
-            log.info("Futu live quote ack: {}", root.getAsJsonObject("data").get("id").getAsString());
+            String id = root.getAsJsonObject("data").get("id").getAsString();
+            if ("sub-live".equals(id)) {
+                subscribed = true;
+            }
+            log.info("Futu live quote ack: {}", id);
         }
         QuoteSnapshot quote = LiveMarketParser.futuQuote(text);
         if (quote != null) {
@@ -91,7 +110,20 @@ public class FutuLiveClient extends ReconnectingSocket {
     @Override
     protected void onClosed() {
         authenticated = false;
+        subscribed = false;
         current = null;
+    }
+
+    private void scheduleResubscribe(final WebSocket webSocket) {
+        RETRY.schedule(new Runnable() {
+            @Override
+            public void run() {
+                if (current == webSocket && authenticated && !subscribed) {
+                    log.info("Futu live quote retrying subscription");
+                    webSocket.send(subscribeFrame());
+                }
+            }
+        }, RETRY_SECONDS, TimeUnit.SECONDS);
     }
 
     public void watchKline(Symbol symbol, Period period) {

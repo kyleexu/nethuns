@@ -65,6 +65,7 @@ public abstract class ReconnectingSocket {
         long delay = 1000L;
         while (running.get()) {
             final Object lock = new Object();
+            final long startedAt = System.currentTimeMillis();
             final AtomicBoolean opened = new AtomicBoolean(false);
             final AtomicBoolean closed = new AtomicBoolean(false);
             Request request = new Request.Builder().url(url()).build();
@@ -78,7 +79,11 @@ public abstract class ReconnectingSocket {
 
                 @Override
                 public void onMessage(WebSocket webSocket, String text) {
-                    ReconnectingSocket.this.onText(webSocket, text);
+                    try {
+                        ReconnectingSocket.this.onText(webSocket, text);
+                    } catch (RuntimeException e) {
+                        log.warn("{} dropped a message: {}", name, e.toString());
+                    }
                 }
 
                 @Override
@@ -116,11 +121,12 @@ public abstract class ReconnectingSocket {
             if (!running.get()) {
                 break;
             }
-            sleep(opened.get() ? 1000L : delay);
-            delay = Math.min(delay * 2, 15000L);
-            if (opened.get()) {
+            // Only a connection that stayed up resets the backoff, so flapping cannot hammer the server.
+            if (opened.get() && System.currentTimeMillis() - startedAt > 30_000L) {
                 delay = 1000L;
             }
+            sleep(delay);
+            delay = Math.min(delay * 2, 15000L);
         }
     }
 

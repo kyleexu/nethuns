@@ -58,6 +58,16 @@ class ApiIntegrationTest {
     }
 
     @Test
+    void allowsStrategyEditAndDeleteFromConfiguredOrigin() throws Exception {
+        mockMvc.perform(put("/api/strategies/missing").header("Origin", "http://localhost:5173")
+                .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isNotFound());
+        mockMvc.perform(delete("/api/strategies/missing").header("Origin", "http://localhost:5173"))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(delete("/api/strategies/missing").header("Origin", "http://evil.example"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void reportsLiveOrdersAreNotImplemented() throws Exception {
         mockMvc.perform(get("/api/execution")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.liveOrdersImplemented").value(false));

@@ -41,7 +41,12 @@ public final class LiveMarketHub {
         }
         quotes.put(quote.getSymbol(), quote);
         for (Listener listener : listeners) {
-            listener.onQuote(quote);
+            try {
+                listener.onQuote(quote);
+            } catch (RuntimeException e) {
+                // One broken subscriber must not take down the upstream feed.
+                listeners.remove(listener);
+            }
         }
     }
 
@@ -51,7 +56,11 @@ public final class LiveMarketHub {
         }
         candles.put(key(symbol, period), candle);
         for (Listener listener : listeners) {
-            listener.onCandle(symbol, period, candle);
+            try {
+                listener.onCandle(symbol, period, candle);
+            } catch (RuntimeException e) {
+                listeners.remove(listener);
+            }
         }
     }
 

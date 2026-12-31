@@ -20,7 +20,7 @@ public class WebConfig implements WebMvcConfigurer {
     @Override
     public void addCorsMappings(CorsRegistry registry) {
         registry.addMapping("/api/**").allowedOrigins(splitOrigins(properties.getCorsOrigins()))
-                .allowedMethods("GET", "POST", "OPTIONS").allowedHeaders("*");
+                .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS").allowedHeaders("*");
     }
 
     static String[] splitOrigins(String raw) {
