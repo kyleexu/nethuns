@@ -1,8 +1,6 @@
 package com.gantenx.nethuns.controller;
 
 import java.io.IOException;
-import java.util.LinkedHashMap;
-import java.util.Map;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -24,6 +22,8 @@ import com.gantenx.nethuns.commons.utils.DateUtils;
 import com.gantenx.nethuns.live.LiveMarketHub;
 import com.gantenx.nethuns.live.MarketStreamSupervisor;
 import com.gantenx.nethuns.market.QuoteService;
+import com.gantenx.nethuns.market.QuoteView;
+import com.gantenx.nethuns.market.StreamCandle;
 import com.gantenx.nethuns.symbol.SymbolCatalog;
 
 @RestController
@@ -66,7 +66,7 @@ public class MarketStreamController {
         Symbol symbol = symbols.requireMarketSymbol(rawSymbol);
         Period period = symbols.requirePeriod(rawSymbol, rawPeriod);
         // Resolve the first quote before opening the stream so failures surface as normal HTTP errors.
-        Map<String, Object> initial = quotes.quote(symbol.name());
+        QuoteView initial = quotes.quote(symbol.name());
         final Stream stream = new Stream(symbol, period);
         stream.open(initial);
         return stream.emitter;
@@ -88,7 +88,7 @@ public class MarketStreamController {
             this.period = period;
         }
 
-        private void open(Map<String, Object> initial) {
+        private void open(QuoteView initial) {
             Runnable cleanup = new Runnable() {
                 @Override
                 public void run() {
@@ -174,17 +174,17 @@ public class MarketStreamController {
         }
     }
 
-    private static Map<String, Object> candleBody(String symbol, String period, Candle candle) {
-        Map<String, Object> row = new LinkedHashMap<String, Object>();
-        row.put("symbol", symbol);
-        row.put("period", period);
-        row.put("t", candle.getTimestamp());
-        row.put("date", DateUtils.getDate(candle.getTimestamp()));
-        row.put("open", candle.getOpen());
-        row.put("high", candle.getHigh());
-        row.put("low", candle.getLow());
-        row.put("close", candle.getClose());
-        row.put("volume", candle.getVolume());
+    private static StreamCandle candleBody(String symbol, String period, Candle candle) {
+        StreamCandle row = new StreamCandle();
+        row.setSymbol(symbol);
+        row.setPeriod(period);
+        row.setT(candle.getTimestamp());
+        row.setDate(DateUtils.getDate(candle.getTimestamp()));
+        row.setOpen(candle.getOpen());
+        row.setHigh(candle.getHigh());
+        row.setLow(candle.getLow());
+        row.setClose(candle.getClose());
+        row.setVolume(candle.getVolume());
         return row;
     }
 }

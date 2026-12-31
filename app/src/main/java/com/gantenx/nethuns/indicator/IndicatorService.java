@@ -21,6 +21,8 @@ import com.gantenx.nethuns.backtest.StrategyCompiler;
 import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
+import com.gantenx.nethuns.commons.model.IndicatorPoint;
+import com.gantenx.nethuns.commons.model.IndicatorSeries;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.strategy.SavedStrategy;
 import com.gantenx.nethuns.strategy.StrategyRepository;
@@ -91,7 +93,7 @@ public class IndicatorService {
         return indicators.find(indicator.getId());
     }
 
-    public Map<String, Object> check(IndicatorWriteRequest request, String selfId) {
+    public IndicatorCheck check(IndicatorWriteRequest request, String selfId) {
         String id = selfId == null ? "" : selfId.trim();
         SavedIndicator indicator = fromRequest(request, id.isEmpty() ? null : id);
         if (!id.isEmpty()) {
@@ -101,17 +103,17 @@ public class IndicatorService {
         }
         validate(indicator);
         List<IndicatorSpec> specs = grounded(indicator);
-        Map<String, Object> body = new LinkedHashMap<String, Object>();
-        body.put("ok", Boolean.TRUE);
-        body.put("raw", rawGrounding(specs));
+        IndicatorCheck body = new IndicatorCheck();
+        body.setOk(true);
+        body.setRaw(rawGrounding(specs));
         return body;
     }
 
-    public Map<String, Object> usage(String id) {
+    public IndicatorUsage usage(String id) {
         get(id);
-        Map<String, Object> body = new LinkedHashMap<String, Object>();
-        body.put("strategies", strategyUsers(id));
-        body.put("indicators", indicatorUsers(id));
+        IndicatorUsage body = new IndicatorUsage();
+        body.setStrategies(strategyUsers(id));
+        body.setIndicators(indicatorUsers(id));
         return body;
     }
 
@@ -120,26 +122,26 @@ public class IndicatorService {
         if (existing.isBuiltin()) {
             throw new IllegalArgumentException("builtin indicator cannot be deleted");
         }
-        List<Map<String, String>> combos = indicatorUsers(id);
+        List<NamedItem> combos = indicatorUsers(id);
         if (!combos.isEmpty()) {
-            throw new IllegalArgumentException("indicator is used by " + combos.get(0).get("name"));
+            throw new IllegalArgumentException("indicator is used by " + combos.get(0).getName());
         }
-        List<Map<String, String>> usedBy = strategyUsers(id);
+        List<NamedItem> usedBy = strategyUsers(id);
         if (!usedBy.isEmpty()) {
-            throw new IllegalArgumentException("indicator is used by strategy " + usedBy.get(0).get("name"));
+            throw new IllegalArgumentException("indicator is used by strategy " + usedBy.get(0).getName());
         }
         indicators.delete(id);
     }
 
-    private List<Map<String, String>> indicatorUsers(String id) {
-        List<Map<String, String>> users = new ArrayList<Map<String, String>>();
+    private List<NamedItem> indicatorUsers(String id) {
+        List<NamedItem> users = new ArrayList<NamedItem>();
         for (SavedIndicator item : indicators.list()) {
             if (item.getInputs() == null) {
                 continue;
             }
             for (IndicatorInput input : item.getInputs()) {
                 if (input != null && id.equals(input.getIndicatorId())) {
-                    users.add(named(item.getId(), item.getName()));
+                    users.add(new NamedItem(item.getId(), item.getName()));
                     break;
                 }
             }
@@ -147,15 +149,15 @@ public class IndicatorService {
         return users;
     }
 
-    private List<Map<String, String>> strategyUsers(String id) {
-        List<Map<String, String>> users = new ArrayList<Map<String, String>>();
+    private List<NamedItem> strategyUsers(String id) {
+        List<NamedItem> users = new ArrayList<NamedItem>();
         for (SavedStrategy strategy : strategies.list()) {
             if (strategy.getIndicators() == null) {
                 continue;
             }
             for (IndicatorSpec spec : strategy.getIndicators()) {
                 if (spec != null && id.equals(spec.getLibraryId())) {
-                    users.add(named(strategy.getId(), strategy.getName()));
+                    users.add(new NamedItem(strategy.getId(), strategy.getName()));
                     break;
                 }
             }
@@ -163,23 +165,16 @@ public class IndicatorService {
         return users;
     }
 
-    private static Map<String, String> named(String id, String name) {
-        Map<String, String> item = new LinkedHashMap<String, String>();
-        item.put("id", id);
-        item.put("name", name);
-        return item;
-    }
-
-    public List<Map<String, Object>> series(String rawSymbol, String rawPeriod, String start, String end, String ids) {
+    public List<IndicatorChart> series(String rawSymbol, String rawPeriod, String start, String end, String ids) {
         if (ids == null || ids.trim().isEmpty()) {
-            return new ArrayList<Map<String, Object>>();
+            return new ArrayList<IndicatorChart>();
         }
         Symbol symbol = symbols.requireMarketSymbol(rawSymbol);
         Period period = symbols.requirePeriod(rawSymbol, rawPeriod);
         long startTs = BacktestService.parseDate(start);
         long endTs = BacktestService.parseDate(end) + Period.D_1.getMillisecond() - 1L;
         Map<Long, Candle> klines = marketData.getKLineMap(symbol, period, startTs, endTs);
-        List<Map<String, Object>> rows = new ArrayList<Map<String, Object>>();
+        List<IndicatorChart> rows = new ArrayList<IndicatorChart>();
         for (String id : ids.split(",")) {
             String indicatorId = id.trim();
             if (indicatorId.isEmpty()) {
@@ -242,7 +237,7 @@ public class IndicatorService {
         indicators.insert(indicator);
     }
 
-    private Map<String, Object> seriesOf(SavedIndicator indicator, Map<Long, Candle> klines) {
+    private IndicatorChart seriesOf(SavedIndicator indicator, Map<Long, Candle> klines) {
         List<IndicatorSpec> specs = snapshot(indicator.getId());
         IndicatorSpec output = specs.get(specs.size() - 1);
         BacktestRequest request = new BacktestRequest();
@@ -252,7 +247,7 @@ public class IndicatorService {
         request.setExit(rule(output.getId()));
         CompiledStrategy compiled = StrategyCompiler.compile(request, klines, ExecutorConfig.defaultConfig());
         compiled.refresh();
-        List<Map<String, Object>> lines = new ArrayList<Map<String, Object>>();
+        List<IndicatorSeries> lines = new ArrayList<IndicatorSeries>();
         for (Map.Entry<String, Map<Long, Double>> entry : compiled.getChartIndicators().entrySet()) {
             String seriesId = seriesId(entry.getKey());
             if (output.getLine() != null && !output.getLine().trim().isEmpty()) {
@@ -262,16 +257,16 @@ public class IndicatorService {
             } else if (!seriesId.equals(output.getId()) && !seriesId.startsWith(output.getId() + ".")) {
                 continue;
             }
-            Map<String, Object> line = new LinkedHashMap<String, Object>();
-            line.put("name", lineName(indicator, output, seriesId));
-            line.put("values", points(entry.getValue()));
+            IndicatorSeries line = new IndicatorSeries();
+            line.setName(lineName(indicator, output, seriesId));
+            line.setValues(points(entry.getValue()));
             lines.add(line);
         }
-        Map<String, Object> row = new LinkedHashMap<String, Object>();
-        row.put("id", indicator.getId());
-        row.put("name", indicator.getName());
-        row.put("overlay", overlay(output));
-        row.put("lines", lines);
+        IndicatorChart row = new IndicatorChart();
+        row.setId(indicator.getId());
+        row.setName(indicator.getName());
+        row.setOverlay(overlay(output));
+        row.setLines(lines);
         return row;
     }
 
@@ -308,8 +303,8 @@ public class IndicatorService {
         return false;
     }
 
-    private static List<Map<String, Object>> points(Map<Long, Double> values) {
-        List<Map<String, Object>> points = new ArrayList<Map<String, Object>>();
+    private static List<IndicatorPoint> points(Map<Long, Double> values) {
+        List<IndicatorPoint> points = new ArrayList<IndicatorPoint>();
         if (values == null) {
             return points;
         }
@@ -317,9 +312,9 @@ public class IndicatorService {
             if (entry.getValue() == null) {
                 continue;
             }
-            Map<String, Object> point = new LinkedHashMap<String, Object>();
-            point.put("t", entry.getKey());
-            point.put("v", entry.getValue());
+            IndicatorPoint point = new IndicatorPoint();
+            point.setT(entry.getKey());
+            point.setV(entry.getValue());
             points.add(point);
         }
         return points;
@@ -479,8 +474,8 @@ public class IndicatorService {
         throw new IllegalArgumentException("indicator is not grounded in raw indicators");
     }
 
-    private static List<Map<String, String>> rawGrounding(List<IndicatorSpec> specs) {
-        List<Map<String, String>> raw = new ArrayList<Map<String, String>>();
+    private static List<NamedItem> rawGrounding(List<IndicatorSpec> specs) {
+        List<NamedItem> raw = new ArrayList<NamedItem>();
         Set<String> seen = new LinkedHashSet<String>();
         for (IndicatorSpec spec : specs) {
             String type = spec.getType() == null ? "" : spec.getType().trim().toUpperCase(Locale.ROOT);
@@ -491,7 +486,7 @@ public class IndicatorService {
             if (id == null || !seen.add(id)) {
                 continue;
             }
-            raw.add(named(id, spec.getName() == null ? id : spec.getName()));
+            raw.add(new NamedItem(id, spec.getName() == null ? id : spec.getName()));
         }
         return raw;
     }

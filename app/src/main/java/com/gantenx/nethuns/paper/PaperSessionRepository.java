@@ -2,9 +2,7 @@ package com.gantenx.nethuns.paper;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
@@ -60,45 +58,45 @@ public class PaperSessionRepository {
         }
     }
 
-    public List<Map<String, Object>> list() {
-        List<Map<String, Object>> sessions = jdbc.query("SELECT * FROM paper_session ORDER BY started_at DESC, updated_at DESC",
+    public List<PaperSession> list() {
+        List<PaperSession> sessions = jdbc.query("SELECT * FROM paper_session ORDER BY started_at DESC, updated_at DESC",
                 sessionMapper());
-        for (Map<String, Object> session : sessions) {
-            session.put("strategyName", strategyName(session.get("strategyId")));
+        for (PaperSession session : sessions) {
+            session.setStrategyName(strategyName(session.getStrategyId()));
         }
         return sessions;
     }
 
-    public Map<String, Object> load(String id) {
-        List<Map<String, Object>> sessions = jdbc.query("SELECT * FROM paper_session WHERE id = ?", sessionMapper(), id);
+    public PaperSession load(String id) {
+        List<PaperSession> sessions = jdbc.query("SELECT * FROM paper_session WHERE id = ?", sessionMapper(), id);
         if (sessions.isEmpty()) {
             return null;
         }
-        Map<String, Object> session = sessions.get(0);
-        session.put("strategyName", strategyName(session.get("strategyId")));
-        session.put("orders", jdbc.query("SELECT * FROM paper_order WHERE session_id = ? ORDER BY timestamp",
-                new RowMapper<Map<String, Object>>() {
+        PaperSession session = sessions.get(0);
+        session.setStrategyName(strategyName(session.getStrategyId()));
+        session.setOrders(jdbc.query("SELECT * FROM paper_order WHERE session_id = ? ORDER BY timestamp",
+                new RowMapper<PaperOrder>() {
                     @Override
-                    public Map<String, Object> mapRow(ResultSet rs, int rowNum) throws SQLException {
-                        Map<String, Object> row = new LinkedHashMap<String, Object>();
-                        row.put("orderId", rs.getLong("order_id"));
-                        row.put("t", rs.getLong("timestamp"));
-                        row.put("side", rs.getString("side"));
-                        row.put("price", rs.getDouble("price"));
-                        row.put("quantity", rs.getDouble("quantity"));
+                    public PaperOrder mapRow(ResultSet rs, int rowNum) throws SQLException {
+                        PaperOrder row = new PaperOrder();
+                        row.setOrderId(rs.getLong("order_id"));
+                        row.setT(rs.getLong("timestamp"));
+                        row.setSide(rs.getString("side"));
+                        row.setPrice(rs.getDouble("price"));
+                        row.setQuantity(rs.getDouble("quantity"));
                         return row;
                     }
                 }, id));
-        session.put("positions", jdbc.query("SELECT * FROM paper_position WHERE session_id = ? ORDER BY timestamp",
-                new RowMapper<Map<String, Object>>() {
+        session.setPositions(jdbc.query("SELECT * FROM paper_position WHERE session_id = ? ORDER BY timestamp",
+                new RowMapper<PaperPosition>() {
                     @Override
-                    public Map<String, Object> mapRow(ResultSet rs, int rowNum) throws SQLException {
-                        Map<String, Object> row = new LinkedHashMap<String, Object>();
-                        row.put("orderId", rs.getLong("order_id"));
-                        row.put("price", rs.getDouble("price"));
-                        row.put("quantity", rs.getDouble("quantity"));
-                        row.put("buyFee", rs.getDouble("buy_fee"));
-                        row.put("t", rs.getLong("timestamp"));
+                    public PaperPosition mapRow(ResultSet rs, int rowNum) throws SQLException {
+                        PaperPosition row = new PaperPosition();
+                        row.setOrderId(rs.getLong("order_id"));
+                        row.setPrice(rs.getDouble("price"));
+                        row.setQuantity(rs.getDouble("quantity"));
+                        row.setBuyFee(rs.getDouble("buy_fee"));
+                        row.setT(rs.getLong("timestamp"));
                         return row;
                     }
                 }, id));
@@ -121,46 +119,42 @@ public class PaperSessionRepository {
         jdbc.update("DELETE FROM paper_session WHERE id = ?", id);
     }
 
-    private RowMapper<Map<String, Object>> sessionMapper() {
-        return new RowMapper<Map<String, Object>>() {
+    private RowMapper<PaperSession> sessionMapper() {
+        return new RowMapper<PaperSession>() {
             @Override
-            public Map<String, Object> mapRow(ResultSet rs, int rowNum) throws SQLException {
-                Map<String, Object> row = new LinkedHashMap<String, Object>();
-                row.put("id", rs.getString("id"));
-                row.put("status", rs.getString("status"));
-                row.put("symbol", rs.getString("symbol"));
-                row.put("strategyId", rs.getString("strategy_id"));
+            public PaperSession mapRow(ResultSet rs, int rowNum) throws SQLException {
+                PaperSession row = new PaperSession();
+                row.setId(rs.getString("id"));
+                row.setStatus(rs.getString("status"));
+                row.setSymbol(rs.getString("symbol"));
+                row.setStrategyId(rs.getString("strategy_id"));
                 String period = rs.getString("period");
-                row.put("period", period == null || period.trim().isEmpty() ? "1d" : period);
-                row.put("pollSeconds", rs.getLong("poll_seconds"));
-                row.put("balance", rs.getDouble("balance"));
-                row.put("quantity", rs.getDouble("quantity"));
-                row.put("lastPrice", rs.getDouble("last_price"));
-                row.put("lastTimestamp", rs.getLong("last_timestamp"));
-                row.put("startedAt", rs.getLong("started_at"));
-                row.put("updatedAt", rs.getLong("updated_at"));
+                row.setPeriod(period == null || period.trim().isEmpty() ? "1d" : period);
+                row.setPollSeconds(rs.getLong("poll_seconds"));
+                row.setBalance(rs.getDouble("balance"));
+                row.setQuantity(rs.getDouble("quantity"));
+                row.setLastPrice(rs.getDouble("last_price"));
+                row.setLastTimestamp(rs.getLong("last_timestamp"));
+                row.setStartedAt(rs.getLong("started_at"));
+                row.setUpdatedAt(rs.getLong("updated_at"));
                 double initialBalance = rs.getDouble("initial_balance");
-                row.put("initialBalance", rs.wasNull() || initialBalance <= 0 ? 10000.0 : initialBalance);
-                row.put("feeTemplateId", rs.getString("fee_template_id"));
-                row.put("feeTemplateName", rs.getString("fee_template_name"));
-                row.put("feeMode", rs.getString("fee_mode"));
+                row.setInitialBalance(rs.wasNull() || initialBalance <= 0 ? 10000.0 : initialBalance);
+                row.setFeeTemplateId(rs.getString("fee_template_id"));
+                row.setFeeTemplateName(rs.getString("fee_template_name"));
+                row.setFeeMode(rs.getString("fee_mode"));
                 double feeValue = rs.getDouble("fee_value");
-                row.put("feeValue", rs.wasNull() ? 0.001 : feeValue);
+                row.setFeeValue(rs.wasNull() ? 0.001 : feeValue);
                 double addPct = rs.getDouble("add_pct");
                 if (!rs.wasNull()) {
-                    row.put("addPct", addPct);
+                    row.setAddPct(addPct);
                 }
                 return row;
             }
         };
     }
 
-    private String strategyName(Object strategyId) {
-        if (strategyId == null) {
-            return null;
-        }
-        String id = String.valueOf(strategyId).trim();
-        if (id.isEmpty()) {
+    private String strategyName(String strategyId) {
+        if (strategyId == null || strategyId.trim().isEmpty()) {
             return null;
         }
         List<String> names = jdbc.query("SELECT name FROM strategy WHERE id = ?",
@@ -169,7 +163,7 @@ public class PaperSessionRepository {
                     public String mapRow(ResultSet rs, int rowNum) throws SQLException {
                         return rs.getString("name");
                     }
-                }, id);
+                }, strategyId.trim());
         return names.isEmpty() ? null : names.get(0);
     }
 }

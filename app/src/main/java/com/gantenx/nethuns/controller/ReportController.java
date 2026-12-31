@@ -1,15 +1,14 @@
 package com.gantenx.nethuns.controller;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import com.gantenx.nethuns.report.BacktestReport;
 import com.gantenx.nethuns.report.ReportCatalog;
 import com.gantenx.nethuns.report.ReportSummary;
 
@@ -41,13 +40,13 @@ public class ReportController {
     }
 
     @DeleteMapping("/{id}")
-    public Map<String, String> delete(@PathVariable("id") String id) {
+    public IdResponse delete(@PathVariable("id") String id) {
         catalog.delete(id);
-        return Collections.singletonMap("id", id);
+        return IdResponse.of(id);
     }
 
     @GetMapping("/{id}")
-    public Map<String, Object> detail(@PathVariable("id") String id) {
+    public BacktestReport detail(@PathVariable("id") String id) {
         return catalog.load(id);
     }
 }

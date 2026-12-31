@@ -89,13 +89,13 @@ class ReportCatalogTest {
         assertEquals("job1", reports.get(0).getId());
         assertEquals("QQQUSD", reports.get(0).getSymbol());
         assertTrue(reports.get(0).getReturnPct() != null);
-        Map<String, Object> payload = catalog.load("job1");
-        assertEquals("QQQUSD", payload.get("symbol"));
-        assertEquals("RSI", payload.get("strategy"));
-        assertEquals(6, ((Number) ((Map<?, ?>) payload.get("params")).get("rsiPeriod")).intValue());
-        assertTrue(((List<?>) payload.get("candles")).size() > 0);
-        assertTrue(((List<?>) payload.get("indicators")).size() > 0);
-        assertTrue(((List<?>) payload.get("equity")).size() > 0);
+        BacktestReport payload = catalog.load("job1");
+        assertEquals("QQQUSD", payload.getSymbol());
+        assertEquals("RSI", payload.getStrategy());
+        assertEquals(6, payload.getParams().getRsiPeriod().intValue());
+        assertTrue(payload.getCandles().size() > 0);
+        assertTrue(payload.getIndicators().size() > 0);
+        assertTrue(payload.getEquity().size() > 0);
         assertEquals("{}", repository.payloadJson("job1"));
     }
 

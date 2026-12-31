@@ -1,8 +1,6 @@
 package com.gantenx.nethuns.controller;
 
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -13,7 +11,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import com.gantenx.nethuns.backtest.IndicatorSpec;
+import com.gantenx.nethuns.indicator.IndicatorChart;
+import com.gantenx.nethuns.indicator.IndicatorCheck;
 import com.gantenx.nethuns.indicator.IndicatorService;
+import com.gantenx.nethuns.indicator.IndicatorUsage;
 import com.gantenx.nethuns.indicator.IndicatorWriteRequest;
 import com.gantenx.nethuns.indicator.SavedIndicator;
 
@@ -33,7 +34,7 @@ public class IndicatorController {
     }
 
     @GetMapping("/series")
-    public List<Map<String, Object>> series(@RequestParam("symbol") String symbol,
+    public List<IndicatorChart> series(@RequestParam("symbol") String symbol,
             @RequestParam(value = "period", required = false, defaultValue = "1d") String period,
             @RequestParam("start") String start, @RequestParam("end") String end,
             @RequestParam(value = "ids", required = false, defaultValue = "") String ids) {
@@ -46,7 +47,7 @@ public class IndicatorController {
     }
 
     @PostMapping("/check")
-    public Map<String, Object> check(@RequestParam(value = "id", required = false) String id,
+    public IndicatorCheck check(@RequestParam(value = "id", required = false) String id,
             @RequestBody(required = false) IndicatorWriteRequest request) {
         return indicators.check(request, id);
     }
@@ -57,7 +58,7 @@ public class IndicatorController {
     }
 
     @GetMapping("/{id}/usage")
-    public Map<String, Object> usage(@PathVariable("id") String id) {
+    public IndicatorUsage usage(@PathVariable("id") String id) {
         return indicators.usage(id);
     }
 
@@ -73,10 +74,8 @@ public class IndicatorController {
     }
 
     @DeleteMapping("/{id}")
-    public Map<String, String> delete(@PathVariable("id") String id) {
+    public IdResponse delete(@PathVariable("id") String id) {
         indicators.delete(id);
-        Map<String, String> body = new LinkedHashMap<String, String>();
-        body.put("id", id);
-        return body;
+        return IdResponse.of(id);
     }
 }

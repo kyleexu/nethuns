@@ -1,7 +1,5 @@
 package com.gantenx.nethuns.market;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.stereotype.Service;
 import com.gantenx.nethuns.MarketData;
@@ -24,7 +22,7 @@ public class QuoteService {
         this.symbols = symbols;
     }
 
-    public Map<String, Object> quote(String rawSymbol) {
+    public QuoteView quote(String rawSymbol) {
         Symbol symbol = symbols.requireMarketSymbol(rawSymbol);
         long now = System.currentTimeMillis();
         QuoteSnapshot live = LiveMarketHub.get().quote(symbol.name());
@@ -47,25 +45,22 @@ public class QuoteService {
         }
     }
 
-    public Map<String, Object> toBody(QuoteSnapshot quote) {
-        Map<String, Object> body = new LinkedHashMap<String, Object>();
-        body.put("symbol", quote.getSymbol());
-        body.put("source", quote.getSource());
-        body.put("last", quote.getLast());
-        body.put("open", quote.getOpen());
-        body.put("high", quote.getHigh());
-        body.put("low", quote.getLow());
-        body.put("prevClose", quote.getPrevClose());
-        Double change = null;
-        Double changePct = null;
+    public QuoteView toBody(QuoteSnapshot quote) {
+        QuoteView body = new QuoteView();
+        body.setSymbol(quote.getSymbol());
+        body.setSource(quote.getSource());
+        body.setLast(quote.getLast());
+        body.setOpen(quote.getOpen());
+        body.setHigh(quote.getHigh());
+        body.setLow(quote.getLow());
+        body.setPrevClose(quote.getPrevClose());
         if (quote.getPrevClose() != null && quote.getPrevClose() != 0) {
-            change = quote.getLast() - quote.getPrevClose();
-            changePct = change / quote.getPrevClose() * 100.0;
+            double change = quote.getLast() - quote.getPrevClose();
+            body.setChange(change);
+            body.setChangePct(change / quote.getPrevClose() * 100.0);
         }
-        body.put("change", change);
-        body.put("changePct", changePct);
-        body.put("ts", quote.getTs());
-        body.put("stale", quote.isStale());
+        body.setTs(quote.getTs());
+        body.setStale(quote.isStale());
         return body;
     }
 

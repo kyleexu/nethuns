@@ -1,7 +1,5 @@
 package com.gantenx.nethuns.controller;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -17,49 +15,43 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(ReportNotFoundException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
-    public Map<String, String> notFound(ReportNotFoundException exception) {
-        return error(exception.getMessage());
+    public ErrorBody notFound(ReportNotFoundException exception) {
+        return ErrorBody.of(exception.getMessage());
     }
 
     @ExceptionHandler(StrategyNotFoundException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
-    public Map<String, String> strategyNotFound(StrategyNotFoundException exception) {
-        return error(exception.getMessage());
+    public ErrorBody strategyNotFound(StrategyNotFoundException exception) {
+        return ErrorBody.of(exception.getMessage());
     }
 
     @ExceptionHandler(PaperSessionNotFoundException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
-    public Map<String, String> paperNotFound(PaperSessionNotFoundException exception) {
-        return error(exception.getMessage());
+    public ErrorBody paperNotFound(PaperSessionNotFoundException exception) {
+        return ErrorBody.of(exception.getMessage());
     }
 
     @ExceptionHandler(IndicatorNotFoundException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
-    public Map<String, String> indicatorNotFound(IndicatorNotFoundException exception) {
-        return error(exception.getMessage());
+    public ErrorBody indicatorNotFound(IndicatorNotFoundException exception) {
+        return ErrorBody.of(exception.getMessage());
     }
 
     @ExceptionHandler(FeeTemplateNotFoundException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
-    public Map<String, String> feeTemplateNotFound(FeeTemplateNotFoundException exception) {
-        return error(exception.getMessage());
+    public ErrorBody feeTemplateNotFound(FeeTemplateNotFoundException exception) {
+        return ErrorBody.of(exception.getMessage());
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public Map<String, String> badRequest(IllegalArgumentException exception) {
-        return error(exception.getMessage());
+    public ErrorBody badRequest(IllegalArgumentException exception) {
+        return ErrorBody.of(exception.getMessage());
     }
 
     @ExceptionHandler(IllegalStateException.class)
     @ResponseStatus(HttpStatus.CONFLICT)
-    public Map<String, String> conflict(IllegalStateException exception) {
-        return error(exception.getMessage());
-    }
-
-    private static Map<String, String> error(String message) {
-        Map<String, String> body = new LinkedHashMap<String, String>();
-        body.put("error", message);
-        return body;
+    public ErrorBody conflict(IllegalStateException exception) {
+        return ErrorBody.of(exception.getMessage());
     }
 }

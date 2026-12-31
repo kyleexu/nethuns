@@ -11,7 +11,11 @@ import org.junit.jupiter.api.Test;
 import com.gantenx.nethuns.commons.enums.Side;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
+import com.gantenx.nethuns.commons.model.ChartCandle;
+import com.gantenx.nethuns.commons.model.IndicatorSeries;
 import com.gantenx.nethuns.engine.model.Order;
+import com.gantenx.nethuns.engine.model.ReportOrder;
+import com.gantenx.nethuns.engine.model.Summary;
 import com.gantenx.nethuns.engine.model.TradeRecord;
 
 class ReportPayloadBuilderTest {
@@ -35,17 +39,22 @@ class ReportPayloadBuilderTest {
         rsi.put(t1, 28.5);
         rsi.put(t2, 41.0);
 
-        Map<String, Object> payload = ReportPayloadBuilder.build(Symbol.QQQUSD, klines, record,
-                Collections.singletonMap("RSI", rsi), null);
-        assertEquals("QQQUSD", payload.get("symbol"));
-        assertEquals("BUY", ((Map<?, ?>) ((java.util.List<?>) payload.get("orders")).get(0)).get("side"));
-        Map<?, ?> summary = (Map<?, ?>) payload.get("summary");
-        assertTrue(summary.containsKey("winRate"));
-        assertTrue(summary.containsKey("buyHoldReturnPct"));
-        assertTrue(summary.containsKey("maxDrawdownPct"));
-        assertFalse(((java.util.List<?>) payload.get("equity")).isEmpty());
-        assertFalse(((java.util.List<?>) payload.get("buyHoldEquity")).isEmpty());
-        assertEquals("RSI", ((Map<?, ?>) ((java.util.List<?>) payload.get("indicators")).get(0)).get("name"));
+        List<Long> timestamps = new java.util.ArrayList<Long>(klines.keySet());
+        Summary summary = ReportPayloadBuilder.buildSummary(Symbol.QQQUSD, klines, timestamps, record);
+        List<ReportOrder> orders = ReportPayloadBuilder.orderRows(record);
+        List<IndicatorSeries> indicators = ReportPayloadBuilder
+                .indicatorRows(Collections.singletonMap("RSI", rsi));
+
+        assertEquals(1, orders.size());
+        assertEquals("BUY", orders.get(0).getSide());
+        assertEquals(10000.0, summary.getInitialBalance());
+        assertEquals(10100.0, summary.getFinalBalance());
+        assertEquals(0.0, summary.getWinRate());
+        assertTrue(summary.getBuyHoldReturnPct() > 0.0);
+        assertTrue(summary.getMaxDrawdownPct() >= 0.0);
+        assertFalse(ReportPayloadBuilder.equityRows(Symbol.QQQUSD, klines, record.getOrders(), 10000).isEmpty());
+        assertFalse(ReportPayloadBuilder.buyHoldEquityRows(klines, 10000).isEmpty());
+        assertEquals("RSI", indicators.get(0).getName());
     }
 
     @Test
@@ -53,9 +62,9 @@ class ReportPayloadBuilderTest {
         long t1 = 1_704_067_200_000L;
         Map<Long, Candle> klines = new LinkedHashMap<Long, Candle>();
         klines.put(t1, new Candle(t1, 100, 110, 90, 105, 1000));
-        List<Map<String, Object>> candles = ReportPayloadBuilder.candleRows(klines);
+        List<ChartCandle> candles = ReportPayloadBuilder.candleRows(klines);
         assertEquals(1, candles.size());
-        assertEquals(105.0, candles.get(0).get("close"));
+        assertEquals(105.0, candles.get(0).getClose());
         assertTrue(ReportPayloadBuilder.indicatorRows(Collections.<String, Map<Long, Double>>emptyMap()).isEmpty());
         assertFalse(ReportPayloadBuilder.buyHoldEquityRows(klines, 10000).isEmpty());
         assertFalse(ReportPayloadBuilder

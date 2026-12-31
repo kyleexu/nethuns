@@ -1,6 +1,5 @@
 package com.gantenx.nethuns.backtest;
 
-import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
@@ -197,34 +196,31 @@ public class BacktestService {
                 request.getFeeValue() == null ? 0.001 : request.getFeeValue(), 1e-6);
     }
 
-    static Map<String, Object> reportMeta(BacktestRequest request, Period period, CompiledStrategy compiled) {
-        Map<String, Object> meta = new LinkedHashMap<String, Object>();
-        meta.put("strategy", compiled.getName());
-        meta.put("period", period.getDesc());
-        Map<String, Object> params = new LinkedHashMap<String, Object>(compiled.getParams());
+    static ReportParams reportMeta(BacktestRequest request, Period period, CompiledStrategy compiled) {
+        ReportParams params = compiled.getParams();
+        params.setStrategyName(compiled.getName());
         if (request.getStrategyId() != null && !request.getStrategyId().trim().isEmpty()) {
-            params.put("strategyId", request.getStrategyId());
+            params.setStrategyId(request.getStrategyId());
         }
         if (request.getStrategyName() != null && !request.getStrategyName().trim().isEmpty()) {
-            params.put("strategyName", request.getStrategyName());
+            params.setStrategyName(request.getStrategyName());
         }
         if (request.getInitialBalance() != null) {
-            params.put("initialBalance", request.getInitialBalance());
+            params.setInitialBalance(request.getInitialBalance());
         }
         if (request.getFeeTemplateId() != null) {
-            params.put("feeTemplateId", request.getFeeTemplateId());
+            params.setFeeTemplateId(request.getFeeTemplateId());
         }
         if (request.getFeeTemplateName() != null) {
-            params.put("feeTemplateName", request.getFeeTemplateName());
+            params.setFeeTemplateName(request.getFeeTemplateName());
         }
         if (request.getFeeMode() != null) {
-            params.put("feeMode", request.getFeeMode());
+            params.setFeeMode(request.getFeeMode());
         }
         if (request.getFeeValue() != null) {
-            params.put("feeValue", request.getFeeValue());
+            params.setFeeValue(request.getFeeValue());
         }
-        meta.put("params", params);
-        return meta;
+        return params;
     }
 
     private static String strategyLabel(BacktestRequest request) {

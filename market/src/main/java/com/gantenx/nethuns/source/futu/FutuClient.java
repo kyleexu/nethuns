@@ -32,8 +32,8 @@ public class FutuClient {
     }
 
     public FutuSnapshotResponse getSnapshot(List<String> codes) {
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("code_list", codes == null ? Collections.emptyList() : codes);
+        FutuSnapshotRequest body = new FutuSnapshotRequest();
+        body.setCode_list(codes == null ? Collections.<String>emptyList() : codes);
         return post("/api/v1.0/quote/snapshot", body, FutuSnapshotResponse.class);
     }
 

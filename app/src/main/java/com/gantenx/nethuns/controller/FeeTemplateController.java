@@ -1,8 +1,6 @@
 package com.gantenx.nethuns.controller;
 
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -47,10 +45,8 @@ public class FeeTemplateController {
     }
 
     @DeleteMapping("/{id}")
-    public Map<String, String> delete(@PathVariable("id") String id) {
+    public IdResponse delete(@PathVariable("id") String id) {
         templates.delete(id);
-        Map<String, String> body = new LinkedHashMap<String, String>();
-        body.put("id", id);
-        return body;
+        return IdResponse.of(id);
     }
 }

@@ -59,10 +59,10 @@ public final class StrategyCompiler {
         String name = compiledName(request);
         RuleBasedTradingStrategy strategy = new RuleBasedTradingStrategy(name, entry, exit, config);
 
-        Map<String, Object> params = sizeParams(request, config);
-        params.put("indicators", specs);
-        params.put("entry", request.getEntry());
-        params.put("exit", request.getExit());
+        ReportParams params = sizeParams(request, config);
+        params.setIndicators(specs);
+        params.setEntry(request.getEntry());
+        params.setExit(request.getExit());
         return new CompiledStrategy(name, strategy, book.chartSeries(), params, refreshRules(book, entry, exit));
     }
 
@@ -94,17 +94,17 @@ public final class StrategyCompiler {
         return StrategyPercents.proportion(pct);
     }
 
-    private static Map<String, Object> sizeParams(BacktestRequest request, ExecutorConfig config) {
-        Map<String, Object> params = new LinkedHashMap<String, Object>();
-        params.put("stopLossPct", config.getStopLossPercentage());
-        params.put("takeProfitPct", config.getTakeProfitPercentage());
-        params.put("trailStopPct", config.getTrailStopPercentage());
-        params.put("buyPct", config.getDefaultBuyProportion().getValue());
-        params.put("addPct", config.getDefaultAddProportion().getValue());
-        params.put("sellPct", config.getDefaultSellProportion().getValue());
-        params.put("maxPositionPct", config.getMaxPositionPercentage());
+    private static ReportParams sizeParams(BacktestRequest request, ExecutorConfig config) {
+        ReportParams params = new ReportParams();
+        params.setStopLossPct(config.getStopLossPercentage());
+        params.setTakeProfitPct(config.getTakeProfitPercentage());
+        params.setTrailStopPct(config.getTrailStopPercentage());
+        params.setBuyPct((double) config.getDefaultBuyProportion().getValue());
+        params.setAddPct((double) config.getDefaultAddProportion().getValue());
+        params.setSellPct((double) config.getDefaultSellProportion().getValue());
+        params.setMaxPositionPct(config.getMaxPositionPercentage());
         if (request != null && request.getStrategyId() != null) {
-            params.put("strategyId", request.getStrategyId());
+            params.setStrategyId(request.getStrategyId());
         }
         return params;
     }
@@ -157,10 +157,10 @@ public final class StrategyCompiler {
 
         Map<String, Map<Long, Double>> charts = new LinkedHashMap<String, Map<Long, Double>>();
         charts.put("RSI " + period, rsi.getResultMap());
-        Map<String, Object> params = sizeParams(request, config);
-        params.put("rsiPeriod", period);
-        params.put("rsiBuy", buy);
-        params.put("rsiSell", sell);
+        ReportParams params = sizeParams(request, config);
+        params.setRsiPeriod(period);
+        params.setRsiBuy(buy);
+        params.setRsiSell(sell);
         return new CompiledStrategy("RSI", strategy, charts, params, new Runnable() {
             @Override
             public void run() {

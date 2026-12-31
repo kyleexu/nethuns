@@ -1,7 +1,5 @@
 package com.gantenx.nethuns.controller;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -16,12 +14,12 @@ import com.gantenx.nethuns.execution.ExecutionSource;
 public class ExecutionController {
 
     @GetMapping
-    public Map<String, Object> current() {
+    public ExecutionStatus current() {
         ExecutionSource source = ExecutionConfig.resolve(ExecutionSource.PAPER);
-        Map<String, Object> body = new LinkedHashMap<String, Object>();
-        body.put("source", source.name().toLowerCase());
-        body.put("liveOrdersImplemented", false);
-        body.put("paperSupported", true);
+        ExecutionStatus body = new ExecutionStatus();
+        body.setSource(source.name().toLowerCase());
+        body.setLiveOrdersImplemented(false);
+        body.setPaperSupported(true);
         return body;
     }
 }

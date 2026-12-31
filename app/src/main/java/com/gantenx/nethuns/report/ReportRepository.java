@@ -1,16 +1,17 @@
 package com.gantenx.nethuns.report;
 
 import java.util.List;
-import java.util.Map;
+import com.gantenx.nethuns.engine.model.ReportOrder;
+import com.gantenx.nethuns.engine.model.ReportTrade;
 
 public interface ReportRepository {
 
-    void save(ReportSummary summary, String paramsJson, String payloadJson, List<Map<String, Object>> orders,
-            List<Map<String, Object>> trades);
+    void save(ReportSummary summary, String paramsJson, String payloadJson, List<ReportOrder> orders,
+            List<ReportTrade> trades);
 
     List<ReportSummary> list();
 
-    Map<String, Object> load(String id);
+    BacktestReport load(String id);
 
     ReportSummary find(String id);
 

@@ -1,9 +1,7 @@
 package com.gantenx.nethuns.source.futu;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
@@ -178,16 +176,16 @@ public class FutuLiveClient extends ReconnectingSocket {
         String nonce = UUID.randomUUID().toString().replace("-", "");
         String signature = FutuSigner.sign(timestamp + "\n" + nonce + "\nWEBSOCKET\nws/auth",
                 FutuConfig.getPrivateKeyFile());
-        Map<String, Object> data = new LinkedHashMap<String, Object>();
-        data.put("auth_type", "appkey");
-        data.put("credential_id", FutuConfig.getAppKey());
-        data.put("authorization", signature);
-        data.put("timestamp_ms", timestamp);
-        data.put("nonce", nonce);
-        Map<String, Object> frame = new LinkedHashMap<String, Object>();
-        frame.put("id", action + "-" + timestamp);
-        frame.put("action", action);
-        frame.put("data", data);
+        FutuAuthData data = new FutuAuthData();
+        data.setAuth_type("appkey");
+        data.setCredential_id(FutuConfig.getAppKey());
+        data.setAuthorization(signature);
+        data.setTimestamp_ms(timestamp);
+        data.setNonce(nonce);
+        FutuWsFrame frame = new FutuWsFrame();
+        frame.setId(action + "-" + timestamp);
+        frame.setAction(action);
+        frame.setData(data);
         return GSON.toJson(frame);
     }
 
@@ -198,19 +196,19 @@ public class FutuLiveClient extends ReconnectingSocket {
                 quotes.add(symbol.getPath());
             }
         }
-        Map<String, Object> frame = new LinkedHashMap<String, Object>();
-        frame.put("id", "sub-live");
-        frame.put("action", "subscribe");
-        frame.put("quote", quotes);
-        List<Map<String, String>> klines = watchedKlines();
+        FutuWsFrame frame = new FutuWsFrame();
+        frame.setId("sub-live");
+        frame.setAction("subscribe");
+        frame.setQuote(quotes);
+        List<FutuKlineWatch> klines = watchedKlines();
         if (!klines.isEmpty()) {
-            frame.put("kline", klines);
+            frame.setKline(klines);
         }
         return GSON.toJson(frame);
     }
 
-    private List<Map<String, String>> watchedKlines() {
-        List<Map<String, String>> klines = new ArrayList<Map<String, String>>();
+    private List<FutuKlineWatch> watchedKlines() {
+        List<FutuKlineWatch> klines = new ArrayList<FutuKlineWatch>();
         for (String key : klineWatchers.keySet()) {
             String[] parts = key.split("\\|", 2);
             if (parts.length != 2) {
@@ -230,20 +228,20 @@ public class FutuLiveClient extends ReconnectingSocket {
         if (!authenticated || webSocket == null) {
             return;
         }
-        Map<String, Object> frame = new LinkedHashMap<String, Object>();
-        frame.put("id", action + "-" + symbol.name() + "-" + period.getDesc());
-        frame.put("action", action);
-        List<Map<String, String>> klines = new ArrayList<Map<String, String>>();
+        FutuWsFrame frame = new FutuWsFrame();
+        frame.setId(action + "-" + symbol.name() + "-" + period.getDesc());
+        frame.setAction(action);
+        List<FutuKlineWatch> klines = new ArrayList<FutuKlineWatch>();
         klines.add(klineItem(symbol, period));
-        frame.put("kline", klines);
+        frame.setKline(klines);
         webSocket.send(GSON.toJson(frame));
     }
 
-    private static Map<String, String> klineItem(Symbol symbol, Period period) {
-        Map<String, String> item = new LinkedHashMap<String, String>();
-        item.put("symbol", symbol.getPath());
-        item.put("period", LiveMarketParser.futuPeriod(period));
-        item.put("adjust", FutuConfig.getAutype() == 0 ? "none" : "forward_exclude_dividend");
+    private static FutuKlineWatch klineItem(Symbol symbol, Period period) {
+        FutuKlineWatch item = new FutuKlineWatch();
+        item.setSymbol(symbol.getPath());
+        item.setPeriod(LiveMarketParser.futuPeriod(period));
+        item.setAdjust(FutuConfig.getAutype() == 0 ? "none" : "forward_exclude_dividend");
         return item;
     }
 

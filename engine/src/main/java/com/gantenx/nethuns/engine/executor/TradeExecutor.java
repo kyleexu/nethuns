@@ -32,7 +32,6 @@ public class TradeExecutor {
     private final ExecutorConfig config;
 
     private final Map<String, Map<Long, Double>> chartIndicators = new LinkedHashMap<>();
-    private Map<String, Object> reportMeta = new LinkedHashMap<String, Object>();
 
     private final Symbol symbol;
     private final Map<Long, Candle> klineMap;
@@ -66,11 +65,6 @@ public class TradeExecutor {
         if (name != null && values != null) {
             chartIndicators.put(name, values);
         }
-        return this;
-    }
-
-    public TradeExecutor setReportMeta(Map<String, Object> meta) {
-        this.reportMeta = meta == null ? new LinkedHashMap<String, Object>() : meta;
         return this;
     }
 

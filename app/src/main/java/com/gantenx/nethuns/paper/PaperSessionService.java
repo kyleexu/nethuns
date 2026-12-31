@@ -3,9 +3,10 @@ package com.gantenx.nethuns.paper;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -19,7 +20,11 @@ import com.gantenx.nethuns.backtest.StrategyCompiler;
 import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
+import com.gantenx.nethuns.commons.model.ChartCandle;
+import com.gantenx.nethuns.commons.model.IndicatorPoint;
+import com.gantenx.nethuns.commons.model.IndicatorSeries;
 import com.gantenx.nethuns.commons.utils.DateUtils;
+import com.gantenx.nethuns.controller.IdResponse;
 import com.gantenx.nethuns.engine.broker.AccountSnapshot;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.config.TradingConfig;
@@ -27,6 +32,7 @@ import com.gantenx.nethuns.engine.executor.PaperLiveSession;
 import com.gantenx.nethuns.engine.executor.PaperRuntime;
 import com.gantenx.nethuns.engine.model.Order;
 import com.gantenx.nethuns.engine.model.Position;
+import com.gantenx.nethuns.engine.model.ReportOrder;
 import com.gantenx.nethuns.execution.BrokerFactory;
 import com.gantenx.nethuns.execution.ExecutionSource;
 import com.gantenx.nethuns.execution.paper.PaperBroker;
@@ -65,17 +71,17 @@ public class PaperSessionService {
         repository.markStopped();
     }
 
-    public synchronized Map<String, Object> start(String rawSymbol, String rawStrategyId, Long rawPollSeconds) {
+    public synchronized PaperSession start(String rawSymbol, String rawStrategyId, Long rawPollSeconds) {
         return start(rawSymbol, rawStrategyId, rawPollSeconds, null, null, null, null);
     }
 
-    public synchronized Map<String, Object> start(String rawSymbol, String rawStrategyId, Long rawPollSeconds,
+    public synchronized PaperSession start(String rawSymbol, String rawStrategyId, Long rawPollSeconds,
             Double rawInitialBalance, String rawFeeTemplateId, String rawFeeMode, Double rawFeeValue) {
         return start(rawSymbol, rawStrategyId, rawPollSeconds, rawInitialBalance, rawFeeTemplateId, rawFeeMode, rawFeeValue,
                 null);
     }
 
-    public synchronized Map<String, Object> start(String rawSymbol, String rawStrategyId, Long rawPollSeconds,
+    public synchronized PaperSession start(String rawSymbol, String rawStrategyId, Long rawPollSeconds,
             Double rawInitialBalance, String rawFeeTemplateId, String rawFeeMode, Double rawFeeValue, String rawPeriod) {
         if (rawStrategyId == null || rawStrategyId.trim().isEmpty()) {
             throw new IllegalArgumentException("strategyId is required");
@@ -141,7 +147,7 @@ public class PaperSessionService {
         return withEquity(liveSnapshot(paper, "RUNNING"));
     }
 
-    public synchronized Map<String, Object> stop(String id) {
+    public synchronized PaperSession stop(String id) {
         LivePaper paper = live.get(id);
         if (paper != null) {
             paper.running = false;
@@ -154,25 +160,24 @@ public class PaperSessionService {
             repository.markStopped(id);
             return withEquity(liveSnapshot(paper, "STOPPED"));
         }
-        Map<String, Object> stored = require(id);
-        if ("RUNNING".equals(stored.get("status"))) {
+        PaperSession stored = require(id);
+        if ("RUNNING".equals(stored.getStatus())) {
             repository.markStopped(id);
-            stored.put("status", "STOPPED");
+            stored.setStatus("STOPPED");
         }
         return stored;
     }
 
-    public List<Map<String, Object>> list() {
-        List<Map<String, Object>> sessions = repository.list();
-        List<Map<String, Object>> rows = new ArrayList<Map<String, Object>>();
-        for (Map<String, Object> stored : sessions) {
-            String id = String.valueOf(stored.get("id"));
-            LivePaper paper = live.get(id);
+    public List<PaperSession> list() {
+        List<PaperSession> sessions = repository.list();
+        List<PaperSession> rows = new ArrayList<PaperSession>();
+        for (PaperSession stored : sessions) {
+            LivePaper paper = live.get(stored.getId());
             if (paper != null && paper.running) {
                 rows.add(summary(liveSnapshot(paper, "RUNNING")));
             } else {
-                if ("RUNNING".equals(stored.get("status"))) {
-                    stored.put("status", "STOPPED");
+                if ("RUNNING".equals(stored.getStatus())) {
+                    stored.setStatus("STOPPED");
                 }
                 rows.add(summary(stored));
             }
@@ -180,13 +185,13 @@ public class PaperSessionService {
         return rows;
     }
 
-    public Map<String, Object> chart(String id) {
-        Map<String, Object> session = get(id);
-        String symbolName = String.valueOf(session.get("symbol"));
+    public PaperChart chart(String id) {
+        PaperSession session = get(id);
+        String symbolName = session.getSymbol();
         Symbol symbol = symbols.requireMarketSymbol(symbolName);
-        String periodText = session.get("period") == null ? "1d" : String.valueOf(session.get("period"));
+        String periodText = session.getPeriod() == null ? "1d" : session.getPeriod();
         Period period = symbols.requirePeriod(symbolName, periodText);
-        long startedAt = asLong(session.get("startedAt"));
+        long startedAt = session.getStartedAt() == null ? 0L : session.getStartedAt();
         long now = System.currentTimeMillis();
         long fetchStart = Math.max(0L, startedAt - lookbackDays(period) * 24L * 3600 * 1000);
         Map<Long, Candle> history = marketData.getKLineMap(symbol, period, fetchStart, now);
@@ -195,24 +200,24 @@ public class PaperSessionService {
             bars.putAll(history);
         }
         long periodMs = period.getMillisecond();
-        List<Map<String, Object>> candles = new ArrayList<Map<String, Object>>();
+        List<ChartCandle> candles = new ArrayList<ChartCandle>();
         for (Map.Entry<Long, Candle> entry : bars.entrySet()) {
             if (entry.getKey() + periodMs <= startedAt || entry.getKey() > now) {
                 continue;
             }
             candles.add(candleRow(entry.getKey(), entry.getValue()));
         }
-        Map<String, Object> body = new LinkedHashMap<String, Object>();
-        body.put("symbol", symbol.name());
-        body.put("period", period.getDesc());
-        body.put("startedAt", startedAt);
-        body.put("candles", candles);
-        body.put("indicators", indicatorRows(session, bars, candles));
-        body.put("orders", chartOrders(session.get("orders")));
+        PaperChart body = new PaperChart();
+        body.setSymbol(symbol.name());
+        body.setPeriod(period.getDesc());
+        body.setStartedAt(startedAt);
+        body.setCandles(candles);
+        body.setIndicators(indicatorRows(session, bars, candles));
+        body.setOrders(chartOrders(session.getOrders()));
         return body;
     }
 
-    public Map<String, Object> get(String id) {
+    public PaperSession get(String id) {
         LivePaper paper = live.get(id);
         if (paper != null && paper.running) {
             return withEquity(liveSnapshot(paper, "RUNNING"));
@@ -220,7 +225,7 @@ public class PaperSessionService {
         return withEquity(require(id));
     }
 
-    public synchronized Map<String, Object> delete(String id) {
+    public synchronized IdResponse delete(String id) {
         LivePaper paper = live.get(id);
         if (paper != null && paper.running) {
             throw new IllegalStateException("paper session is still running");
@@ -228,18 +233,16 @@ public class PaperSessionService {
         require(id);
         repository.delete(id);
         live.remove(id);
-        Map<String, Object> body = new LinkedHashMap<String, Object>();
-        body.put("id", id);
-        return body;
+        return IdResponse.of(id);
     }
 
-    private Map<String, Object> require(String id) {
-        Map<String, Object> stored = repository.load(id);
+    private PaperSession require(String id) {
+        PaperSession stored = repository.load(id);
         if (stored == null) {
             throw new PaperSessionNotFoundException("paper session not found");
         }
-        if ("RUNNING".equals(stored.get("status"))) {
-            stored.put("status", "STOPPED");
+        if ("RUNNING".equals(stored.getStatus())) {
+            stored.setStatus("STOPPED");
         }
         return stored;
     }
@@ -277,54 +280,53 @@ public class PaperSessionService {
                 paper.broker.currentPositions(paper.symbol));
     }
 
-    private Map<String, Object> liveSnapshot(LivePaper paper, String status) {
+    private PaperSession liveSnapshot(LivePaper paper, String status) {
         AccountSnapshot snapshot = paper.broker.snapshot(paper.symbol);
-        Map<String, Object> body = new LinkedHashMap<String, Object>();
-        body.put("id", paper.id);
-        body.put("status", status);
-        body.put("symbol", paper.symbol.name());
-        body.put("strategyId", paper.strategyId);
-        body.put("strategyName", paper.strategyName);
-        body.put("period", paper.period == null ? "1d" : paper.period.getDesc());
-        body.put("pollSeconds", paper.pollSeconds);
-        body.put("balance", paper.broker.getBalance());
-        body.put("quantity", paper.broker.currentQuantity(paper.symbol));
-        body.put("lastPrice", snapshot.getCurrentPrice(paper.symbol));
-        body.put("lastTimestamp", paper.session.getLastTimestamp());
-        body.put("startedAt", paper.startedAt);
-        body.put("updatedAt", System.currentTimeMillis());
-        body.put("initialBalance", paper.initialBalance);
-        body.put("feeTemplateId", paper.feeTemplateId);
-        body.put("feeTemplateName", paper.feeTemplateName);
-        body.put("feeMode", paper.feeMode);
-        body.put("feeValue", paper.feeValue);
-        body.put("addPct", paper.addPct);
-        body.put("orders", orderRows(paper.broker.currentOrders()));
-        body.put("positions", positionRows(paper.broker.currentPositions(paper.symbol)));
+        PaperSession body = new PaperSession();
+        body.setId(paper.id);
+        body.setStatus(status);
+        body.setSymbol(paper.symbol.name());
+        body.setStrategyId(paper.strategyId);
+        body.setStrategyName(paper.strategyName);
+        body.setPeriod(paper.period == null ? "1d" : paper.period.getDesc());
+        body.setPollSeconds(paper.pollSeconds);
+        body.setBalance(paper.broker.getBalance());
+        body.setQuantity(paper.broker.currentQuantity(paper.symbol));
+        body.setLastPrice(snapshot.getCurrentPrice(paper.symbol));
+        body.setLastTimestamp(paper.session.getLastTimestamp());
+        body.setStartedAt(paper.startedAt);
+        body.setUpdatedAt(System.currentTimeMillis());
+        body.setInitialBalance(paper.initialBalance);
+        body.setFeeTemplateId(paper.feeTemplateId);
+        body.setFeeTemplateName(paper.feeTemplateName);
+        body.setFeeMode(paper.feeMode);
+        body.setFeeValue(paper.feeValue);
+        body.setAddPct(paper.addPct);
+        body.setOrders(orderRows(paper.broker.currentOrders()));
+        body.setPositions(positionRows(paper.broker.currentPositions(paper.symbol)));
         return body;
     }
 
-    private Map<String, Object> summary(Map<String, Object> session) {
-        Map<String, Object> row = withEquity(session);
-        row.remove("orders");
-        row.remove("positions");
+    private PaperSession summary(PaperSession session) {
+        PaperSession row = withEquity(session);
+        row.setOrders(new ArrayList<PaperOrder>());
+        row.setPositions(new ArrayList<PaperPosition>());
         return row;
     }
 
-    private Map<String, Object> withEquity(Map<String, Object> session) {
-        Map<String, Object> row = new LinkedHashMap<String, Object>(session);
-        double balance = asDouble(session.get("balance"));
-        double quantity = asDouble(session.get("quantity"));
-        double lastPrice = asDouble(session.get("lastPrice"));
+    private PaperSession withEquity(PaperSession session) {
+        double balance = session.getBalance() == null ? 0 : session.getBalance();
+        double quantity = session.getQuantity() == null ? 0 : session.getQuantity();
+        double lastPrice = session.getLastPrice() == null ? 0 : session.getLastPrice();
         double equity = balance + quantity * lastPrice;
-        double initialBalance = asDouble(session.get("initialBalance"));
+        double initialBalance = session.getInitialBalance() == null ? 0 : session.getInitialBalance();
         if (initialBalance <= 0) {
             initialBalance = FeeTemplateService.DEFAULT_INITIAL_BALANCE;
         }
-        row.put("initialBalance", initialBalance);
-        row.put("equity", equity);
-        row.put("returnPct", (equity / initialBalance - 1) * 100);
-        return row;
+        session.setInitialBalance(initialBalance);
+        session.setEquity(equity);
+        session.setReturnPct((equity / initialBalance - 1) * 100);
+        return session;
     }
 
     private Map<Long, Candle> fetchCompletedBars(Symbol symbol, Period period) {
@@ -380,29 +382,28 @@ public class PaperSessionService {
         return completed;
     }
 
-    private List<Map<String, Object>> indicatorRows(Map<String, Object> session, Map<Long, Candle> bars,
-            List<Map<String, Object>> candles) {
-        List<Map<String, Object>> rows = new ArrayList<Map<String, Object>>();
-        Object strategyId = session.get("strategyId");
-        if (strategyId == null || String.valueOf(strategyId).trim().isEmpty() || bars.isEmpty()) {
+    private List<IndicatorSeries> indicatorRows(PaperSession session, Map<Long, Candle> bars, List<ChartCandle> candles) {
+        List<IndicatorSeries> rows = new ArrayList<IndicatorSeries>();
+        String strategyId = session.getStrategyId();
+        if (strategyId == null || strategyId.trim().isEmpty() || bars.isEmpty()) {
             return rows;
         }
         try {
             BacktestRequest request = new BacktestRequest();
-            request.setStrategyId(String.valueOf(strategyId));
+            request.setStrategyId(strategyId);
             strategies.applyTo(request);
             ExecutorConfig config = ExecutorConfig.defaultConfig().setAutoExport(false).setGenerateChart(false);
             StrategyCompiler.applyRiskAndSize(request, config);
             CompiledStrategy compiled = StrategyCompiler.compile(request, bars, config);
             compiled.refresh();
-            java.util.Set<Long> visible = new java.util.LinkedHashSet<Long>();
-            for (Map<String, Object> candle : candles) {
-                visible.add(asLong(candle.get("t")));
+            Set<Long> visible = new LinkedHashSet<Long>();
+            for (ChartCandle candle : candles) {
+                visible.add(candle.getT());
             }
             for (Map.Entry<String, Map<Long, Double>> entry : compiled.getChartIndicators().entrySet()) {
-                Map<String, Object> series = new LinkedHashMap<String, Object>();
-                series.put("name", entry.getKey());
-                List<Map<String, Object>> values = new ArrayList<Map<String, Object>>();
+                IndicatorSeries series = new IndicatorSeries();
+                series.setName(entry.getKey());
+                List<IndicatorPoint> values = new ArrayList<IndicatorPoint>();
                 if (entry.getValue() != null) {
                     List<Long> timestamps = new ArrayList<Long>(entry.getValue().keySet());
                     java.util.Collections.sort(timestamps);
@@ -411,13 +412,13 @@ public class PaperSessionService {
                         if (value == null || !visible.contains(timestamp)) {
                             continue;
                         }
-                        Map<String, Object> point = new LinkedHashMap<String, Object>();
-                        point.put("t", timestamp);
-                        point.put("v", value);
+                        IndicatorPoint point = new IndicatorPoint();
+                        point.setT(timestamp);
+                        point.setV(value);
                         values.add(point);
                     }
                 }
-                series.put("values", values);
+                series.setValues(values);
                 rows.add(series);
             }
         } catch (RuntimeException e) {
@@ -426,81 +427,67 @@ public class PaperSessionService {
         return rows;
     }
 
-    private static Map<String, Object> candleRow(long timestamp, Candle candle) {
-        Map<String, Object> row = new LinkedHashMap<String, Object>();
-        row.put("t", timestamp);
-        row.put("date", DateUtils.getDate(timestamp));
-        row.put("open", candle.getOpen());
-        row.put("high", candle.getHigh());
-        row.put("low", candle.getLow());
-        row.put("close", candle.getClose());
-        row.put("volume", candle.getVolume());
+    private static ChartCandle candleRow(long timestamp, Candle candle) {
+        ChartCandle row = new ChartCandle();
+        row.setT(timestamp);
+        row.setDate(DateUtils.getDate(timestamp));
+        row.setOpen(candle.getOpen());
+        row.setHigh(candle.getHigh());
+        row.setLow(candle.getLow());
+        row.setClose(candle.getClose());
+        row.setVolume(candle.getVolume());
         return row;
     }
 
-    @SuppressWarnings("unchecked")
-    private static List<Map<String, Object>> chartOrders(Object raw) {
-        List<Map<String, Object>> rows = new ArrayList<Map<String, Object>>();
-        if (!(raw instanceof List)) {
+    private static List<ReportOrder> chartOrders(List<PaperOrder> orders) {
+        List<ReportOrder> rows = new ArrayList<ReportOrder>();
+        if (orders == null) {
             return rows;
         }
-        for (Object item : (List<Object>) raw) {
-            if (!(item instanceof Map)) {
-                continue;
-            }
-            Map<String, Object> order = (Map<String, Object>) item;
-            Map<String, Object> row = new LinkedHashMap<String, Object>();
-            long timestamp = asLong(order.get("t"));
-            row.put("t", timestamp);
-            row.put("date", DateUtils.getDate(timestamp));
-            row.put("side", order.get("side"));
-            row.put("price", order.get("price"));
-            row.put("quantity", order.get("quantity"));
+        for (PaperOrder order : orders) {
+            ReportOrder row = new ReportOrder();
+            row.setT(order.getT());
+            row.setDate(DateUtils.getDate(order.getT()));
+            row.setSide(order.getSide());
+            row.setPrice(order.getPrice());
+            row.setQuantity(order.getQuantity());
             rows.add(row);
         }
         return rows;
     }
 
-    private static long asLong(Object value) {
-        return value instanceof Number ? ((Number) value).longValue() : 0L;
-    }
-
-    private static List<Map<String, Object>> orderRows(List<Order> orders) {
-        List<Map<String, Object>> rows = new ArrayList<Map<String, Object>>();
+    private static List<PaperOrder> orderRows(List<Order> orders) {
+        List<PaperOrder> rows = new ArrayList<PaperOrder>();
         if (orders == null) {
             return rows;
         }
         for (Order order : orders) {
-            Map<String, Object> row = new LinkedHashMap<String, Object>();
-            row.put("orderId", order.getOrderId());
-            row.put("t", order.getTimestamp());
-            row.put("side", order.getType().name());
-            row.put("price", order.getPrice());
-            row.put("quantity", order.getQuantity());
+            PaperOrder row = new PaperOrder();
+            row.setOrderId(order.getOrderId());
+            row.setT(order.getTimestamp());
+            row.setSide(order.getType().name());
+            row.setPrice(order.getPrice());
+            row.setQuantity(order.getQuantity());
             rows.add(row);
         }
         return rows;
     }
 
-    private static List<Map<String, Object>> positionRows(List<Position> positions) {
-        List<Map<String, Object>> rows = new ArrayList<Map<String, Object>>();
+    private static List<PaperPosition> positionRows(List<Position> positions) {
+        List<PaperPosition> rows = new ArrayList<PaperPosition>();
         if (positions == null) {
             return rows;
         }
         for (Position position : positions) {
-            Map<String, Object> row = new LinkedHashMap<String, Object>();
-            row.put("orderId", position.getOrderId());
-            row.put("price", position.getPrice());
-            row.put("quantity", position.getQuantity());
-            row.put("buyFee", position.getBuyFee());
-            row.put("t", position.getTimestamp());
+            PaperPosition row = new PaperPosition();
+            row.setOrderId(position.getOrderId());
+            row.setPrice(position.getPrice());
+            row.setQuantity(position.getQuantity());
+            row.setBuyFee(position.getBuyFee());
+            row.setT(position.getTimestamp());
             rows.add(row);
         }
         return rows;
-    }
-
-    private static double asDouble(Object value) {
-        return value instanceof Number ? ((Number) value).doubleValue() : 0;
     }
 
     @PreDestroy

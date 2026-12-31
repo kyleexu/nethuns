@@ -1,7 +1,6 @@
 package com.gantenx.nethuns.controller;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -14,8 +13,11 @@ import com.gantenx.nethuns.backtest.BacktestService;
 import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
+import com.gantenx.nethuns.commons.model.ChartCandle;
 import com.gantenx.nethuns.commons.utils.DateUtils;
+import com.gantenx.nethuns.market.KlineResponse;
 import com.gantenx.nethuns.market.QuoteService;
+import com.gantenx.nethuns.market.QuoteView;
 import com.gantenx.nethuns.symbol.ListedSymbol;
 import com.gantenx.nethuns.symbol.SymbolCatalog;
 
@@ -34,27 +36,17 @@ public class MarketController {
     }
 
     @GetMapping("/quote")
-    public Map<String, Object> quote(@RequestParam("symbol") String symbol) {
+    public QuoteView quote(@RequestParam("symbol") String symbol) {
         return quotes.quote(symbol);
     }
 
     @GetMapping("/symbols")
-    public List<Map<String, Object>> symbols() {
-        List<Map<String, Object>> rows = new ArrayList<Map<String, Object>>();
-        for (ListedSymbol symbol : symbols.list()) {
-            Map<String, Object> row = new LinkedHashMap<String, Object>();
-            row.put("symbol", symbol.getSymbol());
-            row.put("base", symbol.getBase());
-            row.put("quote", symbol.getQuote());
-            row.put("source", symbol.getSource());
-            row.put("periods", symbol.getPeriods());
-            rows.add(row);
-        }
-        return rows;
+    public List<ListedSymbol> symbols() {
+        return symbols.list();
     }
 
     @GetMapping("/klines")
-    public Map<String, Object> klines(@RequestParam("symbol") String rawSymbol,
+    public KlineResponse klines(@RequestParam("symbol") String rawSymbol,
             @RequestParam(value = "period", required = false, defaultValue = "1d") String rawPeriod,
             @RequestParam("start") String start, @RequestParam("end") String end) {
         Symbol symbol = symbols.requireMarketSymbol(rawSymbol);
@@ -63,23 +55,23 @@ public class MarketController {
         // Inclusive end-of-day so REST history covers the whole requested end date.
         long endTs = BacktestService.parseDate(end) + Period.D_1.getMillisecond() - 1L;
         Map<Long, Candle> klineMap = new TreeMap<Long, Candle>(marketData.getKLineMap(symbol, period, startTs, endTs));
-        List<Map<String, Object>> candles = new ArrayList<Map<String, Object>>();
+        List<ChartCandle> candles = new ArrayList<ChartCandle>();
         for (Map.Entry<Long, Candle> entry : klineMap.entrySet()) {
             Candle candle = entry.getValue();
-            Map<String, Object> row = new LinkedHashMap<String, Object>();
-            row.put("t", entry.getKey());
-            row.put("date", DateUtils.getDate(entry.getKey()));
-            row.put("open", candle.getOpen());
-            row.put("high", candle.getHigh());
-            row.put("low", candle.getLow());
-            row.put("close", candle.getClose());
-            row.put("volume", candle.getVolume());
+            ChartCandle row = new ChartCandle();
+            row.setT(entry.getKey());
+            row.setDate(DateUtils.getDate(entry.getKey()));
+            row.setOpen(candle.getOpen());
+            row.setHigh(candle.getHigh());
+            row.setLow(candle.getLow());
+            row.setClose(candle.getClose());
+            row.setVolume(candle.getVolume());
             candles.add(row);
         }
-        Map<String, Object> body = new LinkedHashMap<String, Object>();
-        body.put("symbol", symbol.name());
-        body.put("period", period.getDesc());
-        body.put("candles", candles);
+        KlineResponse body = new KlineResponse();
+        body.setSymbol(symbol.name());
+        body.setPeriod(period.getDesc());
+        body.setCandles(candles);
         return body;
     }
 }
