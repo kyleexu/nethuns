@@ -72,7 +72,8 @@ class JdbcReportRepositoryTest {
         summary.setOrderCount(6);
         summary.setExportedAt("2026-12-30 18:49");
         summary.setModifiedAt(NOW);
-        repository.upsert(summary, "{\"symbol\":\"QQQUSD\",\"summary\":{\"returnPct\":5.79}}");
+        repository.upsert(summary,
+                "{\"symbol\":\"QQQUSD\",\"summary\":{\"returnPct\":5.79},\"orders\":[{\"t\":1,\"date\":\"20240102\",\"side\":\"BUY\",\"price\":10.5,\"quantity\":2}]}");
 
         assertEquals(1, repository.list().size());
         assertEquals(NOW, repository.list().get(0).getModifiedAt());
@@ -83,6 +84,19 @@ class JdbcReportRepositoryTest {
         assertEquals(19.5, repository.find("abc").getBuyHoldReturnPct());
         Map<String, Object> payload = repository.load("abc");
         assertEquals("QQQUSD", payload.get("symbol"));
+        assertEquals(1, ((List<?>) payload.get("orders")).size());
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM backtest_order WHERE report_id = 'abc'", Integer.class));
+
+        ReportSummary other = new ReportSummary();
+        other.setId("def");
+        other.setFileName("other.json");
+        other.setRelativePath("other.json");
+        other.setModifiedAt(NOW);
+        repository.upsert(other,
+                "{\"symbol\":\"BTCUSDT\",\"orders\":[{\"t\":2,\"date\":\"20240103\",\"side\":\"SELL\",\"price\":20,\"quantity\":1}]}");
+        assertEquals("SELL", ((Map<?, ?>) ((List<?>) repository.load("def").get("orders")).get(0)).get("side"));
+        assertEquals("BUY", ((Map<?, ?>) ((List<?>) repository.load("abc").get("orders")).get(0)).get("side"));
+        repository.delete("def");
 
         summary.setReturnPct(null);
         summary.setTradeCount(null);
@@ -93,19 +107,21 @@ class JdbcReportRepositoryTest {
         assertEquals("BTCUSDT", repository.load("abc").get("symbol"));
         repository.delete("abc");
         assertNull(repository.find("abc"));
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM backtest_order WHERE report_id = 'abc'", Integer.class));
     }
 
     @Test
     void overwritesPaperSnapshot() {
         PaperSessionRepository repository = new PaperSessionRepository(jdbc);
         List<Order> orders = Collections.singletonList(new Order(1L, Symbol.QQQUSD, Side.BUY, 436.78, 2.5, NOW));
+        List<Order> otherOrders = Collections.singletonList(new Order(1L, Symbol.QQQUSD, Side.SELL, 440.0, 1.0, NOW));
         List<Position> positions = Collections.singletonList(new Position(Symbol.QQQUSD, 1L, 436.78, 2.5, 0.1, NOW));
         repository.saveSnapshot("p1", "RUNNING", Symbol.QQQUSD, "s1", "1d", 60, 10000, 0, 436.78, NOW, NOW, 10000, "us-default",
                 "美股默认", "RATE", 0.001, orders, positions);
         repository.saveSnapshot("p1", "RUNNING", Symbol.QQQUSD, "s1", "1h", 60, 9000.5, 2.5, 436.78, NOW, NOW, 10000,
                 "us-default", "美股默认", "RATE", 0.001, orders, positions);
         repository.saveSnapshot("p2", "RUNNING", Symbol.QQQUSD, "s2", "1d", 60, 8000, 1, 436.78, NOW, NOW, 20000, "us-default",
-                "美股默认", "RATE", 0.001, orders, positions);
+                "美股默认", "RATE", 0.001, otherOrders, positions);
         repository.markStopped();
 
         Map<String, Object> session = repository.load("p1");
@@ -117,10 +133,13 @@ class JdbcReportRepositoryTest {
         assertEquals(9000.5, session.get("balance"));
         assertEquals(NOW, session.get("lastTimestamp"));
         assertEquals(1, ((List<?>) session.get("orders")).size());
+        assertEquals("BUY", ((Map<?, ?>) ((List<?>) session.get("orders")).get(0)).get("side"));
+        assertEquals("SELL", ((Map<?, ?>) ((List<?>) repository.load("p2").get("orders")).get(0)).get("side"));
         assertEquals(1, ((List<?>) session.get("positions")).size());
     }
 
     private void clean() {
+        jdbc.update("DELETE FROM backtest_order");
         jdbc.update("DELETE FROM report");
         jdbc.update("DELETE FROM paper_session");
         jdbc.update("DELETE FROM paper_order");

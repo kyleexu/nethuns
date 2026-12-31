@@ -2,6 +2,8 @@ package com.gantenx.nethuns.report;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -38,6 +40,7 @@ public class JdbcReportRepository implements ReportRepository {
                 summary.getReturnPct(), summary.getBuyHoldReturnPct(),
                 summary.getTradeCount(), summary.getOrderCount(), summary.getExportedAt(),
                 summary.getModifiedAt(), payloadJson);
+        replaceOrders(summary.getId(), ordersOf(ReportJson.parse(payloadJson)));
     }
 
     private static final String SELECT = "SELECT id, file_name, relative_path, symbol, strategy, strategy_id, period, start_date, end_date, initial_balance, "
@@ -82,6 +85,7 @@ public class JdbcReportRepository implements ReportRepository {
 
     @Override
     public void delete(String id) {
+        jdbc.update("DELETE FROM backtest_order WHERE report_id = ?", id);
         jdbc.update("DELETE FROM report WHERE id = ?", id);
     }
 
@@ -96,7 +100,76 @@ public class JdbcReportRepository implements ReportRepository {
         if (rows.isEmpty()) {
             throw new ReportNotFoundException("report not found");
         }
-        return ReportJson.parse(rows.get(0));
+        Map<String, Object> payload = ReportJson.parse(rows.get(0));
+        List<Map<String, Object>> stored = loadOrders(id);
+        if (stored.isEmpty()) {
+            List<Map<String, Object>> embedded = ordersOf(payload);
+            if (!embedded.isEmpty()) {
+                replaceOrders(id, embedded);
+                stored = loadOrders(id);
+            }
+        }
+        payload.put("orders", stored);
+        return payload;
+    }
+
+    private void replaceOrders(String reportId, List<Map<String, Object>> orders) {
+        jdbc.update("DELETE FROM backtest_order WHERE report_id = ?", reportId);
+        for (int i = 0; i < orders.size(); i++) {
+            Map<String, Object> order = orders.get(i);
+            jdbc.update(
+                    "INSERT INTO backtest_order (report_id, order_index, timestamp, trade_date, side, price, quantity) "
+                            + "VALUES (?,?,?,?,?,?,?)",
+                    reportId, i, asLong(order.get("t")), asString(order.get("date")), asString(order.get("side")),
+                    asDouble(order.get("price")), asDouble(order.get("quantity")));
+        }
+    }
+
+    private List<Map<String, Object>> loadOrders(String reportId) {
+        return jdbc.query(
+                "SELECT timestamp, trade_date, side, price, quantity FROM backtest_order WHERE report_id = ? ORDER BY order_index",
+                new RowMapper<Map<String, Object>>() {
+                    @Override
+                    public Map<String, Object> mapRow(ResultSet rs, int rowNum) throws SQLException {
+                        Map<String, Object> row = new LinkedHashMap<String, Object>();
+                        row.put("t", rs.getLong("timestamp"));
+                        row.put("date", rs.getString("trade_date"));
+                        row.put("side", rs.getString("side"));
+                        row.put("price", rs.getDouble("price"));
+                        row.put("quantity", rs.getDouble("quantity"));
+                        return row;
+                    }
+                }, reportId);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Map<String, Object>> ordersOf(Map<String, Object> payload) {
+        Object raw = payload == null ? null : payload.get("orders");
+        if (!(raw instanceof List)) {
+            return new ArrayList<Map<String, Object>>();
+        }
+        List<Map<String, Object>> orders = new ArrayList<Map<String, Object>>();
+        for (Object item : (List<Object>) raw) {
+            if (item instanceof Map) {
+                orders.add((Map<String, Object>) item);
+            }
+        }
+        return orders;
+    }
+
+    private static Long asLong(Object value) {
+        if (value instanceof Number) {
+            return ((Number) value).longValue();
+        }
+        return null;
+    }
+
+    private static Double asDouble(Object value) {
+        return value instanceof Number ? ((Number) value).doubleValue() : null;
+    }
+
+    private static String asString(Object value) {
+        return value == null ? null : String.valueOf(value);
     }
 
     private static Double getDouble(ResultSet rs, String column) throws SQLException {

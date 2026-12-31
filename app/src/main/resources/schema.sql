@@ -55,6 +55,17 @@ CREATE TABLE IF NOT EXISTS paper_session (
   fee_value DOUBLE PRECISION
 );
 
+CREATE TABLE IF NOT EXISTS backtest_order (
+  report_id TEXT NOT NULL,
+  order_index INTEGER NOT NULL,
+  timestamp BIGINT,
+  trade_date TEXT,
+  side TEXT,
+  price DOUBLE PRECISION,
+  quantity DOUBLE PRECISION,
+  PRIMARY KEY (report_id, order_index)
+);
+
 CREATE TABLE IF NOT EXISTS paper_order (
   session_id TEXT NOT NULL,
   order_id BIGINT NOT NULL,
