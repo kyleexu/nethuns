@@ -185,7 +185,7 @@ public class TradeExecutor {
     }
 
     /**
-     * 导出 HTML 回测报告
+     * 导出回测报告 JSON
      */
     public String export() {
         if (!executed) {

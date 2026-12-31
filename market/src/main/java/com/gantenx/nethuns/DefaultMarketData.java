@@ -1,6 +1,5 @@
 package com.gantenx.nethuns;
 
-import static com.gantenx.nethuns.commons.enums.From.CSV;
 import static com.gantenx.nethuns.commons.enums.From.FUTU;
 import java.util.ArrayList;
 import java.util.List;
@@ -30,9 +29,6 @@ public class DefaultMarketData implements MarketData {
         if (FUTU.equals(symbol.getFrom())) {
             return futuQuote(symbol);
         }
-        if (CSV.equals(symbol.getFrom())) {
-            return candleQuote(symbol, true);
-        }
         return binanceQuote(symbol);
     }
 
@@ -61,7 +57,7 @@ public class DefaultMarketData implements MarketData {
     private static QuoteSnapshot candleQuote(Symbol symbol, boolean stale) {
         long end = System.currentTimeMillis();
         long start = end - 15L * 24 * 3600 * 1000;
-        Period period = CSV.equals(symbol.getFrom()) ? Period.CSV : Period.D_1;
+        Period period = Period.D_1;
         Map<Long, Candle> klineMap = CandleService.getKLineMap(symbol, period, start, end);
         if (klineMap == null || klineMap.isEmpty()) {
             throw new IllegalStateException("No quote available for " + symbol);

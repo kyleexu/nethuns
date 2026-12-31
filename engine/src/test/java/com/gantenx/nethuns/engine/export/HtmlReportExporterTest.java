@@ -24,7 +24,7 @@ class HtmlReportExporterTest {
     Path tempDir;
 
     @Test
-    void exportEmbedsCandlesOrdersAndRsiWithoutExternalAssets() throws Exception {
+    void exportWritesJsonWithCandlesOrdersAndRsi() throws Exception {
         long t1 = 1_704_067_200_000L;
         long t2 = t1 + 86_400_000L;
         Map<Long, Candle> klines = new LinkedHashMap<>();
@@ -49,22 +49,18 @@ class HtmlReportExporterTest {
             String fileId = exporter.export(Symbol.QQQUSD, klines, record, Collections.singletonMap("RSI", rsi), null);
             assertNotNull(fileId);
 
-            Path htmlFile = findHtml(tempDir);
-            String html = new String(Files.readAllBytes(htmlFile), StandardCharsets.UTF_8);
+            Path jsonFile = findJson(tempDir);
+            String json = new String(Files.readAllBytes(jsonFile), StandardCharsets.UTF_8);
 
-            assertTrue(html.contains("Nethuns 回测报告"));
-            assertTrue(html.contains("\"symbol\":\"QQQUSD\""));
-            assertTrue(html.contains("\"side\":\"BUY\""));
-            assertTrue(html.contains("priceChart"));
-            assertTrue(html.contains("\"winRate\":"));
-            assertTrue(html.contains("\"buyHoldReturnPct\":"));
-            assertTrue(html.contains("\"maxDrawdownPct\":"));
-            assertTrue(html.contains("\"equity\":"));
-            assertTrue(html.contains("\"buyHoldEquity\":"));
-            assertFalse(html.contains("cdn."));
-            assertFalse(html.contains("http://"));
-            assertFalse(html.contains("https://"));
-            assertFalse(html.contains("__REPORT_JSON__"));
+            assertTrue(json.contains("\"symbol\":\"QQQUSD\""));
+            assertTrue(json.contains("\"side\":\"BUY\""));
+            assertTrue(json.contains("\"winRate\":"));
+            assertTrue(json.contains("\"buyHoldReturnPct\":"));
+            assertTrue(json.contains("\"maxDrawdownPct\":"));
+            assertTrue(json.contains("\"equity\":"));
+            assertTrue(json.contains("\"buyHoldEquity\":"));
+            assertTrue(json.contains("\"name\":\"RSI\""));
+            assertFalse(Files.exists(jsonFile.resolveSibling(jsonFile.getFileName().toString().replace(".json", ".html"))));
         } finally {
             if (previous == null) {
                 System.clearProperty("nethuns.export-dir");
@@ -93,7 +89,7 @@ class HtmlReportExporterTest {
         assertFalse(json.contains("\"name\":\"RSI\""));
     }
 
-    private static Path findHtml(Path root) throws Exception {
+    private static Path findJson(Path root) throws Exception {
         try (DirectoryStream<Path> days = Files.newDirectoryStream(root)) {
             for (Path day : days) {
                 if (!Files.isDirectory(day)) {
@@ -104,7 +100,7 @@ class HtmlReportExporterTest {
                         if (!Files.isDirectory(time)) {
                             continue;
                         }
-                        try (DirectoryStream<Path> files = Files.newDirectoryStream(time, "*.html")) {
+                        try (DirectoryStream<Path> files = Files.newDirectoryStream(time, "*.json")) {
                             for (Path file : files) {
                                 return file;
                             }
@@ -113,6 +109,6 @@ class HtmlReportExporterTest {
                 }
             }
         }
-        throw new AssertionError("exported HTML report not found under " + root);
+        throw new AssertionError("exported JSON report not found under " + root);
     }
 }
