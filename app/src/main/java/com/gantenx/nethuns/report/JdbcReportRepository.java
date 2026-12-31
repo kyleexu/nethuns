@@ -25,34 +25,31 @@ public class JdbcReportRepository implements ReportRepository {
     public void save(ReportSummary summary, List<ReportOrder> orders, List<ReportTrade> trades) {
         long now = summary.getModifiedAt() > 0 ? summary.getModifiedAt() : System.currentTimeMillis();
         jdbc.update(
-                "INSERT INTO backtest_job (id, status, symbol, strategy, strategy_id, period, start_date, end_date, "
+                "INSERT INTO backtest_job (id, status, symbol, strategy_id, period, start_date, end_date, "
                         + "initial_balance, final_balance, return_pct, buy_hold_return_pct, fees, trade_count, order_count, "
-                        + "win_count, loss_count, win_rate, max_drawdown_pct, spec_json, created_at, updated_at) "
-                        + "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT (id) DO UPDATE SET "
-                        + "status='SUCCEEDED', symbol=excluded.symbol, strategy=excluded.strategy, "
-                        + "strategy_id=excluded.strategy_id, period=excluded.period, start_date=excluded.start_date, "
-                        + "end_date=excluded.end_date, initial_balance=excluded.initial_balance, "
-                        + "final_balance=excluded.final_balance, return_pct=excluded.return_pct, "
-                        + "buy_hold_return_pct=excluded.buy_hold_return_pct, fees=excluded.fees, "
-                        + "trade_count=excluded.trade_count, order_count=excluded.order_count, "
+                        + "win_count, loss_count, win_rate, max_drawdown_pct, created_at, updated_at) "
+                        + "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT (id) DO UPDATE SET "
+                        + "status='SUCCEEDED', symbol=excluded.symbol, strategy_id=excluded.strategy_id, "
+                        + "period=excluded.period, start_date=excluded.start_date, end_date=excluded.end_date, "
+                        + "initial_balance=excluded.initial_balance, final_balance=excluded.final_balance, "
+                        + "return_pct=excluded.return_pct, buy_hold_return_pct=excluded.buy_hold_return_pct, "
+                        + "fees=excluded.fees, trade_count=excluded.trade_count, order_count=excluded.order_count, "
                         + "win_count=excluded.win_count, loss_count=excluded.loss_count, win_rate=excluded.win_rate, "
-                        + "max_drawdown_pct=excluded.max_drawdown_pct, "
-                        + "spec_json=COALESCE(excluded.spec_json, backtest_job.spec_json), "
-                        + "updated_at=excluded.updated_at",
-                summary.getId(), "SUCCEEDED", summary.getSymbol(), summary.getStrategy(), summary.getStrategyId(),
-                summary.getPeriod(), summary.getStartDate(), summary.getEndDate(), summary.getInitialBalance(),
-                summary.getFinalBalance(), summary.getReturnPct(), summary.getBuyHoldReturnPct(), summary.getFees(),
-                summary.getTradeCount(), summary.getOrderCount(), summary.getWinCount(), summary.getLossCount(),
-                summary.getWinRate(), summary.getMaxDrawdownPct(), summary.getSpecJson(), now, now);
+                        + "max_drawdown_pct=excluded.max_drawdown_pct, updated_at=excluded.updated_at",
+                summary.getId(), "SUCCEEDED", summary.getSymbol(), summary.getStrategyId(), summary.getPeriod(),
+                summary.getStartDate(), summary.getEndDate(), summary.getInitialBalance(), summary.getFinalBalance(),
+                summary.getReturnPct(), summary.getBuyHoldReturnPct(), summary.getFees(), summary.getTradeCount(),
+                summary.getOrderCount(), summary.getWinCount(), summary.getLossCount(), summary.getWinRate(),
+                summary.getMaxDrawdownPct(), now, now);
         replaceOrders(summary.getId(), orders);
         replaceTrades(summary.getId(), trades);
     }
 
     private static final String SELECT =
-            "SELECT id, symbol, strategy, strategy_id, period, start_date, end_date, initial_balance, "
-                    + "final_balance, return_pct, buy_hold_return_pct, trade_count, order_count, updated_at, "
-                    + "spec_json, fees, win_count, loss_count, win_rate, max_drawdown_pct FROM backtest_job "
-                    + "WHERE status = 'SUCCEEDED'";
+            "SELECT j.id, j.symbol, s.name AS strategy, j.strategy_id, j.period, j.start_date, j.end_date, "
+                    + "j.initial_balance, j.final_balance, j.return_pct, j.buy_hold_return_pct, j.trade_count, "
+                    + "j.order_count, j.updated_at, j.fees, j.win_count, j.loss_count, j.win_rate, j.max_drawdown_pct "
+                    + "FROM backtest_job j LEFT JOIN strategy s ON s.id = j.strategy_id WHERE j.status = 'SUCCEEDED'";
 
     private static final RowMapper<ReportSummary> MAPPER = new RowMapper<ReportSummary>() {
         @Override
@@ -72,7 +69,6 @@ public class JdbcReportRepository implements ReportRepository {
             summary.setTradeCount(getInt(rs, "trade_count"));
             summary.setOrderCount(getInt(rs, "order_count"));
             summary.setModifiedAt(rs.getLong("updated_at"));
-            summary.setSpecJson(rs.getString("spec_json"));
             summary.setFees(getDecimal(rs, "fees"));
             summary.setWinCount(getInt(rs, "win_count"));
             summary.setLossCount(getInt(rs, "loss_count"));
@@ -84,12 +80,12 @@ public class JdbcReportRepository implements ReportRepository {
 
     @Override
     public List<ReportSummary> list() {
-        return jdbc.query(SELECT + " ORDER BY updated_at DESC", MAPPER);
+        return jdbc.query(SELECT + " ORDER BY j.updated_at DESC", MAPPER);
     }
 
     @Override
     public ReportSummary find(String id) {
-        List<ReportSummary> rows = jdbc.query(SELECT + " AND id = ?", MAPPER, id);
+        List<ReportSummary> rows = jdbc.query(SELECT + " AND j.id = ?", MAPPER, id);
         return rows.isEmpty() ? null : rows.get(0);
     }
 

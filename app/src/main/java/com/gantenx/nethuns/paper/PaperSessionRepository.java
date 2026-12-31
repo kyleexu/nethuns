@@ -29,33 +29,24 @@ public class PaperSessionRepository {
         long now = System.currentTimeMillis();
         Long endedAt = "STOPPED".equals(session.getStatus()) ? Long.valueOf(now) : null;
         jdbc.update(
-                "INSERT INTO paper_job (id, status, symbol, strategy, strategy_id, period, poll_seconds, initial_balance, "
+                "INSERT INTO paper_job (id, status, symbol, strategy_id, period, poll_seconds, initial_balance, "
                         + "balance, quantity, last_price, last_timestamp, fees, return_pct, trade_count, order_count, "
-                        + "fee_template_id, fee_template_name, fee_mode, fee_value, buy_pct, add_pct, sell_pct, "
-                        + "max_position_pct, stop_loss_pct, take_profit_pct, trail_stop_pct, spec_json, started_at, "
-                        + "updated_at, ended_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) "
+                        + "fee_template_id, started_at, updated_at, ended_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) "
                         + "ON CONFLICT (id) DO UPDATE SET status=excluded.status, symbol=excluded.symbol, "
-                        + "strategy=excluded.strategy, strategy_id=excluded.strategy_id, period=excluded.period, "
-                        + "poll_seconds=excluded.poll_seconds, initial_balance=excluded.initial_balance, "
-                        + "balance=excluded.balance, quantity=excluded.quantity, last_price=excluded.last_price, "
-                        + "last_timestamp=excluded.last_timestamp, fees=excluded.fees, return_pct=excluded.return_pct, "
-                        + "trade_count=excluded.trade_count, order_count=excluded.order_count, "
-                        + "fee_template_id=excluded.fee_template_id, fee_template_name=excluded.fee_template_name, "
-                        + "fee_mode=excluded.fee_mode, fee_value=excluded.fee_value, buy_pct=excluded.buy_pct, "
-                        + "add_pct=excluded.add_pct, sell_pct=excluded.sell_pct, max_position_pct=excluded.max_position_pct, "
-                        + "stop_loss_pct=excluded.stop_loss_pct, take_profit_pct=excluded.take_profit_pct, "
-                        + "trail_stop_pct=excluded.trail_stop_pct, spec_json=excluded.spec_json, "
-                        + "started_at=excluded.started_at, updated_at=excluded.updated_at, "
+                        + "strategy_id=excluded.strategy_id, period=excluded.period, poll_seconds=excluded.poll_seconds, "
+                        + "initial_balance=excluded.initial_balance, balance=excluded.balance, quantity=excluded.quantity, "
+                        + "last_price=excluded.last_price, last_timestamp=excluded.last_timestamp, fees=excluded.fees, "
+                        + "return_pct=excluded.return_pct, trade_count=excluded.trade_count, order_count=excluded.order_count, "
+                        + "fee_template_id=excluded.fee_template_id, started_at=excluded.started_at, "
+                        + "updated_at=excluded.updated_at, "
                         + "ended_at=CASE WHEN excluded.status = 'STOPPED' THEN COALESCE(paper_job.ended_at, excluded.ended_at) "
                         + "ELSE NULL END",
-                session.getId(), session.getStatus(), session.getSymbol(), session.getStrategy(), session.getStrategyId(),
+                session.getId(), session.getStatus(), session.getSymbol(), session.getStrategyId(),
                 session.getPeriod() == null || session.getPeriod().trim().isEmpty() ? "1d" : session.getPeriod(),
                 session.getPollSeconds(), session.getInitialBalance(), session.getBalance(), session.getQuantity(),
                 session.getLastPrice(), session.getLastTimestamp(), session.getFees(), session.getReturnPct(),
-                session.getTradeCount(), session.getOrderCount(), session.getFeeTemplateId(), session.getFeeTemplateName(),
-                session.getFeeMode(), session.getFeeValue(), session.getBuyPct(), session.getAddPct(), session.getSellPct(),
-                session.getMaxPositionPct(), session.getStopLossPct(), session.getTakeProfitPct(), session.getTrailStopPct(),
-                session.getSpecJson(), session.getStartedAt(), now, endedAt);
+                session.getTradeCount(), session.getOrderCount(), session.getFeeTemplateId(), session.getStartedAt(), now,
+                endedAt);
         jdbc.update("DELETE FROM paper_order WHERE job_id = ?", session.getId());
         jdbc.update("DELETE FROM paper_trade WHERE job_id = ?", session.getId());
         if (orders != null) {
@@ -82,7 +73,7 @@ public class PaperSessionRepository {
         List<PaperSession> sessions = jdbc.query("SELECT * FROM paper_job ORDER BY started_at DESC, updated_at DESC",
                 sessionMapper());
         for (PaperSession session : sessions) {
-            session.setStrategyName(strategyName(session.getStrategyId(), session.getStrategy()));
+            fillRelated(session);
         }
         return sessions;
     }
@@ -93,7 +84,7 @@ public class PaperSessionRepository {
             return null;
         }
         PaperSession session = sessions.get(0);
-        session.setStrategyName(strategyName(session.getStrategyId(), session.getStrategy()));
+        fillRelated(session);
         session.setOrders(jdbc.query("SELECT * FROM paper_order WHERE job_id = ? ORDER BY timestamp, order_id",
                 new RowMapper<PaperOrder>() {
                     @Override
@@ -200,7 +191,6 @@ public class PaperSessionRepository {
                 row.setId(rs.getString("id"));
                 row.setStatus(rs.getString("status"));
                 row.setSymbol(rs.getString("symbol"));
-                row.setStrategy(rs.getString("strategy"));
                 row.setStrategyId(rs.getString("strategy_id"));
                 String period = rs.getString("period");
                 row.setPeriod(period == null || period.trim().isEmpty() ? "1d" : period);
@@ -221,40 +211,45 @@ public class PaperSessionRepository {
                 row.setTradeCount(getInt(rs, "trade_count"));
                 row.setOrderCount(getInt(rs, "order_count"));
                 row.setFeeTemplateId(rs.getString("fee_template_id"));
-                row.setFeeTemplateName(rs.getString("fee_template_name"));
-                row.setFeeMode(rs.getString("fee_mode"));
-                BigDecimal feeValue = getDecimal(rs, "fee_value");
-                row.setFeeValue(feeValue == null ? DecimalUtils.of("0.001") : feeValue);
-                row.setBuyPct(getDecimal(rs, "buy_pct"));
-                BigDecimal addPct = getDecimal(rs, "add_pct");
-                if (addPct != null) {
-                    row.setAddPct(addPct);
-                }
-                row.setSellPct(getDecimal(rs, "sell_pct"));
-                row.setMaxPositionPct(getDecimal(rs, "max_position_pct"));
-                row.setStopLossPct(getDecimal(rs, "stop_loss_pct"));
-                row.setTakeProfitPct(getDecimal(rs, "take_profit_pct"));
-                row.setTrailStopPct(getDecimal(rs, "trail_stop_pct"));
-                row.setSpecJson(rs.getString("spec_json"));
                 return row;
             }
         };
     }
 
-    private String strategyName(String strategyId, String stored) {
-        if (stored != null && !stored.trim().isEmpty()) {
-            return stored;
+    private void fillRelated(PaperSession session) {
+        session.setStrategyName(lookup("SELECT name FROM strategy WHERE id = ?", session.getStrategyId()));
+        session.setStrategy(session.getStrategyName());
+        if (session.getFeeTemplateId() == null || session.getFeeTemplateId().trim().isEmpty()) {
+            return;
         }
-        if (strategyId == null || strategyId.trim().isEmpty()) {
+        List<PaperSession> fees = jdbc.query("SELECT name, fee_mode, fee_value FROM fee_template WHERE id = ?",
+                new RowMapper<PaperSession>() {
+                    @Override
+                    public PaperSession mapRow(ResultSet rs, int rowNum) throws SQLException {
+                        PaperSession fee = new PaperSession();
+                        fee.setFeeTemplateName(rs.getString("name"));
+                        fee.setFeeMode(rs.getString("fee_mode"));
+                        fee.setFeeValue(getDecimal(rs, "fee_value"));
+                        return fee;
+                    }
+                }, session.getFeeTemplateId().trim());
+        if (!fees.isEmpty()) {
+            session.setFeeTemplateName(fees.get(0).getFeeTemplateName());
+            session.setFeeMode(fees.get(0).getFeeMode());
+            session.setFeeValue(fees.get(0).getFeeValue());
+        }
+    }
+
+    private String lookup(String sql, String id) {
+        if (id == null || id.trim().isEmpty()) {
             return null;
         }
-        List<String> names = jdbc.query("SELECT name FROM strategy WHERE id = ?",
-                new RowMapper<String>() {
-                    @Override
-                    public String mapRow(ResultSet rs, int rowNum) throws SQLException {
-                        return rs.getString("name");
-                    }
-                }, strategyId.trim());
+        List<String> names = jdbc.query(sql, new RowMapper<String>() {
+            @Override
+            public String mapRow(ResultSet rs, int rowNum) throws SQLException {
+                return rs.getString(1);
+            }
+        }, id.trim());
         return names.isEmpty() ? null : names.get(0);
     }
 

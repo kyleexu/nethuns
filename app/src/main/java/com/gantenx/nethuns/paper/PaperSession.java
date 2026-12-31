@@ -3,7 +3,6 @@ package com.gantenx.nethuns.paper;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.gantenx.nethuns.engine.model.ReportTrade;
 
 public class PaperSession {
@@ -40,7 +39,6 @@ public class PaperSession {
     private BigDecimal stopLossPct;
     private BigDecimal takeProfitPct;
     private BigDecimal trailStopPct;
-    private String specJson;
     private List<PaperOrder> orders = new ArrayList<PaperOrder>();
     private List<ReportTrade> trades = new ArrayList<ReportTrade>();
     private List<PaperPosition> positions = new ArrayList<PaperPosition>();
@@ -299,15 +297,6 @@ public class PaperSession {
 
     public void setTrailStopPct(BigDecimal trailStopPct) {
         this.trailStopPct = trailStopPct;
-    }
-
-    @JsonIgnore
-    public String getSpecJson() {
-        return specJson;
-    }
-
-    public void setSpecJson(String specJson) {
-        this.specJson = specJson;
     }
 
     public List<PaperOrder> getOrders() {

@@ -1,7 +1,6 @@
 package com.gantenx.nethuns.backtest;
 
 import java.math.BigDecimal;
-import com.fasterxml.jackson.annotation.JsonIgnore;
 
 public class BacktestJob {
 
@@ -26,20 +25,6 @@ public class BacktestJob {
     private BigDecimal winRate;
     private BigDecimal maxDrawdownPct;
     private String feeTemplateId;
-    private String feeTemplateName;
-    private String feeMode;
-    private BigDecimal feeValue;
-    private BigDecimal buyPct;
-    private BigDecimal addPct;
-    private BigDecimal sellPct;
-    private BigDecimal maxPositionPct;
-    private BigDecimal stopLossPct;
-    private BigDecimal takeProfitPct;
-    private BigDecimal trailStopPct;
-    private Integer rsiPeriod;
-    private BigDecimal rsiBuy;
-    private BigDecimal rsiSell;
-    private String specJson;
     private long createdAt;
     private long updatedAt;
 
@@ -214,119 +199,6 @@ public class BacktestJob {
 
     public void setFeeTemplateId(String feeTemplateId) {
         this.feeTemplateId = feeTemplateId;
-    }
-
-    public String getFeeTemplateName() {
-        return feeTemplateName;
-    }
-
-    public void setFeeTemplateName(String feeTemplateName) {
-        this.feeTemplateName = feeTemplateName;
-    }
-
-    public String getFeeMode() {
-        return feeMode;
-    }
-
-    public void setFeeMode(String feeMode) {
-        this.feeMode = feeMode;
-    }
-
-    public BigDecimal getFeeValue() {
-        return feeValue;
-    }
-
-    public void setFeeValue(BigDecimal feeValue) {
-        this.feeValue = feeValue;
-    }
-
-    public BigDecimal getBuyPct() {
-        return buyPct;
-    }
-
-    public void setBuyPct(BigDecimal buyPct) {
-        this.buyPct = buyPct;
-    }
-
-    public BigDecimal getAddPct() {
-        return addPct;
-    }
-
-    public void setAddPct(BigDecimal addPct) {
-        this.addPct = addPct;
-    }
-
-    public BigDecimal getSellPct() {
-        return sellPct;
-    }
-
-    public void setSellPct(BigDecimal sellPct) {
-        this.sellPct = sellPct;
-    }
-
-    public BigDecimal getMaxPositionPct() {
-        return maxPositionPct;
-    }
-
-    public void setMaxPositionPct(BigDecimal maxPositionPct) {
-        this.maxPositionPct = maxPositionPct;
-    }
-
-    public BigDecimal getStopLossPct() {
-        return stopLossPct;
-    }
-
-    public void setStopLossPct(BigDecimal stopLossPct) {
-        this.stopLossPct = stopLossPct;
-    }
-
-    public BigDecimal getTakeProfitPct() {
-        return takeProfitPct;
-    }
-
-    public void setTakeProfitPct(BigDecimal takeProfitPct) {
-        this.takeProfitPct = takeProfitPct;
-    }
-
-    public BigDecimal getTrailStopPct() {
-        return trailStopPct;
-    }
-
-    public void setTrailStopPct(BigDecimal trailStopPct) {
-        this.trailStopPct = trailStopPct;
-    }
-
-    public Integer getRsiPeriod() {
-        return rsiPeriod;
-    }
-
-    public void setRsiPeriod(Integer rsiPeriod) {
-        this.rsiPeriod = rsiPeriod;
-    }
-
-    public BigDecimal getRsiBuy() {
-        return rsiBuy;
-    }
-
-    public void setRsiBuy(BigDecimal rsiBuy) {
-        this.rsiBuy = rsiBuy;
-    }
-
-    public BigDecimal getRsiSell() {
-        return rsiSell;
-    }
-
-    public void setRsiSell(BigDecimal rsiSell) {
-        this.rsiSell = rsiSell;
-    }
-
-    @JsonIgnore
-    public String getSpecJson() {
-        return specJson;
-    }
-
-    public void setSpecJson(String specJson) {
-        this.specJson = specJson;
     }
 
     public long getCreatedAt() {

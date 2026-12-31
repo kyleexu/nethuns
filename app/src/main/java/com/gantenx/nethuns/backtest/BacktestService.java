@@ -8,7 +8,6 @@ import java.util.concurrent.Executors;
 import javax.annotation.PreDestroy;
 import org.springframework.stereotype.Service;
 import com.gantenx.nethuns.MarketData;
-import com.gantenx.nethuns.commons.constant.Constants;
 import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
@@ -53,16 +52,15 @@ public class BacktestService {
         if (request == null) {
             request = new BacktestRequest();
         }
+        if (request.getStrategyId() == null || request.getStrategyId().trim().isEmpty()) {
+            throw new IllegalArgumentException("strategyId is required");
+        }
         strategies.applyTo(request);
         BacktestRequest normalized = normalize(request);
         BacktestJob job = new BacktestJob();
         job.setId(UUID.randomUUID().toString().replace("-", "").substring(0, 16));
         job.setStatus("QUEUED");
-        job.setSymbol(normalized.getSymbol());
-        job.setPeriod(normalized.getPeriod());
-        job.setStartDate(normalized.getStartDate());
-        job.setEndDate(normalized.getEndDate());
-        JobRequest.fill(job, normalized);
+        BacktestJobRepository.fillRun(job, normalized);
         long now = System.currentTimeMillis();
         job.setCreatedAt(now);
         job.setUpdatedAt(now);
@@ -140,26 +138,10 @@ public class BacktestService {
         if (request.getPeriod() == null || request.getPeriod().trim().isEmpty()) {
             request.setPeriod("1d");
         }
-        if (request.getStrategy() == null || request.getStrategy().trim().isEmpty()) {
-            request.setStrategy(request.hasRuleSpec() ? "RULES" : "RSI");
+        if (!request.hasRuleSpec()) {
+            throw new IllegalArgumentException("strategyId is required");
         }
-        if (!request.hasRuleSpec() && !"RSI".equalsIgnoreCase(request.getStrategy())
-                && !"RULES".equalsIgnoreCase(request.getStrategy())
-                && (request.getStrategyName() == null || request.getStrategyName().trim().isEmpty())) {
-            throw new IllegalArgumentException("unsupported strategy: " + request.getStrategy());
-        }
-        if (request.getRsiBuy() == null) {
-            request.setRsiBuy(DecimalUtils.of(30));
-        }
-        if (request.getRsiSell() == null) {
-            request.setRsiSell(DecimalUtils.of(70));
-        }
-        if (request.getRsiPeriod() == null) {
-            request.setRsiPeriod(Constants.RSI_PERIOD);
-        }
-        if (request.hasRuleSpec()) {
-            request.setStrategy(strategyLabel(request));
-        }
+        request.setStrategy(strategyLabel(request));
         ListedSymbol listed = symbols.require(request.getSymbol());
         request.setSymbol(listed.getSymbol());
         symbols.requirePeriod(request.getSymbol(), request.getPeriod());
@@ -174,14 +156,8 @@ public class BacktestService {
         FeeTemplate template = fees.resolve(listed, request.getFeeTemplateId());
         request.setFeeTemplateId(template.getId());
         request.setFeeTemplateName(template.getName());
-        if (request.getFeeMode() == null || request.getFeeMode().trim().isEmpty()) {
-            request.setFeeMode(FeeMode.from(template.getFeeMode()).name());
-        } else {
-            request.setFeeMode(FeeMode.from(request.getFeeMode()).name());
-        }
-        if (request.getFeeValue() == null) {
-            request.setFeeValue(template.getFeeValue());
-        }
+        request.setFeeMode(FeeMode.from(template.getFeeMode()).name());
+        request.setFeeValue(template.getFeeValue());
         fees.tradingConfig(request.getInitialBalance(), request.getFeeMode(), request.getFeeValue());
         return request;
     }

@@ -28,6 +28,15 @@ import com.gantenx.nethuns.config.TestDatabase;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.executor.TradeExecutor;
 import com.gantenx.nethuns.execution.BrokerFactory;
+import com.gantenx.nethuns.fee.FeeTemplateRepository;
+import com.gantenx.nethuns.fee.FeeTemplateService;
+import com.gantenx.nethuns.strategy.SavedStrategy;
+import com.gantenx.nethuns.strategy.StrategyRepository;
+import com.gantenx.nethuns.strategy.StrategyService;
+import com.gantenx.nethuns.strategy.StrategyWriteRequest;
+import com.gantenx.nethuns.backtest.IndicatorSpec;
+import com.gantenx.nethuns.backtest.RuleSpec;
+import java.util.ArrayList;
 
 class ReportCatalogTest {
 
@@ -35,6 +44,8 @@ class ReportCatalogTest {
     private JdbcTemplate jdbc;
     private JdbcReportRepository repository;
     private ReportCatalog catalog;
+    private StrategyService strategies;
+    private SavedStrategy strategy;
     private Map<Long, Candle> klines;
 
     @BeforeEach
@@ -46,6 +57,10 @@ class ReportCatalogTest {
         jdbc.update("DELETE FROM backtest_job");
         repository = new JdbcReportRepository(jdbc);
         klines = sampleKlines();
+        strategies = new StrategyService(new StrategyRepository(jdbc));
+        FeeTemplateService fees = new FeeTemplateService(new FeeTemplateRepository(jdbc));
+        fees.seedMissing();
+        strategy = strategies.create(rsiStrategy());
         catalog = new ReportCatalog(repository, new MarketData() {
             @Override
             public Map<Long, Candle> getKLineMap(Symbol symbol, Period period, long startTime, long endTime) {
@@ -61,7 +76,7 @@ class ReportCatalogTest {
             public QuoteSnapshot getQuote(Symbol symbol) {
                 return null;
             }
-        }, new BacktestJobRepository(jdbc));
+        }, new BacktestJobRepository(jdbc), strategies, fees);
     }
 
     @AfterEach
@@ -69,6 +84,9 @@ class ReportCatalogTest {
         jdbc.update("DELETE FROM backtest_trade");
         jdbc.update("DELETE FROM backtest_order");
         jdbc.update("DELETE FROM backtest_job");
+        if (strategy != null) {
+            jdbc.update("DELETE FROM strategy WHERE id = ?", strategy.getId());
+        }
         if (dataSource instanceof AutoCloseable) {
             ((AutoCloseable) dataSource).close();
         }
@@ -91,12 +109,12 @@ class ReportCatalogTest {
         BacktestReport payload = catalog.load("job1");
         assertEquals("QQQUSD", payload.getSymbol());
         assertEquals("RSI", payload.getStrategy());
-        assertEquals(6, payload.getParams().getRsiPeriod().intValue());
+        assertEquals(strategy.getId(), payload.getParams().getStrategyId());
         assertTrue(payload.getCandles().size() > 0);
         assertTrue(payload.getIndicators().size() > 0);
         assertTrue(payload.getEquity().size() > 0);
         assertEquals("job1", reports.get(0).getId());
-        assertEquals(6, payload.getParams().getRsiPeriod().intValue());
+        assertEquals(strategy.getId(), payload.getParams().getStrategyId());
     }
 
     @Test
@@ -120,19 +138,41 @@ class ReportCatalogTest {
         assertEquals(path, ReportIds.decode(ReportIds.encode(path)));
     }
 
-    private static BacktestRequest rsiRequest() {
+    private BacktestRequest rsiRequest() {
         BacktestRequest request = new BacktestRequest();
         request.setSymbol("QQQUSD");
         request.setPeriod("1d");
         request.setStartDate("20240101");
         request.setEndDate("20240120");
-        request.setStrategy("RSI");
-        request.setRsiPeriod(6);
-        request.setRsiBuy(DecimalUtils.of(30));
-        request.setRsiSell(DecimalUtils.of(70));
+        request.setStrategyId(strategy.getId());
+        strategies.applyTo(request);
         request.setInitialBalance(DecimalUtils.of(10000));
+        request.setFeeTemplateId("us-default");
         request.setFeeMode("RATE");
         request.setFeeValue(DecimalUtils.of("0.001"));
+        return request;
+    }
+
+    private static StrategyWriteRequest rsiStrategy() {
+        StrategyWriteRequest request = new StrategyWriteRequest();
+        request.setName("RSI");
+        IndicatorSpec indicator = new IndicatorSpec();
+        indicator.setId("rsi6");
+        indicator.setType("RSI");
+        indicator.setPeriod(6);
+        List<IndicatorSpec> indicators = new ArrayList<IndicatorSpec>();
+        indicators.add(indicator);
+        request.setIndicators(indicators);
+        RuleSpec entry = new RuleSpec();
+        entry.setType("lt");
+        entry.setLeft("rsi6");
+        entry.setRight(30);
+        request.setEntry(entry);
+        RuleSpec exit = new RuleSpec();
+        exit.setType("gt");
+        exit.setLeft("rsi6");
+        exit.setRight(70);
+        request.setExit(exit);
         return request;
     }
 

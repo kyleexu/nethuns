@@ -17,7 +17,6 @@ import org.springframework.stereotype.Service;
 import com.gantenx.nethuns.MarketData;
 import com.gantenx.nethuns.backtest.BacktestRequest;
 import com.gantenx.nethuns.backtest.CompiledStrategy;
-import com.gantenx.nethuns.backtest.JobRequest;
 import com.gantenx.nethuns.backtest.StrategyCompiler;
 import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.enums.Symbol;
@@ -100,9 +99,7 @@ public class PaperSessionService {
         Period period = symbols.requirePeriod(symbol.name(), rawPeriod);
         long pollSeconds = rawPollSeconds == null || rawPollSeconds <= 0 ? DEFAULT_POLL_SECONDS : rawPollSeconds;
         FeeTemplate template = fees.resolve(listed, rawFeeTemplateId);
-        String feeMode = rawFeeMode == null || rawFeeMode.trim().isEmpty() ? template.getFeeMode() : rawFeeMode;
-        BigDecimal feeValue = rawFeeValue == null ? template.getFeeValue() : rawFeeValue;
-        TradingConfig trading = fees.tradingConfig(rawInitialBalance, feeMode, feeValue);
+        TradingConfig trading = fees.tradingConfig(rawInitialBalance, template);
         final Map<Long, Candle> liveBars = new TreeMap<Long, Candle>(fetchCompletedBars(symbol, period));
         if (liveBars.isEmpty()) {
             throw new IllegalStateException("No completed bars available for paper live session");
@@ -144,7 +141,6 @@ public class PaperSessionService {
         paper.stopLossPct = request.getStopLossPct();
         paper.takeProfitPct = request.getTakeProfitPct();
         paper.trailStopPct = request.getTrailStopPct();
-        paper.specJson = JobRequest.specJson(request);
         paper.broker = broker;
         paper.session = session;
         paper.running = true;
@@ -193,7 +189,7 @@ public class PaperSessionService {
                 if ("RUNNING".equals(stored.getStatus())) {
                     stored.setStatus("STOPPED");
                 }
-                rows.add(summary(stored));
+                rows.add(summary(fillStrategy(stored)));
             }
         }
         return rows;
@@ -236,7 +232,7 @@ public class PaperSessionService {
         if (paper != null && paper.running) {
             return withEquity(liveSnapshot(paper, "RUNNING"));
         }
-        return withEquity(require(id));
+        return withEquity(fillStrategy(require(id)));
     }
 
     public synchronized IdResponse delete(String id) {
@@ -258,7 +254,28 @@ public class PaperSessionService {
         if ("RUNNING".equals(stored.getStatus())) {
             stored.setStatus("STOPPED");
         }
-        return stored;
+        return fillStrategy(stored);
+    }
+
+    private PaperSession fillStrategy(PaperSession session) {
+        if (session == null || session.getStrategyId() == null || session.getStrategyId().trim().isEmpty()) {
+            return session;
+        }
+        try {
+            SavedStrategy saved = strategies.get(session.getStrategyId());
+            session.setStrategy(saved.getName());
+            session.setStrategyName(saved.getName());
+            session.setBuyPct(saved.getBuyPct());
+            session.setAddPct(saved.getAddPct() == null ? saved.getBuyPct() : saved.getAddPct());
+            session.setSellPct(saved.getSellPct());
+            session.setMaxPositionPct(saved.getMaxPositionPct());
+            session.setStopLossPct(saved.getStopLossPct());
+            session.setTakeProfitPct(saved.getTakeProfitPct());
+            session.setTrailStopPct(saved.getTrailStopPct());
+        } catch (RuntimeException ignored) {
+            // Strategy may have been deleted after the run.
+        }
+        return session;
     }
 
     private void loop(LivePaper paper) {
@@ -322,7 +339,6 @@ public class PaperSessionService {
         body.setStopLossPct(paper.stopLossPct);
         body.setTakeProfitPct(paper.takeProfitPct);
         body.setTrailStopPct(paper.trailStopPct);
-        body.setSpecJson(paper.specJson);
         body.setFees(paper.broker.getTotalFees());
         List<Order> orders = paper.broker.currentOrders();
         List<Trade> trades = paper.broker.currentTrades();
@@ -556,7 +572,6 @@ public class PaperSessionService {
         private BigDecimal stopLossPct;
         private BigDecimal takeProfitPct;
         private BigDecimal trailStopPct;
-        private String specJson;
         private volatile boolean running;
         private Thread worker;
         private PaperLiveSession session;

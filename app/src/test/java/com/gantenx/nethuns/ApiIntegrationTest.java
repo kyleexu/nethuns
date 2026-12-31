@@ -81,9 +81,11 @@ class ApiIntegrationTest {
         when(marketData.getKLineMap(any(Symbol.class), any(Period.class), anyLong(), anyLong()))
                 .thenReturn(sampleKlines());
 
+        String strategyId = createRsiStrategy("RSI");
         MvcResult submitted = mockMvc
-                .perform(post("/api/backtests").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"symbol\":\"QQQUSD\",\"startDate\":\"20240101\",\"endDate\":\"20240120\"}"))
+                .perform(post("/api/backtests").contentType(MediaType.APPLICATION_JSON).content(
+                        "{\"strategyId\":\"" + strategyId
+                                + "\",\"symbol\":\"QQQUSD\",\"startDate\":\"20240101\",\"endDate\":\"20240120\"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.id").isString()).andReturn();
         String body = submitted.getResponse().getContentAsString();
         String id = body.replaceAll(".*\"id\":\"([^\"]+)\".*", "$1");
@@ -113,7 +115,7 @@ class ApiIntegrationTest {
         mockMvc.perform(get("/api/reports/" + reportId)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.period").value("1d"))
                 .andExpect(jsonPath("$.strategy").value("RSI"))
-                .andExpect(jsonPath("$.params.rsiPeriod").value(6))
+                .andExpect(jsonPath("$.params.strategyId").value(strategyId))
                 .andExpect(jsonPath("$.params.initialBalance").value(10000.0))
                 .andExpect(jsonPath("$.params.feeMode").value("RATE"))
                 .andExpect(jsonPath("$.indicators", hasSize(greaterThan(0))))
@@ -127,6 +129,7 @@ class ApiIntegrationTest {
         mockMvc.perform(delete("/api/reports/" + reportId)).andExpect(status().isOk());
         mockMvc.perform(get("/api/reports/" + reportId)).andExpect(status().isNotFound());
         mockMvc.perform(get("/api/backtests/" + id)).andExpect(status().isNotFound());
+        mockMvc.perform(delete("/api/strategies/" + strategyId)).andExpect(status().isOk());
     }
 
     @Test
@@ -134,8 +137,8 @@ class ApiIntegrationTest {
         when(marketData.getKLineMap(any(Symbol.class), any(Period.class), anyLong(), anyLong()))
                 .thenReturn(sampleKlines());
 
-        String payload = "{"
-                + "\"symbol\":\"QQQUSD\",\"startDate\":\"20240101\",\"endDate\":\"20240120\",\"strategy\":\"RULES\","
+        String strategyPayload = "{"
+                + "\"name\":\"RULES\","
                 + "\"indicators\":["
                 + "{\"id\":\"fast\",\"type\":\"SMA\",\"period\":2,\"source\":\"close\"},"
                 + "{\"id\":\"slow\",\"type\":\"SMA\",\"period\":3,\"source\":\"close\"}"
@@ -143,6 +146,11 @@ class ApiIntegrationTest {
                 + "\"entry\":{\"type\":\"crossUp\",\"left\":\"fast\",\"right\":\"slow\"},"
                 + "\"exit\":{\"type\":\"crossDown\",\"left\":\"fast\",\"right\":\"slow\"}"
                 + "}";
+        MvcResult created = mockMvc.perform(post("/api/strategies").contentType(MediaType.APPLICATION_JSON)
+                .content(strategyPayload)).andExpect(status().isOk()).andReturn();
+        String strategyId = firstJsonId(created.getResponse().getContentAsString());
+        String payload = "{\"strategyId\":\"" + strategyId
+                + "\",\"symbol\":\"QQQUSD\",\"startDate\":\"20240101\",\"endDate\":\"20240120\"}";
         MvcResult submitted = mockMvc.perform(post("/api/backtests").contentType(MediaType.APPLICATION_JSON).content(payload))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.strategy").value("RULES")).andReturn();
         String id = submitted.getResponse().getContentAsString().replaceAll(".*\"id\":\"([^\"]+)\".*", "$1");
@@ -165,6 +173,8 @@ class ApiIntegrationTest {
         mockMvc.perform(get("/api/reports/" + reportId)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.strategy").value("RULES"))
                 .andExpect(jsonPath("$.indicators", hasSize(greaterThan(1))));
+        mockMvc.perform(delete("/api/reports/" + reportId)).andExpect(status().isOk());
+        mockMvc.perform(delete("/api/strategies/" + strategyId)).andExpect(status().isOk());
     }
 
     @Test
@@ -282,14 +292,20 @@ class ApiIntegrationTest {
         mockMvc.perform(post("/api/paper/sessions/" + secondId + "/stop")).andExpect(status().isOk());
         mockMvc.perform(delete("/api/paper/sessions/" + sessionId)).andExpect(status().isOk());
         mockMvc.perform(delete("/api/paper/sessions/" + secondId)).andExpect(status().isOk());
+        MvcResult fee = mockMvc.perform(post("/api/fee-templates").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"美股按笔\",\"market\":\"US\",\"feeMode\":\"FIXED\",\"feeValue\":2}"))
+                .andExpect(status().isOk()).andReturn();
+        String feeTemplateId = firstJsonId(fee.getResponse().getContentAsString());
         MvcResult custom = mockMvc.perform(post("/api/paper/sessions").contentType(MediaType.APPLICATION_JSON).content(
                 "{\"symbol\":\"QQQUSD\",\"strategyId\":\"" + strategyId
-                        + "\",\"pollSeconds\":60,\"initialBalance\":25000,\"feeMode\":\"FIXED\",\"feeValue\":2}"))
+                        + "\",\"pollSeconds\":60,\"initialBalance\":25000,\"feeTemplateId\":\"" + feeTemplateId + "\"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.initialBalance").value(25000.0))
+                .andExpect(jsonPath("$.feeTemplateId").value(feeTemplateId))
                 .andExpect(jsonPath("$.feeMode").value("FIXED")).andExpect(jsonPath("$.feeValue").value(2.0)).andReturn();
         String customId = firstJsonId(custom.getResponse().getContentAsString());
         mockMvc.perform(post("/api/paper/sessions/" + customId + "/stop")).andExpect(status().isOk());
         mockMvc.perform(delete("/api/paper/sessions/" + customId)).andExpect(status().isOk());
+        mockMvc.perform(delete("/api/fee-templates/" + feeTemplateId)).andExpect(status().isOk());
         MvcResult hourly = mockMvc.perform(post("/api/paper/sessions").contentType(MediaType.APPLICATION_JSON).content(
                 "{\"symbol\":\"QQQUSD\",\"strategyId\":\"" + strategyId + "\",\"period\":\"1h\",\"pollSeconds\":60}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.period").value("1h")).andReturn();
@@ -408,6 +424,18 @@ class ApiIntegrationTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.feeValue").value(2.0));
         mockMvc.perform(delete("/api/fee-templates/" + id)).andExpect(status().isOk());
         mockMvc.perform(get("/api/fee-templates/" + id)).andExpect(status().isNotFound());
+    }
+
+    private String createRsiStrategy(String name) throws Exception {
+        String payload = "{"
+                + "\"name\":\"" + name + "\","
+                + "\"indicators\":[{\"id\":\"rsi6\",\"type\":\"RSI\",\"period\":6}],"
+                + "\"entry\":{\"type\":\"lt\",\"left\":\"rsi6\",\"right\":30},"
+                + "\"exit\":{\"type\":\"gt\",\"left\":\"rsi6\",\"right\":70}"
+                + "}";
+        MvcResult created = mockMvc.perform(post("/api/strategies").contentType(MediaType.APPLICATION_JSON).content(payload))
+                .andExpect(status().isOk()).andReturn();
+        return firstJsonId(created.getResponse().getContentAsString());
     }
 
     private static String firstJsonId(String body) {

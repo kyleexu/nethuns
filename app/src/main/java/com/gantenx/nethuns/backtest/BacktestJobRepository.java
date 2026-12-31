@@ -11,12 +11,12 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class BacktestJobRepository {
 
-    private static final String COLUMNS =
-            "id, status, error, symbol, strategy, strategy_id, period, start_date, end_date, initial_balance, "
-                    + "final_balance, return_pct, buy_hold_return_pct, fees, trade_count, order_count, win_count, "
-                    + "loss_count, win_rate, max_drawdown_pct, fee_template_id, fee_template_name, fee_mode, fee_value, "
-                    + "buy_pct, add_pct, sell_pct, max_position_pct, stop_loss_pct, take_profit_pct, trail_stop_pct, "
-                    + "rsi_period, rsi_buy, rsi_sell, spec_json, created_at, updated_at";
+    private static final String SELECT =
+            "SELECT j.id, j.status, j.error, j.symbol, s.name AS strategy, j.strategy_id, j.period, j.start_date, "
+                    + "j.end_date, j.initial_balance, j.final_balance, j.return_pct, j.buy_hold_return_pct, j.fees, "
+                    + "j.trade_count, j.order_count, j.win_count, j.loss_count, j.win_rate, j.max_drawdown_pct, "
+                    + "j.fee_template_id, j.created_at, j.updated_at FROM backtest_job j "
+                    + "LEFT JOIN strategy s ON s.id = j.strategy_id";
 
     private final JdbcTemplate jdbc;
 
@@ -26,26 +26,11 @@ public class BacktestJobRepository {
 
     public void insert(BacktestJob job) {
         jdbc.update(
-                "INSERT INTO backtest_job (" + COLUMNS + ") VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                values(job));
-    }
-
-    public void update(BacktestJob job) {
-        jdbc.update(
-                "UPDATE backtest_job SET status=?, error=?, symbol=?, strategy=?, strategy_id=?, period=?, start_date=?, "
-                        + "end_date=?, initial_balance=?, final_balance=?, return_pct=?, buy_hold_return_pct=?, fees=?, "
-                        + "trade_count=?, order_count=?, win_count=?, loss_count=?, win_rate=?, max_drawdown_pct=?, "
-                        + "fee_template_id=?, fee_template_name=?, fee_mode=?, fee_value=?, buy_pct=?, add_pct=?, "
-                        + "sell_pct=?, max_position_pct=?, stop_loss_pct=?, take_profit_pct=?, trail_stop_pct=?, "
-                        + "rsi_period=?, rsi_buy=?, rsi_sell=?, spec_json=?, updated_at=? WHERE id=?",
-                job.getStatus(), job.getError(), job.getSymbol(), job.getStrategy(), job.getStrategyId(), job.getPeriod(),
-                job.getStartDate(), job.getEndDate(), job.getInitialBalance(), job.getFinalBalance(), job.getReturnPct(),
-                job.getBuyHoldReturnPct(), job.getFees(), job.getTradeCount(), job.getOrderCount(), job.getWinCount(),
-                job.getLossCount(), job.getWinRate(), job.getMaxDrawdownPct(), job.getFeeTemplateId(),
-                job.getFeeTemplateName(), job.getFeeMode(), job.getFeeValue(), job.getBuyPct(), job.getAddPct(),
-                job.getSellPct(), job.getMaxPositionPct(), job.getStopLossPct(), job.getTakeProfitPct(),
-                job.getTrailStopPct(), job.getRsiPeriod(), job.getRsiBuy(), job.getRsiSell(), job.getSpecJson(),
-                job.getUpdatedAt(), job.getId());
+                "INSERT INTO backtest_job (id, status, error, symbol, strategy_id, period, start_date, end_date, "
+                        + "initial_balance, fee_template_id, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                job.getId(), job.getStatus(), job.getError(), job.getSymbol(), job.getStrategyId(), job.getPeriod(),
+                job.getStartDate(), job.getEndDate(), job.getInitialBalance(), job.getFeeTemplateId(), job.getCreatedAt(),
+                job.getUpdatedAt());
     }
 
     public void updateStatus(BacktestJob job) {
@@ -59,54 +44,59 @@ public class BacktestJobRepository {
             BacktestJob job = new BacktestJob();
             job.setId(id);
             job.setStatus("SUCCEEDED");
-            JobRequest.fill(job, request);
+            fillRun(job, request);
             long now = System.currentTimeMillis();
             job.setCreatedAt(now);
             job.setUpdatedAt(now);
             insert(job);
             return;
         }
-        JobRequest.fill(existing, request);
-        existing.setUpdatedAt(System.currentTimeMillis());
-        update(existing);
+        jdbc.update(
+                "UPDATE backtest_job SET symbol=?, strategy_id=?, period=?, start_date=?, end_date=?, initial_balance=?, "
+                        + "fee_template_id=?, updated_at=? WHERE id=?",
+                request.getSymbol(), request.getStrategyId(), request.getPeriod(), request.getStartDate(),
+                request.getEndDate(), request.getInitialBalance(), request.getFeeTemplateId(),
+                System.currentTimeMillis(), id);
     }
 
     public void applyResults(String id, com.gantenx.nethuns.report.ReportSummary summary) {
         jdbc.update(
-                "UPDATE backtest_job SET status=?, strategy=COALESCE(?, strategy), strategy_id=COALESCE(?, strategy_id), "
-                        + "period=COALESCE(?, period), start_date=COALESCE(?, start_date), end_date=COALESCE(?, end_date), "
-                        + "initial_balance=?, final_balance=?, return_pct=?, buy_hold_return_pct=?, fees=?, trade_count=?, "
-                        + "order_count=?, win_count=?, loss_count=?, win_rate=?, max_drawdown_pct=?, "
-                        + "spec_json=COALESCE(?, spec_json), updated_at=? WHERE id=?",
-                "SUCCEEDED", summary.getStrategy(), summary.getStrategyId(), summary.getPeriod(), summary.getStartDate(),
-                summary.getEndDate(), summary.getInitialBalance(), summary.getFinalBalance(), summary.getReturnPct(),
+                "UPDATE backtest_job SET status=?, strategy_id=COALESCE(?, strategy_id), period=COALESCE(?, period), "
+                        + "start_date=COALESCE(?, start_date), end_date=COALESCE(?, end_date), initial_balance=?, "
+                        + "final_balance=?, return_pct=?, buy_hold_return_pct=?, fees=?, trade_count=?, order_count=?, "
+                        + "win_count=?, loss_count=?, win_rate=?, max_drawdown_pct=?, updated_at=? WHERE id=?",
+                "SUCCEEDED", summary.getStrategyId(), summary.getPeriod(), summary.getStartDate(), summary.getEndDate(),
+                summary.getInitialBalance(), summary.getFinalBalance(), summary.getReturnPct(),
                 summary.getBuyHoldReturnPct(), summary.getFees(), summary.getTradeCount(), summary.getOrderCount(),
                 summary.getWinCount(), summary.getLossCount(), summary.getWinRate(), summary.getMaxDrawdownPct(),
-                summary.getSpecJson(), summary.getModifiedAt(), id);
+                summary.getModifiedAt(), id);
     }
 
     public BacktestJob find(String id) {
-        List<BacktestJob> rows = jdbc.query("SELECT * FROM backtest_job WHERE id = ?", mapper(), id);
+        List<BacktestJob> rows = jdbc.query(SELECT + " WHERE j.id = ?", mapper(), id);
         return rows.isEmpty() ? null : rows.get(0);
     }
 
     public List<BacktestJob> list() {
-        return jdbc.query("SELECT * FROM backtest_job ORDER BY created_at DESC", mapper());
+        return jdbc.query(SELECT + " ORDER BY j.created_at DESC", mapper());
     }
 
     public void delete(String id) {
         jdbc.update("DELETE FROM backtest_job WHERE id = ?", id);
     }
 
-    private static Object[] values(BacktestJob job) {
-        return new Object[] {job.getId(), job.getStatus(), job.getError(), job.getSymbol(), job.getStrategy(),
-                job.getStrategyId(), job.getPeriod(), job.getStartDate(), job.getEndDate(), job.getInitialBalance(),
-                job.getFinalBalance(), job.getReturnPct(), job.getBuyHoldReturnPct(), job.getFees(), job.getTradeCount(),
-                job.getOrderCount(), job.getWinCount(), job.getLossCount(), job.getWinRate(), job.getMaxDrawdownPct(),
-                job.getFeeTemplateId(), job.getFeeTemplateName(), job.getFeeMode(), job.getFeeValue(), job.getBuyPct(),
-                job.getAddPct(), job.getSellPct(), job.getMaxPositionPct(), job.getStopLossPct(), job.getTakeProfitPct(),
-                job.getTrailStopPct(), job.getRsiPeriod(), job.getRsiBuy(), job.getRsiSell(), job.getSpecJson(),
-                job.getCreatedAt(), job.getUpdatedAt()};
+    static void fillRun(BacktestJob job, BacktestRequest request) {
+        if (job == null || request == null) {
+            return;
+        }
+        job.setSymbol(request.getSymbol());
+        job.setStrategyId(request.getStrategyId());
+        job.setStrategy(request.getStrategyName() == null ? request.getStrategy() : request.getStrategyName());
+        job.setPeriod(request.getPeriod());
+        job.setStartDate(request.getStartDate());
+        job.setEndDate(request.getEndDate());
+        job.setInitialBalance(request.getInitialBalance());
+        job.setFeeTemplateId(request.getFeeTemplateId());
     }
 
     private static RowMapper<BacktestJob> mapper() {
@@ -135,20 +125,6 @@ public class BacktestJobRepository {
                 job.setWinRate(decimal(rs, "win_rate"));
                 job.setMaxDrawdownPct(decimal(rs, "max_drawdown_pct"));
                 job.setFeeTemplateId(rs.getString("fee_template_id"));
-                job.setFeeTemplateName(rs.getString("fee_template_name"));
-                job.setFeeMode(rs.getString("fee_mode"));
-                job.setFeeValue(decimal(rs, "fee_value"));
-                job.setBuyPct(decimal(rs, "buy_pct"));
-                job.setAddPct(decimal(rs, "add_pct"));
-                job.setSellPct(decimal(rs, "sell_pct"));
-                job.setMaxPositionPct(decimal(rs, "max_position_pct"));
-                job.setStopLossPct(decimal(rs, "stop_loss_pct"));
-                job.setTakeProfitPct(decimal(rs, "take_profit_pct"));
-                job.setTrailStopPct(decimal(rs, "trail_stop_pct"));
-                job.setRsiPeriod(integer(rs, "rsi_period"));
-                job.setRsiBuy(decimal(rs, "rsi_buy"));
-                job.setRsiSell(decimal(rs, "rsi_sell"));
-                job.setSpecJson(rs.getString("spec_json"));
                 job.setCreatedAt(rs.getLong("created_at"));
                 job.setUpdatedAt(rs.getLong("updated_at"));
                 return job;

@@ -34,11 +34,29 @@ class DatabaseConfigTest {
             }
             return names;
         });
-        assertTrue(columns.contains("spec_json"));
+        assertTrue(columns.contains("strategy_id"));
+        assertTrue(columns.contains("fee_template_id"));
         assertTrue(columns.contains("return_pct"));
         assertTrue(columns.contains("fees"));
         assertEquals(Boolean.FALSE, columns.contains("params_json"));
         assertEquals(Boolean.FALSE, columns.contains("report_id"));
+        assertEquals(Boolean.FALSE, columns.contains("spec_json"));
+        assertEquals(Boolean.FALSE, columns.contains("rsi_period"));
+        assertEquals(Boolean.FALSE, columns.contains("fee_mode"));
+        assertEquals(Boolean.FALSE, columns.contains("buy_pct"));
+        Set<String> paperColumns = jdbc.query("SELECT * FROM paper_job WHERE 1 = 0", rs -> {
+            Set<String> names = new HashSet<String>();
+            ResultSetMetaData meta = rs.getMetaData();
+            for (int i = 1; i <= meta.getColumnCount(); i++) {
+                names.add(meta.getColumnName(i).toLowerCase(Locale.ROOT));
+            }
+            return names;
+        });
+        assertTrue(paperColumns.contains("strategy_id"));
+        assertTrue(paperColumns.contains("fee_template_id"));
+        assertEquals(Boolean.FALSE, paperColumns.contains("spec_json"));
+        assertEquals(Boolean.FALSE, paperColumns.contains("fee_mode"));
+        assertEquals(Boolean.FALSE, paperColumns.contains("add_pct"));
         jdbc.queryForObject("SELECT COUNT(*) FROM backtest_order", Integer.class);
         jdbc.queryForObject("SELECT COUNT(*) FROM backtest_trade", Integer.class);
         jdbc.queryForObject("SELECT COUNT(*) FROM paper_job", Integer.class);

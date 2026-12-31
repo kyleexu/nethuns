@@ -13,7 +13,6 @@ import com.gantenx.nethuns.backtest.BacktestJobRepository;
 import com.gantenx.nethuns.backtest.BacktestRequest;
 import com.gantenx.nethuns.backtest.BacktestService;
 import com.gantenx.nethuns.backtest.CompiledStrategy;
-import com.gantenx.nethuns.backtest.JobRequest;
 import com.gantenx.nethuns.backtest.ReportParams;
 import com.gantenx.nethuns.backtest.StrategyCompiler;
 import com.gantenx.nethuns.commons.enums.Period;
@@ -28,6 +27,9 @@ import com.gantenx.nethuns.engine.model.Order;
 import com.gantenx.nethuns.engine.model.ReportOrder;
 import com.gantenx.nethuns.engine.model.Summary;
 import com.gantenx.nethuns.engine.model.TradeRecord;
+import com.gantenx.nethuns.fee.FeeTemplate;
+import com.gantenx.nethuns.fee.FeeTemplateService;
+import com.gantenx.nethuns.strategy.StrategyService;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -37,11 +39,16 @@ public class ReportCatalog {
     private final ReportRepository repository;
     private final MarketData marketData;
     private final BacktestJobRepository jobs;
+    private final StrategyService strategies;
+    private final FeeTemplateService fees;
 
-    public ReportCatalog(ReportRepository repository, MarketData marketData, BacktestJobRepository jobs) {
+    public ReportCatalog(ReportRepository repository, MarketData marketData, BacktestJobRepository jobs,
+            StrategyService strategies, FeeTemplateService fees) {
         this.repository = repository;
         this.marketData = marketData;
         this.jobs = jobs;
+        this.strategies = strategies;
+        this.fees = fees;
     }
 
     public String save(String reportId, BacktestRequest request, Period period, CompiledStrategy compiled,
@@ -79,7 +86,6 @@ public class ReportCatalog {
         row.setMaxDrawdownPct(summary.getMaxDrawdownPct());
         row.setExportedAt(exportedAt(now));
         row.setModifiedAt(now);
-        row.setSpecJson(JobRequest.specJson(request));
         jobs.applyResults(reportId, row);
         repository.save(row, ReportPayloadBuilder.orderRows(record), ReportPayloadBuilder.tradeRows(record));
         return reportId;
@@ -118,25 +124,12 @@ public class ReportCatalog {
 
     private void attachChart(ReportSummary stored, BacktestReport payload) {
         BacktestJob job = jobs.find(stored.getId());
-        ReportParams params = job == null ? new ReportParams() : JobRequest.paramsOf(job);
-        payload.setParams(params);
+        BacktestRequest request = requestFrom(stored, job);
+        payload.setParams(paramsOf(request));
         try {
             Map<Long, Candle> klineMap = loadKlines(stored);
-            if (klineMap == null || klineMap.isEmpty()) {
+            if (klineMap == null || klineMap.isEmpty() || !request.hasRuleSpec()) {
                 return;
-            }
-            BacktestRequest request = job == null ? requestFrom(stored, params) : JobRequest.requestOf(job);
-            if (stored.getSymbol() != null) {
-                request.setSymbol(stored.getSymbol());
-            }
-            if (stored.getPeriod() != null) {
-                request.setPeriod(stored.getPeriod());
-            }
-            if (stored.getStartDate() != null) {
-                request.setStartDate(stored.getStartDate());
-            }
-            if (stored.getEndDate() != null) {
-                request.setEndDate(stored.getEndDate());
             }
             ExecutorConfig config = ExecutorConfig.defaultConfig();
             StrategyCompiler.applyRiskAndSize(request, config);
@@ -148,9 +141,7 @@ public class ReportCatalog {
             payload.setEquity(ReportPayloadBuilder.equityRows(Symbol.valueOf(stored.getSymbol()), klineMap, orders,
                     initial));
             payload.setBuyHoldEquity(ReportPayloadBuilder.buyHoldEquityRows(klineMap, initial));
-            if (params.getRsiPeriod() == null && params.getIndicators() == null) {
-                payload.setParams(reportParams(request, compiled));
-            }
+            payload.setParams(reportParams(request, compiled));
         } catch (RuntimeException e) {
             log.warn("Live chart data unavailable for report {}", stored.getId(), e);
         }
@@ -167,9 +158,16 @@ public class ReportCatalog {
                 BacktestService.parseDate(stored.getEndDate()));
     }
 
-    private BacktestRequest requestFrom(ReportSummary stored, ReportParams params) {
+    private BacktestRequest requestFrom(ReportSummary stored, BacktestJob job) {
         BacktestRequest request = new BacktestRequest();
-        copyParams(request, params);
+        if (stored.getStrategyId() != null) {
+            request.setStrategyId(stored.getStrategyId());
+            try {
+                strategies.applyTo(request);
+            } catch (RuntimeException ignored) {
+                // Strategy may have been deleted after the run.
+            }
+        }
         if (stored.getSymbol() != null) {
             request.setSymbol(stored.getSymbol());
         }
@@ -182,40 +180,30 @@ public class ReportCatalog {
         if (stored.getEndDate() != null) {
             request.setEndDate(stored.getEndDate());
         }
-        if (stored.getStrategyId() != null) {
-            request.setStrategyId(stored.getStrategyId());
-        }
         if (stored.getStrategy() != null) {
             request.setStrategy(stored.getStrategy());
+            request.setStrategyName(stored.getStrategy());
         }
         if (stored.getInitialBalance() != null) {
             request.setInitialBalance(stored.getInitialBalance());
         }
+        String feeTemplateId = job == null ? null : job.getFeeTemplateId();
+        if (feeTemplateId != null && !feeTemplateId.trim().isEmpty()) {
+            try {
+                FeeTemplate template = fees.get(feeTemplateId);
+                request.setFeeTemplateId(template.getId());
+                request.setFeeTemplateName(template.getName());
+                request.setFeeMode(template.getFeeMode());
+                request.setFeeValue(template.getFeeValue());
+            } catch (RuntimeException ignored) {
+                request.setFeeTemplateId(feeTemplateId);
+            }
+        }
         return request;
     }
 
-    private static void copyParams(BacktestRequest request, ReportParams params) {
-        if (params == null) {
-            return;
-        }
-        request.setRsiPeriod(params.getRsiPeriod());
-        request.setRsiBuy(params.getRsiBuy());
-        request.setRsiSell(params.getRsiSell());
-        request.setStopLossPct(params.getStopLossPct());
-        request.setTakeProfitPct(params.getTakeProfitPct());
-        request.setTrailStopPct(params.getTrailStopPct());
-        request.setBuyPct(params.getBuyPct());
-        request.setAddPct(params.getAddPct());
-        request.setSellPct(params.getSellPct());
-        request.setMaxPositionPct(params.getMaxPositionPct());
-        request.setFeeTemplateId(params.getFeeTemplateId());
-        request.setFeeTemplateName(params.getFeeTemplateName());
-        request.setFeeMode(params.getFeeMode());
-        request.setFeeValue(params.getFeeValue());
-        request.setStrategyName(params.getStrategyName());
-        request.setIndicators(params.getIndicators());
-        request.setEntry(params.getEntry());
-        request.setExit(params.getExit());
+    private static ReportParams paramsOf(BacktestRequest request) {
+        return reportParams(request, null);
     }
 
     static ReportParams reportParams(BacktestRequest request, CompiledStrategy compiled) {
@@ -262,6 +250,27 @@ public class ReportCatalog {
         }
         if (params.getExit() == null) {
             params.setExit(request.getExit());
+        }
+        if (params.getBuyPct() == null) {
+            params.setBuyPct(request.getBuyPct());
+        }
+        if (params.getAddPct() == null) {
+            params.setAddPct(request.getAddPct());
+        }
+        if (params.getSellPct() == null) {
+            params.setSellPct(request.getSellPct());
+        }
+        if (params.getMaxPositionPct() == null) {
+            params.setMaxPositionPct(request.getMaxPositionPct());
+        }
+        if (params.getStopLossPct() == null) {
+            params.setStopLossPct(request.getStopLossPct());
+        }
+        if (params.getTakeProfitPct() == null) {
+            params.setTakeProfitPct(request.getTakeProfitPct());
+        }
+        if (params.getTrailStopPct() == null) {
+            params.setTrailStopPct(request.getTrailStopPct());
         }
         return params;
     }

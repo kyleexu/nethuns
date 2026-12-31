@@ -34,6 +34,10 @@ class JdbcReportRepositoryTest {
         dataSource = new DatabaseConfig().dataSource(TestDatabase.properties());
         jdbc = new JdbcTemplate(dataSource);
         clean();
+        jdbc.update("DELETE FROM strategy WHERE id IN ('s1','s2')");
+        jdbc.update(
+                "INSERT INTO strategy (id, name, spec_json, created_at, updated_at) VALUES (?,?,?,?,?)",
+                "s1", "均线交叉", "{\"indicators\":[],\"entry\":{},\"exit\":{}}", NOW, NOW);
     }
 
     @AfterEach
@@ -146,9 +150,9 @@ class JdbcReportRepositoryTest {
         assertEquals("s1", session.getStrategyId());
         assertEquals("1h", session.getPeriod());
         assertEquals(2, repository.list().size());
-        assertNull(session.getStrategyName());
+        assertEquals("均线交叉", session.getStrategyName());
         assertTrue(DecimalUtils.eq(DecimalUtils.of("9000.5"), session.getBalance()));
-        assertTrue(DecimalUtils.eq(DecimalUtils.of(25), session.getAddPct()));
+        assertNull(session.getAddPct());
         assertEquals(NOW, session.getLastTimestamp());
         assertEquals(1, session.getOrders().size());
         assertEquals("BUY", session.getOrders().get(0).getSide());
@@ -190,5 +194,6 @@ class JdbcReportRepositoryTest {
         jdbc.update("DELETE FROM paper_trade");
         jdbc.update("DELETE FROM paper_order");
         jdbc.update("DELETE FROM paper_job");
+        jdbc.update("DELETE FROM strategy WHERE id IN ('s1','s2')");
     }
 }
