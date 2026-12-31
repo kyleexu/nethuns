@@ -70,6 +70,12 @@ public class PaperSessionService {
 
     public synchronized Map<String, Object> start(String rawSymbol, String rawStrategyId, Long rawPollSeconds,
             Double rawInitialBalance, String rawFeeTemplateId, String rawFeeMode, Double rawFeeValue) {
+        return start(rawSymbol, rawStrategyId, rawPollSeconds, rawInitialBalance, rawFeeTemplateId, rawFeeMode, rawFeeValue,
+                null);
+    }
+
+    public synchronized Map<String, Object> start(String rawSymbol, String rawStrategyId, Long rawPollSeconds,
+            Double rawInitialBalance, String rawFeeTemplateId, String rawFeeMode, Double rawFeeValue, String rawPeriod) {
         if (rawStrategyId == null || rawStrategyId.trim().isEmpty()) {
             throw new IllegalArgumentException("strategyId is required");
         }
@@ -77,15 +83,15 @@ public class PaperSessionService {
         ListedSymbol listed = rawSymbol == null || rawSymbol.trim().isEmpty() ? symbols.require("QQQUSD")
                 : symbols.require(rawSymbol);
         Symbol symbol = symbols.requireMarketSymbol(listed.getSymbol());
-        symbols.requirePeriod(symbol.name(), "1d");
+        Period period = symbols.requirePeriod(symbol.name(), rawPeriod);
         long pollSeconds = rawPollSeconds == null || rawPollSeconds <= 0 ? DEFAULT_POLL_SECONDS : rawPollSeconds;
         FeeTemplate template = fees.resolve(listed, rawFeeTemplateId);
         String feeMode = rawFeeMode == null || rawFeeMode.trim().isEmpty() ? template.getFeeMode() : rawFeeMode;
         Double feeValue = rawFeeValue == null ? template.getFeeValue() : rawFeeValue;
         TradingConfig trading = fees.tradingConfig(rawInitialBalance, feeMode, feeValue);
-        final Map<Long, Candle> liveBars = new TreeMap<Long, Candle>(fetchCompletedDailyBars(symbol));
+        final Map<Long, Candle> liveBars = new TreeMap<Long, Candle>(fetchCompletedBars(symbol, period));
         if (liveBars.isEmpty()) {
-            throw new IllegalStateException("No completed daily bars available for paper live session");
+            throw new IllegalStateException("No completed bars available for paper live session");
         }
         BacktestRequest request = new BacktestRequest();
         request.setStrategyId(saved.getId());
@@ -108,6 +114,7 @@ public class PaperSessionService {
         paper.strategyId = saved.getId();
         paper.strategyName = saved.getName();
         paper.symbol = symbol;
+        paper.period = period;
         paper.pollSeconds = pollSeconds;
         paper.startedAt = System.currentTimeMillis();
         paper.initialBalance = trading.getInitialBalance();
@@ -214,7 +221,7 @@ public class PaperSessionService {
                 break;
             }
             try {
-                paper.session.ingest(fetchCompletedDailyBars(paper.symbol));
+                paper.session.ingest(fetchCompletedBars(paper.symbol, paper.period));
                 persist(paper, "RUNNING");
             } catch (RuntimeException e) {
                 log.warn("PAPER live poll failed, will retry: {}", e.getMessage());
@@ -227,11 +234,12 @@ public class PaperSessionService {
             return;
         }
         AccountSnapshot snapshot = paper.broker.snapshot(paper.symbol);
-        repository.saveSnapshot(paper.id, status, paper.symbol, paper.strategyId, paper.pollSeconds,
-                paper.broker.getBalance(), paper.broker.currentQuantity(paper.symbol),
-                snapshot.getCurrentPrice(paper.symbol), paper.session.getLastTimestamp(), paper.startedAt,
-                paper.initialBalance, paper.feeTemplateId, paper.feeTemplateName, paper.feeMode, paper.feeValue,
-                paper.broker.currentOrders(), paper.broker.currentPositions(paper.symbol));
+        repository.saveSnapshot(paper.id, status, paper.symbol, paper.strategyId,
+                paper.period == null ? "1d" : paper.period.getDesc(), paper.pollSeconds, paper.broker.getBalance(),
+                paper.broker.currentQuantity(paper.symbol), snapshot.getCurrentPrice(paper.symbol),
+                paper.session.getLastTimestamp(), paper.startedAt, paper.initialBalance, paper.feeTemplateId,
+                paper.feeTemplateName, paper.feeMode, paper.feeValue, paper.broker.currentOrders(),
+                paper.broker.currentPositions(paper.symbol));
     }
 
     private Map<String, Object> liveSnapshot(LivePaper paper, String status) {
@@ -242,6 +250,7 @@ public class PaperSessionService {
         body.put("symbol", paper.symbol.name());
         body.put("strategyId", paper.strategyId);
         body.put("strategyName", paper.strategyName);
+        body.put("period", paper.period == null ? "1d" : paper.period.getDesc());
         body.put("pollSeconds", paper.pollSeconds);
         body.put("balance", paper.broker.getBalance());
         body.put("quantity", paper.broker.currentQuantity(paper.symbol));
@@ -282,10 +291,43 @@ public class PaperSessionService {
         return row;
     }
 
-    private Map<Long, Candle> fetchCompletedDailyBars(Symbol symbol) {
+    private Map<Long, Candle> fetchCompletedBars(Symbol symbol, Period period) {
         long end = System.currentTimeMillis();
-        long start = end - LIVE_LOOKBACK_DAYS * 24L * 3600 * 1000;
-        return completedDailyBars(marketData.getKLineMap(symbol, Period.D_1, start, end));
+        long start = end - lookbackDays(period) * 24L * 3600 * 1000;
+        return completedBars(marketData.getKLineMap(symbol, period, start, end), period, end);
+    }
+
+    static int lookbackDays(Period period) {
+        if (period == Period.H_4) {
+            return 30;
+        }
+        if (period == Period.H_1) {
+            return 14;
+        }
+        if (period == Period.M_30 || period == Period.M_15) {
+            return 7;
+        }
+        if (period == Period.M_1) {
+            return 1;
+        }
+        return LIVE_LOOKBACK_DAYS;
+    }
+
+    static Map<Long, Candle> completedBars(Map<Long, Candle> klineMap, Period period, long now) {
+        if (period == null || period == Period.D_1 || period == Period.CSV) {
+            return completedDailyBars(klineMap);
+        }
+        Map<Long, Candle> completed = new TreeMap<Long, Candle>();
+        if (klineMap == null) {
+            return completed;
+        }
+        long duration = period.getMillisecond();
+        for (Map.Entry<Long, Candle> entry : klineMap.entrySet()) {
+            if (entry.getKey() + duration <= now) {
+                completed.put(entry.getKey(), entry.getValue());
+            }
+        }
+        return completed;
     }
 
     static Map<Long, Candle> completedDailyBars(Map<Long, Candle> klineMap) {
@@ -356,6 +398,7 @@ public class PaperSessionService {
         private String strategyId;
         private String strategyName;
         private Symbol symbol;
+        private Period period;
         private long pollSeconds;
         private long startedAt;
         private double initialBalance;

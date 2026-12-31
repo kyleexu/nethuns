@@ -260,6 +260,7 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$.strategyId").value(strategyId))
                 .andExpect(jsonPath("$.strategyName").value("Paper SMA"))
                 .andExpect(jsonPath("$.initialBalance").value(10000.0))
+                .andExpect(jsonPath("$.period").value("1d"))
                 .andExpect(jsonPath("$.feeMode").value("RATE")).andReturn();
         String sessionId = firstJsonId(started.getResponse().getContentAsString());
         MvcResult startedAgain = mockMvc.perform(post("/api/paper/sessions").contentType(MediaType.APPLICATION_JSON)
@@ -288,6 +289,17 @@ class ApiIntegrationTest {
         String customId = firstJsonId(custom.getResponse().getContentAsString());
         mockMvc.perform(post("/api/paper/sessions/" + customId + "/stop")).andExpect(status().isOk());
         mockMvc.perform(delete("/api/paper/sessions/" + customId)).andExpect(status().isOk());
+        MvcResult hourly = mockMvc.perform(post("/api/paper/sessions").contentType(MediaType.APPLICATION_JSON).content(
+                "{\"symbol\":\"QQQUSD\",\"strategyId\":\"" + strategyId + "\",\"period\":\"1h\",\"pollSeconds\":60}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.period").value("1h")).andReturn();
+        String hourlyId = firstJsonId(hourly.getResponse().getContentAsString());
+        mockMvc.perform(get("/api/paper/sessions/" + hourlyId)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.period").value("1h"));
+        mockMvc.perform(post("/api/paper/sessions/" + hourlyId + "/stop")).andExpect(status().isOk());
+        mockMvc.perform(delete("/api/paper/sessions/" + hourlyId)).andExpect(status().isOk());
+        mockMvc.perform(post("/api/paper/sessions").contentType(MediaType.APPLICATION_JSON).content(
+                "{\"symbol\":\"QQQUSD\",\"strategyId\":\"" + strategyId + "\",\"period\":\"2h\"}"))
+                .andExpect(status().isBadRequest());
         mockMvc.perform(delete("/api/strategies/" + strategyId)).andExpect(status().isOk());
     }
 

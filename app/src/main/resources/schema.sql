@@ -40,6 +40,7 @@ CREATE TABLE IF NOT EXISTS paper_session (
   status TEXT NOT NULL,
   symbol TEXT,
   strategy_id TEXT,
+  period TEXT,
   poll_seconds BIGINT,
   balance DOUBLE PRECISION,
   quantity DOUBLE PRECISION,

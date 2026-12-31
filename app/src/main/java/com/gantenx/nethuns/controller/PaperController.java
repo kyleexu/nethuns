@@ -30,6 +30,7 @@ public class PaperController {
     public Map<String, Object> start(@RequestBody(required = false) Map<String, Object> body) {
         String symbol = body == null || body.get("symbol") == null ? null : String.valueOf(body.get("symbol"));
         String strategyId = body == null || body.get("strategyId") == null ? null : String.valueOf(body.get("strategyId"));
+        String period = body == null || body.get("period") == null ? null : String.valueOf(body.get("period"));
         Long pollSeconds = null;
         if (body != null && body.get("pollSeconds") instanceof Number) {
             pollSeconds = ((Number) body.get("pollSeconds")).longValue();
@@ -45,7 +46,7 @@ public class PaperController {
         if (body != null && body.get("feeValue") instanceof Number) {
             feeValue = ((Number) body.get("feeValue")).doubleValue();
         }
-        return paper.start(symbol, strategyId, pollSeconds, initialBalance, feeTemplateId, feeMode, feeValue);
+        return paper.start(symbol, strategyId, pollSeconds, initialBalance, feeTemplateId, feeMode, feeValue, period);
     }
 
     @GetMapping("/{id}")
