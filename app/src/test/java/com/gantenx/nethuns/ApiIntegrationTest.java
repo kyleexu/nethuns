@@ -93,14 +93,52 @@ class ApiIntegrationTest {
         String reportId = job.getResponse().getContentAsString().replaceAll(".*\"reportId\":\"([^\"]+)\".*", "$1");
         mockMvc.perform(get("/api/reports/" + reportId)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.period").value("1d"))
-                .andExpect(jsonPath("$.strategy").doesNotExist())
-                .andExpect(jsonPath("$.params").doesNotExist())
-                .andExpect(jsonPath("$.indicators", hasSize(0)))
+                .andExpect(jsonPath("$.strategy").value("RSI"))
+                .andExpect(jsonPath("$.params.rsiPeriod").value(6))
+                .andExpect(jsonPath("$.indicators", hasSize(greaterThan(0))))
                 .andExpect(jsonPath("$.equity", hasSize(greaterThan(0))))
                 .andExpect(jsonPath("$.buyHoldEquity", hasSize(greaterThan(0))))
                 .andExpect(jsonPath("$.summary.winRate").isNumber())
                 .andExpect(jsonPath("$.summary.maxDrawdownPct").isNumber())
                 .andExpect(jsonPath("$.summary.buyHoldReturnPct").isNumber());
+    }
+
+    @Test
+    void runsRuleBacktestAgainstMockedKlines() throws Exception {
+        when(marketData.getKLineMap(any(Symbol.class), any(Period.class), anyLong(), anyLong()))
+                .thenReturn(sampleKlines());
+
+        String payload = "{"
+                + "\"symbol\":\"QQQUSD\",\"startDate\":\"20240101\",\"endDate\":\"20240120\",\"strategy\":\"RULES\","
+                + "\"indicators\":["
+                + "{\"id\":\"fast\",\"type\":\"SMA\",\"period\":2,\"source\":\"close\"},"
+                + "{\"id\":\"slow\",\"type\":\"SMA\",\"period\":3,\"source\":\"close\"}"
+                + "],"
+                + "\"entry\":{\"type\":\"crossUp\",\"left\":\"fast\",\"right\":\"slow\"},"
+                + "\"exit\":{\"type\":\"crossDown\",\"left\":\"fast\",\"right\":\"slow\"}"
+                + "}";
+        MvcResult submitted = mockMvc.perform(post("/api/backtests").contentType(MediaType.APPLICATION_JSON).content(payload))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.strategy").value("RULES")).andReturn();
+        String id = submitted.getResponse().getContentAsString().replaceAll(".*\"id\":\"([^\"]+)\".*", "$1");
+
+        String status = "QUEUED";
+        for (int i = 0; i < 40 && !"SUCCEEDED".equals(status) && !"FAILED".equals(status); i++) {
+            Thread.sleep(100);
+            MvcResult detail = mockMvc.perform(get("/api/backtests/" + id)).andExpect(status().isOk()).andReturn();
+            String detailBody = detail.getResponse().getContentAsString();
+            if (detailBody.contains("\"status\":\"SUCCEEDED\"")) {
+                status = "SUCCEEDED";
+            } else if (detailBody.contains("\"status\":\"FAILED\"")) {
+                throw new AssertionError(detailBody);
+            }
+        }
+        org.junit.jupiter.api.Assertions.assertEquals("SUCCEEDED", status);
+        MvcResult job = mockMvc.perform(get("/api/backtests/" + id)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.reportId").isString()).andReturn();
+        String reportId = job.getResponse().getContentAsString().replaceAll(".*\"reportId\":\"([^\"]+)\".*", "$1");
+        mockMvc.perform(get("/api/reports/" + reportId)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.strategy").value("RULES"))
+                .andExpect(jsonPath("$.indicators", hasSize(greaterThan(1))));
     }
 
     @Test

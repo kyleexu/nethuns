@@ -14,9 +14,9 @@ Nethuns 是一个基于 Java 的量化回测工具，主要用于按规则在历
 ## 🚀 主要功能
 
 - **多数据源支持**：支持 Binance API、Futu OpenAPI 和 CSV 文件数据源
-- **技术指标分析**：内置 RSI、交叉指标，以及 MACD 计算
+- **技术指标分析**：内置价格、SMA、EMA、RSI、MACD、布林带、ATR 和交叉指标
 - **交易策略**：支持自定义交易规则和策略
-- **实时数据**：后端订阅 Binance / Futu WebSocket，再通过 `GET /api/stream` 推给前端；断线时回退 REST
+- **实时数据**：后端订阅 Binance / Futu WebSocket，再通过 `GET /api/stream` 推给前端；断线时回退 REST。Futu 实时配额有限，全部富途标的订阅报价，K 线只订阅当前打开的标的和周期
 - **图表分析**：回测结束后导出可直接打开的静态 HTML 报告
 - **回测系统**：策略只产生买卖意图，由回测执行器按“上一根收盘出信号、下一根开盘成交”模拟成交
 - **仿真盘**：仿真执行器使用真实行情和本地账本模拟成交，不向交易所下单
@@ -52,8 +52,8 @@ nethuns/
 - 数据转换和处理
 
 #### ⚙️ Engine 模块
-- 技术指标计算与封装（RSI、MACD、交叉指标）
-- 交易规则引擎
+- 技术指标计算与封装（价格、SMA、EMA、RSI、MACD、布林带、ATR、交叉指标）
+- 交易规则引擎（上穿、下穿、大于、小于、上升、下降，以及与或非组合）
 - Broker 接口与 SimulatedBroker：策略与成交解耦
 - HTML 回测报告导出
 - 回测执行引擎和仿真盘运行时
@@ -216,8 +216,9 @@ public class SocketMain {
 
 ## 📊 支持的交易对
 
-- **加密货币**：BTC/USDT, ETH/USDT, DOGE/USDT, PEPE/USDT, SOL/USDT
-- **美股 ETF**：QQQ/USD, TQQQ/USD, SQQQ/USD（通过 Futu `US.QQQ` / `US.TQQQ` / `US.SQQQ` 拉取）
+- **加密货币**：BTC、ETH、DOGE、PEPE、SOL、BNB、XRP、ADA、AVAX、LINK、DOT、LTC、UNI、ATOM、NEAR，计价 USDT
+- **美股**：QQQ、TQQQ、SQQQ、SPY、AAPL、MSFT、NVDA、TSLA、AMZN、GOOGL、META（通过 Futu `US.*` 拉取）
+- **港股**：00700 腾讯、09988 阿里巴巴、03690 美团、01810 小米、00005 汇丰、00941 中国移动、01299 友邦、02318 中国平安、02800 盈富基金（通过 Futu `HK.*` 拉取，计价 HKD）
 
 ## 🔧 配置说明
 
@@ -268,7 +269,7 @@ NETHUNS_EXECUTION=paper
 - **导出数据**：`alpha/export/` 目录下按日期和时间组织 HTML 回测报告，并同时写出同名 JSON。直接用浏览器打开 HTML 可查看 K 线与成交
 - **SQLite**：默认 `alpha/nethuns.db`，保存报告索引与载荷、回测任务、仿真盘账本。可用 `NETHUNS_DB_PATH` 覆盖
 - **报告 API**：`GET /api/reports` 列出已导出报告，`GET /api/reports/{id}` 返回报告 JSON（含摘要、K 线、资金曲线、订单和成交）。前端仓库 [nethuns-front](https://github.com/kyleexu/nethuns-front) 通过这些接口浏览报告
-- **回测 API**：`POST /api/backtests` 提交 RSI 回测，`GET /api/backtests/{id}` 查询任务状态
+- **回测 API**：`POST /api/backtests` 提交 RSI 回测，或提交 `indicators` / `entry` / `exit` 规则回测；`GET /api/backtests/{id}` 查询任务状态
 - **行情 API**：`GET /api/symbols`、`GET /api/quote?symbol=`、`GET /api/klines?symbol=&period=&start=&end=`、`GET /api/stream?symbol=&period=`（SSE 实时推送）
 - **Binance 行情入口**：使用原来的 `https://api.binance.com` 和 `wss://stream.binance.com:9443/stream`。若设置了 `HTTPS_PROXY` / `HTTP_PROXY`，REST 和 WebSocket 会走该代理。主站不可达时仍可回退到 `data-api.binance.vision` / `data-stream.binance.vision`。可用 `BINANCE_MARKET_URL`、`BINANCE_STREAM_URL` 覆盖
 - **仿真盘 API**：`GET /api/paper/session`，`POST /api/paper/session/start`，`POST /api/paper/session/stop`。仿真盘不下真单
@@ -284,7 +285,7 @@ NETHUNS_EXECUTION=paper
 mvn test
 ```
 
-当前测试覆盖手续费计算、买卖记账、回测成交时点、规则组合、RSI、交易日 CSV 读取、Futu 签名、K 线字段映射、行情快照解析、执行源选择、仿真盘与回测信号一致性、持续仿真盘推进，以及 HTML 报告渲染。Binance / Futu 实盘下单仍未纳入自动化测试。
+当前测试覆盖手续费计算、买卖记账、回测成交时点、规则组合、RSI、均线、MACD、布林带、ATR、交易日 CSV 读取、Futu 签名、K 线字段映射、行情快照解析、执行源选择、仿真盘与回测信号一致性、持续仿真盘推进，以及 HTML 报告渲染。Binance / Futu 实盘下单仍未纳入自动化测试。
 
 ## 🔧 故障排除
 
@@ -321,9 +322,9 @@ A: 确保系统支持图形界面，或在无头模式下运行：`-Djava.awt.he
 - ✅ 核心回测单元测试
 - ✅ 仿真盘本地账本与回测信号核对
 - ✅ 独立 execution 模块，并由 app 配置选择执行源
+- ✅ 价格、均线、RSI、MACD、布林带、ATR 与比较规则
 
 ### 进行中
-- 🔄 更多技术指标（MACD、布林带等）
 - 🔄 回测报告中的风险指标
 
 ### 计划中

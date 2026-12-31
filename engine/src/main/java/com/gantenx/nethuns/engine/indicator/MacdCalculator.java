@@ -13,10 +13,14 @@ import com.gantenx.nethuns.engine.indicator.MacdDetail;
 public class MacdCalculator {
 
     public static Map<Long, MacdDetail> calculateMACDWithDetails(Map<Long, Candle> candleMap) {
+        return calculateMACDWithDetails(candleMap, 12, 26, 9);
+    }
 
-        int fastLength = 12;
-        int slowLength = 26;
-        int signalLength = 9;
+    public static Map<Long, MacdDetail> calculateMACDWithDetails(Map<Long, Candle> candleMap, int fastLength,
+            int slowLength, int signalLength) {
+        IndicatorSupport.requirePeriod(fastLength);
+        IndicatorSupport.requirePeriod(slowLength);
+        IndicatorSupport.requirePeriod(signalLength);
         // Index 包括 DIF 和 EMA
         Map<Index, Map<Long, Double>> indexMapMap = calculateMACD(candleMap, fastLength, slowLength, signalLength);
 
@@ -99,44 +103,7 @@ public class MacdCalculator {
     }
 
     public static Map<Long, Double> calculateEMA(Map<Long, ?> data, int period) {
-        Map<Long, Double> emaMap = new TreeMap<>();
-        List<Long> timestamps = new ArrayList<>(data.keySet());
-        Collections.sort(timestamps);
-
-        // 初始化EMA（使用前period天的SMA作为第一个EMA值）
-        if (timestamps.size() >= period) {
-            double sum = 0;
-            for (int i = 0; i < period; i++) {
-                Long timestamp = timestamps.get(i);
-                double value = getValue(data.get(timestamp));
-                sum += value;
-            }
-            double firstEMA = sum / period;
-            emaMap.put(timestamps.get(period - 1), firstEMA);
-
-            // 计算后续的EMA
-            double multiplier = 2.0 / (period + 1);
-            double previousEMA = firstEMA;
-
-            for (int i = period; i < timestamps.size(); i++) {
-                Long timestamp = timestamps.get(i);
-                double currentValue = getValue(data.get(timestamp));
-                double currentEMA = (currentValue - previousEMA) * multiplier + previousEMA;
-                emaMap.put(timestamp, currentEMA);
-                previousEMA = currentEMA;
-            }
-        }
-
-        return emaMap;
-    }
-
-    private static double getValue(Object obj) {
-        if (obj instanceof Number) {
-            return ((Number) obj).doubleValue();
-        } else if (obj instanceof Candle) {
-            return ((Candle) obj).getClose();
-        }
-        throw new IllegalArgumentException("Unsupported data type");
+        return EmaCalculator.calculate(data, period);
     }
 
 }

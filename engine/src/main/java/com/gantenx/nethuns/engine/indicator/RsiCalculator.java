@@ -15,10 +15,15 @@ import lombok.extern.slf4j.Slf4j;
 public class RsiCalculator {
 
     public static Map<Long, Double> calculateRSI(Map<Long, Candle> candleMap) {
+        return calculateRSI(candleMap, RSI_PERIOD);
+    }
+
+    public static Map<Long, Double> calculateRSI(Map<Long, Candle> candleMap, int period) {
+        IndicatorSupport.requirePeriod(period);
         Map<Long, Double> rsiMap = new TreeMap<>();
         List<Long> timestamps = CollectionUtils.getTimestamps(candleMap);
 
-        if (timestamps.size() < RSI_PERIOD + 1) {
+        if (timestamps.size() < period + 1) {
             // 返回空Map如果数据不足
             return rsiMap;
         }
@@ -36,7 +41,7 @@ public class RsiCalculator {
         double avgLoss = 0;
 
         // 计算第一个RSI值的平均涨跌
-        for (int i = 0; i < RSI_PERIOD; i++) {
+        for (int i = 0; i < period; i++) {
             double change = changes.get(i);
             if (change > 0) {
                 avgGain += change;
@@ -45,23 +50,23 @@ public class RsiCalculator {
             }
         }
 
-        avgGain = avgGain / RSI_PERIOD;
-        avgLoss = avgLoss / RSI_PERIOD;
+        avgGain = avgGain / period;
+        avgLoss = avgLoss / period;
 
         // 第三步：使用Wilder's smoothing计算后续的RSI值
         // 添加第一个RSI值
         double rsi = toRsi(avgGain, avgLoss);
-        rsiMap.put(timestamps.get(RSI_PERIOD), rsi);
+        rsiMap.put(timestamps.get(period), rsi);
 
         // 计算剩余的RSI值
-        for (int i = RSI_PERIOD; i < changes.size(); i++) {
+        for (int i = period; i < changes.size(); i++) {
             double change = changes.get(i);
             double gain = Math.max(0, change);
             double loss = Math.max(0, -change);
 
             // Wilder's smoothing
-            avgGain = ((avgGain * (RSI_PERIOD - 1)) + gain) / RSI_PERIOD;
-            avgLoss = ((avgLoss * (RSI_PERIOD - 1)) + loss) / RSI_PERIOD;
+            avgGain = ((avgGain * (period - 1)) + gain) / period;
+            avgLoss = ((avgLoss * (period - 1)) + loss) / period;
 
             rsi = toRsi(avgGain, avgLoss);
             rsiMap.put(timestamps.get(i + 1), rsi);

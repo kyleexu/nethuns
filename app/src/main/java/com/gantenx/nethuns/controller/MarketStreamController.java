@@ -7,6 +7,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -19,6 +20,7 @@ import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DateUtils;
 import com.gantenx.nethuns.live.LiveMarketHub;
+import com.gantenx.nethuns.live.MarketStreamSupervisor;
 import com.gantenx.nethuns.market.QuoteService;
 
 @RestController
@@ -59,6 +61,7 @@ public class MarketStreamController {
             }
         };
         LiveMarketHub.get().addListener(listener);
+        MarketStreamSupervisor.get().watchKline(symbol, period);
         ScheduledFuture<?> heartbeat = HEARTBEAT.scheduleAtFixedRate(new Runnable() {
             @Override
             public void run() {
@@ -69,11 +72,16 @@ public class MarketStreamController {
                 }
             }
         }, 15, 15, TimeUnit.SECONDS);
+        AtomicBoolean cleaned = new AtomicBoolean(false);
         Runnable cleanup = new Runnable() {
             @Override
             public void run() {
+                if (!cleaned.compareAndSet(false, true)) {
+                    return;
+                }
                 heartbeat.cancel(false);
                 LiveMarketHub.get().removeListener(listener);
+                MarketStreamSupervisor.get().unwatchKline(symbol, period);
             }
         };
         emitter.onCompletion(cleanup);

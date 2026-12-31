@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import com.gantenx.nethuns.QuoteSnapshot;
 import com.gantenx.nethuns.commons.enums.From;
 import com.gantenx.nethuns.commons.enums.Period;
@@ -27,6 +28,7 @@ public class FutuLiveClient extends ReconnectingSocket {
     private volatile boolean authenticated;
     private volatile long lastRefreshAt;
     private volatile WebSocket current;
+    private final ConcurrentHashMap<String, Integer> klineWatchers = new ConcurrentHashMap<String, Integer>();
 
     public FutuLiveClient() {
         super("futu-live");
@@ -61,13 +63,19 @@ public class FutuLiveClient extends ReconnectingSocket {
         if (!authenticated && root.has("session_id")) {
             authenticated = true;
             lastRefreshAt = System.currentTimeMillis();
-            webSocket.send(subscribeFrame());
-            log.info("Futu live quote authenticated");
+            String frame = subscribeFrame();
+            webSocket.send(frame);
+            log.info("Futu live quote authenticated, subscribing {} quotes and {} watched klines",
+                    futuQuoteCount(), watchedKlineCount());
             return;
         }
         if (root.has("ret_code") && root.get("ret_code").getAsInt() != 0) {
             log.warn("Futu live quote error: {}", text);
             return;
+        }
+        if (!root.has("type") && root.has("ret_code") && root.get("ret_code").getAsInt() == 0 && root.has("data")
+                && root.get("data").isJsonObject() && root.getAsJsonObject("data").has("id")) {
+            log.info("Futu live quote ack: {}", root.getAsJsonObject("data").get("id").getAsString());
         }
         QuoteSnapshot quote = LiveMarketParser.futuQuote(text);
         if (quote != null) {
@@ -84,6 +92,45 @@ public class FutuLiveClient extends ReconnectingSocket {
     protected void onClosed() {
         authenticated = false;
         current = null;
+    }
+
+    public void watchKline(Symbol symbol, Period period) {
+        if (!isLiveKline(symbol, period)) {
+            return;
+        }
+        String key = klineKey(symbol, period);
+        final boolean[] first = new boolean[] {false};
+        klineWatchers.compute(key, (ignored, previous) -> {
+            if (previous == null) {
+                first[0] = true;
+                return Integer.valueOf(1);
+            }
+            return Integer.valueOf(previous.intValue() + 1);
+        });
+        if (first[0]) {
+            sendKline("subscribe", symbol, period);
+        }
+    }
+
+    public void unwatchKline(Symbol symbol, Period period) {
+        if (!isLiveKline(symbol, period)) {
+            return;
+        }
+        String key = klineKey(symbol, period);
+        final boolean[] last = new boolean[] {false};
+        klineWatchers.compute(key, (ignored, previous) -> {
+            if (previous == null) {
+                return null;
+            }
+            if (previous.intValue() <= 1) {
+                last[0] = true;
+                return null;
+            }
+            return Integer.valueOf(previous.intValue() - 1);
+        });
+        if (last[0]) {
+            sendKline("unsubscribe", symbol, period);
+        }
     }
 
     private void maybeRefresh(WebSocket webSocket) {
@@ -112,32 +159,92 @@ public class FutuLiveClient extends ReconnectingSocket {
         return GSON.toJson(frame);
     }
 
-    private static String subscribeFrame() {
+    private String subscribeFrame() {
         List<String> quotes = new ArrayList<String>();
-        List<Map<String, String>> klines = new ArrayList<Map<String, String>>();
-        String adjust = FutuConfig.getAutype() == 0 ? "none" : "forward_exclude_dividend";
         for (Symbol symbol : Symbol.values()) {
-            if (symbol.getFrom() != From.FUTU) {
-                continue;
-            }
-            quotes.add(symbol.getPath());
-            for (Period period : Period.values()) {
-                if (period == Period.CSV) {
-                    continue;
-                }
-                Map<String, String> item = new LinkedHashMap<String, String>();
-                item.put("symbol", symbol.getPath());
-                item.put("period", LiveMarketParser.futuPeriod(period));
-                item.put("adjust", adjust);
-                klines.add(item);
+            if (symbol.getFrom() == From.FUTU) {
+                quotes.add(symbol.getPath());
             }
         }
         Map<String, Object> frame = new LinkedHashMap<String, Object>();
         frame.put("id", "sub-live");
         frame.put("action", "subscribe");
         frame.put("quote", quotes);
-        frame.put("kline", klines);
+        List<Map<String, String>> klines = watchedKlines();
+        if (!klines.isEmpty()) {
+            frame.put("kline", klines);
+        }
         return GSON.toJson(frame);
+    }
+
+    private List<Map<String, String>> watchedKlines() {
+        List<Map<String, String>> klines = new ArrayList<Map<String, String>>();
+        for (String key : klineWatchers.keySet()) {
+            String[] parts = key.split("\\|", 2);
+            if (parts.length != 2) {
+                continue;
+            }
+            try {
+                klines.add(klineItem(Symbol.valueOf(parts[0]), Period.fromDesc(parts[1])));
+            } catch (RuntimeException ignored) {
+                // Drop stale keys if the catalog changes across a reconnect.
+            }
+        }
+        return klines;
+    }
+
+    private void sendKline(String action, Symbol symbol, Period period) {
+        WebSocket webSocket = current;
+        if (!authenticated || webSocket == null) {
+            return;
+        }
+        Map<String, Object> frame = new LinkedHashMap<String, Object>();
+        frame.put("id", action + "-" + symbol.name() + "-" + period.getDesc());
+        frame.put("action", action);
+        List<Map<String, String>> klines = new ArrayList<Map<String, String>>();
+        klines.add(klineItem(symbol, period));
+        frame.put("kline", klines);
+        webSocket.send(GSON.toJson(frame));
+    }
+
+    private static Map<String, String> klineItem(Symbol symbol, Period period) {
+        Map<String, String> item = new LinkedHashMap<String, String>();
+        item.put("symbol", symbol.getPath());
+        item.put("period", LiveMarketParser.futuPeriod(period));
+        item.put("adjust", FutuConfig.getAutype() == 0 ? "none" : "forward_exclude_dividend");
+        return item;
+    }
+
+    private int futuQuoteCount() {
+        int count = 0;
+        for (Symbol symbol : Symbol.values()) {
+            if (symbol.getFrom() == From.FUTU) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    private int watchedKlineCount() {
+        return klineWatchers.size();
+    }
+
+    static int subscriptionCount(int watchedKlines) {
+        int quotes = 0;
+        for (Symbol symbol : Symbol.values()) {
+            if (symbol.getFrom() == From.FUTU) {
+                quotes++;
+            }
+        }
+        return quotes + Math.max(watchedKlines, 0);
+    }
+
+    private static boolean isLiveKline(Symbol symbol, Period period) {
+        return symbol != null && symbol.getFrom() == From.FUTU && period != null && period != Period.CSV;
+    }
+
+    private static String klineKey(Symbol symbol, Period period) {
+        return symbol.name() + "|" + period.getDesc();
     }
 
     private static JsonObject parse(String text) {

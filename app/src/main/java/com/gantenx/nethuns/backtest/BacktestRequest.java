@@ -1,5 +1,7 @@
 package com.gantenx.nethuns.backtest;
 
+import java.util.List;
+
 public class BacktestRequest {
 
     private String symbol = "QQQUSD";
@@ -9,7 +11,13 @@ public class BacktestRequest {
     private String strategy = "RSI";
     private Double rsiBuy = 30.0;
     private Double rsiSell = 70.0;
+    private Integer rsiPeriod;
     private Double initialBalance;
+    private Double stopLossPct;
+    private Double takeProfitPct;
+    private List<IndicatorSpec> indicators;
+    private RuleSpec entry;
+    private RuleSpec exit;
 
     public String getSymbol() {
         return symbol;
@@ -67,11 +75,63 @@ public class BacktestRequest {
         this.rsiSell = rsiSell;
     }
 
+    public Integer getRsiPeriod() {
+        return rsiPeriod;
+    }
+
+    public void setRsiPeriod(Integer rsiPeriod) {
+        this.rsiPeriod = rsiPeriod;
+    }
+
     public Double getInitialBalance() {
         return initialBalance;
     }
 
     public void setInitialBalance(Double initialBalance) {
         this.initialBalance = initialBalance;
+    }
+
+    public Double getStopLossPct() {
+        return stopLossPct;
+    }
+
+    public void setStopLossPct(Double stopLossPct) {
+        this.stopLossPct = stopLossPct;
+    }
+
+    public Double getTakeProfitPct() {
+        return takeProfitPct;
+    }
+
+    public void setTakeProfitPct(Double takeProfitPct) {
+        this.takeProfitPct = takeProfitPct;
+    }
+
+    public List<IndicatorSpec> getIndicators() {
+        return indicators;
+    }
+
+    public void setIndicators(List<IndicatorSpec> indicators) {
+        this.indicators = indicators;
+    }
+
+    public RuleSpec getEntry() {
+        return entry;
+    }
+
+    public void setEntry(RuleSpec entry) {
+        this.entry = entry;
+    }
+
+    public RuleSpec getExit() {
+        return exit;
+    }
+
+    public void setExit(RuleSpec exit) {
+        this.exit = exit;
+    }
+
+    public boolean hasRuleSpec() {
+        return entry != null || exit != null || (indicators != null && !indicators.isEmpty());
     }
 }

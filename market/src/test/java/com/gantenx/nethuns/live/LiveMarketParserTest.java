@@ -45,5 +45,12 @@ class LiveMarketParserTest {
         assertEquals("1d", candle.getPeriod());
         assertEquals(DateUtils.getTimestamp("20240102"), candle.getCandle().getTimestamp());
         assertEquals(1.2, candle.getCandle().getClose(), 1e-9);
+
+        QuoteSnapshot hk = LiveMarketParser.futuQuote(
+                "{\"type\":\"QUOTE\",\"symbol\":\"HK.00700\",\"data\":{\"data_time_ms\":12,\"last_price\":380.4,"
+                        + "\"open_price\":378,\"high_price\":382,\"low_price\":377,\"prev_close_price\":376.8}}");
+        assertNotNull(hk);
+        assertEquals("HK00700HKD", hk.getSymbol());
+        assertEquals(380.4, hk.getLast(), 1e-9);
     }
 }

@@ -15,10 +15,6 @@ import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DateUtils;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.executor.TradeExecutor;
-import com.gantenx.nethuns.engine.executor.strategy.RuleBasedTradingStrategy;
-import com.gantenx.nethuns.engine.indicator.RsiIndicator;
-import com.gantenx.nethuns.engine.rule.CrossedDownIndicatorRule;
-import com.gantenx.nethuns.engine.rule.CrossedUpIndicatorRule;
 import com.gantenx.nethuns.execution.BrokerFactory;
 import com.gantenx.nethuns.report.ReportCatalog;
 import com.gantenx.nethuns.report.ReportIds;
@@ -51,7 +47,7 @@ public class BacktestService {
         job.setPeriod(normalized.getPeriod());
         job.setStartDate(normalized.getStartDate());
         job.setEndDate(normalized.getEndDate());
-        job.setStrategy(normalized.getStrategy());
+        job.setStrategy(normalized.hasRuleSpec() ? "RULES" : "RSI");
         job.setParamsJson(GSON.toJson(normalized));
         long now = System.currentTimeMillis();
         job.setCreatedAt(now);
@@ -95,15 +91,20 @@ public class BacktestService {
             if (klineMap == null || klineMap.isEmpty()) {
                 throw new IllegalStateException("no kline data for " + symbol);
             }
-            RsiIndicator rsiIndicator = new RsiIndicator(klineMap);
-            CrossedDownIndicatorRule buyRule = new CrossedDownIndicatorRule(rsiIndicator, request.getRsiBuy());
-            CrossedUpIndicatorRule sellRule = new CrossedUpIndicatorRule(rsiIndicator, request.getRsiSell());
-            ExecutorConfig config = ExecutorConfig.defaultConfig().setExportFilePrefix("rsi_strategy_result");
-            RuleBasedTradingStrategy strategy =
-                    new RuleBasedTradingStrategy("RSI Strategy", buyRule, sellRule, config);
-            TradeExecutor tradeExecutor = new TradeExecutor(klineMap, symbol, strategy, config,
+            ExecutorConfig config = ExecutorConfig.defaultConfig().setExportFilePrefix("strategy_result");
+            if (request.getStopLossPct() != null && request.getStopLossPct() > 0) {
+                config.setStopLossPercentage(request.getStopLossPct());
+            }
+            if (request.getTakeProfitPct() != null && request.getTakeProfitPct() > 0) {
+                config.setTakeProfitPercentage(request.getTakeProfitPct());
+            }
+            CompiledStrategy compiled = StrategyCompiler.compile(request, klineMap, config);
+            TradeExecutor tradeExecutor = new TradeExecutor(klineMap, symbol, compiled.getStrategy(), config,
                     BrokerFactory.createBacktest(symbol, klineMap));
-            tradeExecutor.setReportMeta(reportMeta(request, period));
+            for (Map.Entry<String, Map<Long, Double>> indicator : compiled.getChartIndicators().entrySet()) {
+                tradeExecutor.addIndicator(indicator.getKey(), indicator.getValue());
+            }
+            tradeExecutor.setReportMeta(reportMeta(request, period, compiled));
             TradeExecutor.processAndExport(tradeExecutor);
             reports.syncFromDisk();
             String relativeId = tradeExecutor.getLastRelativeReportId();
@@ -136,16 +137,23 @@ public class BacktestService {
             request.setPeriod("1d");
         }
         if (request.getStrategy() == null || request.getStrategy().trim().isEmpty()) {
-            request.setStrategy("RSI");
+            request.setStrategy(request.hasRuleSpec() ? "RULES" : "RSI");
         }
-        if (!"RSI".equalsIgnoreCase(request.getStrategy())) {
-            throw new IllegalArgumentException("only RSI strategy is supported");
+        if (!request.hasRuleSpec() && !"RSI".equalsIgnoreCase(request.getStrategy())
+                && !"RULES".equalsIgnoreCase(request.getStrategy())) {
+            throw new IllegalArgumentException("unsupported strategy: " + request.getStrategy());
         }
         if (request.getRsiBuy() == null) {
             request.setRsiBuy(30.0);
         }
         if (request.getRsiSell() == null) {
             request.setRsiSell(70.0);
+        }
+        if (request.getRsiPeriod() == null) {
+            request.setRsiPeriod(Constants.RSI_PERIOD);
+        }
+        if (request.hasRuleSpec()) {
+            request.setStrategy("RULES");
         }
         Symbol.valueOf(request.getSymbol().trim().toUpperCase());
         request.setSymbol(request.getSymbol().trim().toUpperCase());
@@ -155,15 +163,11 @@ public class BacktestService {
         return request;
     }
 
-    static Map<String, Object> reportMeta(BacktestRequest request, Period period) {
-        Map<String, Object> params = new LinkedHashMap<String, Object>();
-        params.put("rsiPeriod", Constants.RSI_PERIOD);
-        params.put("rsiBuy", request.getRsiBuy());
-        params.put("rsiSell", request.getRsiSell());
+    static Map<String, Object> reportMeta(BacktestRequest request, Period period, CompiledStrategy compiled) {
         Map<String, Object> meta = new LinkedHashMap<String, Object>();
-        meta.put("strategy", request.getStrategy() == null ? "RSI" : request.getStrategy().toUpperCase());
+        meta.put("strategy", compiled.getName());
         meta.put("period", period.getDesc());
-        meta.put("params", params);
+        meta.put("params", compiled.getParams());
         return meta;
     }
 
