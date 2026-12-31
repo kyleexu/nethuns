@@ -52,8 +52,7 @@ public final class StrategyCompiler {
 
         Rule entry = book.compileRule(request.getEntry());
         Rule exit = book.compileRule(request.getExit());
-        String name = request.getStrategy() == null || request.getStrategy().trim().isEmpty()
-                || "RSI".equalsIgnoreCase(request.getStrategy()) ? "RULES" : request.getStrategy().trim();
+        String name = compiledName(request);
         RuleBasedTradingStrategy strategy = new RuleBasedTradingStrategy(name, entry, exit, config);
 
         Map<String, Object> params = new LinkedHashMap<String, Object>();
@@ -63,6 +62,17 @@ public final class StrategyCompiler {
         params.put("stopLossPct", config.getStopLossPercentage());
         params.put("takeProfitPct", config.getTakeProfitPercentage());
         return new CompiledStrategy(name, strategy, book.chartSeries(), params);
+    }
+
+    private static String compiledName(BacktestRequest request) {
+        if (request.getStrategyName() != null && !request.getStrategyName().trim().isEmpty()) {
+            return request.getStrategyName().trim();
+        }
+        if (request.getStrategy() == null || request.getStrategy().trim().isEmpty()
+                || "RSI".equalsIgnoreCase(request.getStrategy())) {
+            return "RULES";
+        }
+        return request.getStrategy().trim();
     }
 
     private static CompiledStrategy compileDefaultRsi(BacktestRequest request, Map<Long, Candle> klineMap,

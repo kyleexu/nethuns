@@ -267,9 +267,10 @@ NETHUNS_EXECUTION=paper
 ## 📁 数据存储
 
 - **导出数据**：`alpha/export/` 目录下按日期和时间组织 HTML 回测报告，并同时写出同名 JSON。直接用浏览器打开 HTML 可查看 K 线与成交
-- **SQLite**：默认 `alpha/nethuns.db`，保存报告索引与载荷、回测任务、仿真盘账本。可用 `NETHUNS_DB_PATH` 覆盖
+- **SQLite**：默认 `alpha/nethuns.db`，保存报告索引与载荷、回测任务、已保存策略、仿真盘账本。可用 `NETHUNS_DB_PATH` 覆盖
 - **报告 API**：`GET /api/reports` 列出已导出报告，`GET /api/reports/{id}` 返回报告 JSON（含摘要、K 线、资金曲线、订单和成交）。前端仓库 [nethuns-front](https://github.com/kyleexu/nethuns-front) 通过这些接口浏览报告
-- **回测 API**：`POST /api/backtests` 提交 RSI 回测，或提交 `indicators` / `entry` / `exit` 规则回测；`GET /api/backtests/{id}` 查询任务状态
+- **策略 API**：`GET/POST /api/strategies`，`GET/PUT/DELETE /api/strategies/{id}`。策略保存名称、指标和买卖规则，不含交易对和时间
+- **回测 API**：`POST /api/backtests` 可提交 `strategyId` 以及交易对、周期、起止日期；也可继续提交 RSI 或内联 `indicators` / `entry` / `exit`。`GET /api/backtests/{id}` 查询任务状态
 - **行情 API**：`GET /api/symbols`、`GET /api/quote?symbol=`、`GET /api/klines?symbol=&period=&start=&end=`、`GET /api/stream?symbol=&period=`（SSE 实时推送）
 - **Binance 行情入口**：使用原来的 `https://api.binance.com` 和 `wss://stream.binance.com:9443/stream`。若设置了 `HTTPS_PROXY` / `HTTP_PROXY`，REST 和 WebSocket 会走该代理。主站不可达时仍可回退到 `data-api.binance.vision` / `data-stream.binance.vision`。可用 `BINANCE_MARKET_URL`、`BINANCE_STREAM_URL` 覆盖
 - **仿真盘 API**：`GET /api/paper/session`，`POST /api/paper/session/start`，`POST /api/paper/session/stop`。仿真盘不下真单
@@ -328,7 +329,7 @@ A: 确保系统支持图形界面，或在无头模式下运行：`-Djava.awt.he
 - 🔄 回测报告中的风险指标
 
 ### 计划中
-- ✅ SQLite 持久化报告、回测任务和仿真盘账本
+- ✅ SQLite 持久化报告、回测任务、已保存策略和仿真盘账本
 - 📋 实盘下单与对账
 - 📋 多交易所支持
 - 📋 实时告警系统

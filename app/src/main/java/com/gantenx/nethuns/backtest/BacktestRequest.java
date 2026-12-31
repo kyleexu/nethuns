@@ -9,6 +9,8 @@ public class BacktestRequest {
     private String endDate = "20241001";
     private String period = "1d";
     private String strategy = "RSI";
+    private String strategyId;
+    private String strategyName;
     private Double rsiBuy = 30.0;
     private Double rsiSell = 70.0;
     private Integer rsiPeriod;
@@ -57,6 +59,22 @@ public class BacktestRequest {
 
     public void setStrategy(String strategy) {
         this.strategy = strategy;
+    }
+
+    public String getStrategyId() {
+        return strategyId;
+    }
+
+    public void setStrategyId(String strategyId) {
+        this.strategyId = strategyId;
+    }
+
+    public String getStrategyName() {
+        return strategyName;
+    }
+
+    public void setStrategyName(String strategyName) {
+        this.strategyName = strategyName;
     }
 
     public Double getRsiBuy() {

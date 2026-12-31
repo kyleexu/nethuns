@@ -1,0 +1,63 @@
+package com.gantenx.nethuns.strategy;
+
+import java.util.List;
+import com.gantenx.nethuns.backtest.IndicatorSpec;
+import com.gantenx.nethuns.backtest.RuleSpec;
+
+public class StrategyWriteRequest {
+
+    private String name;
+    private List<IndicatorSpec> indicators;
+    private RuleSpec entry;
+    private RuleSpec exit;
+    private Double stopLossPct;
+    private Double takeProfitPct;
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public List<IndicatorSpec> getIndicators() {
+        return indicators;
+    }
+
+    public void setIndicators(List<IndicatorSpec> indicators) {
+        this.indicators = indicators;
+    }
+
+    public RuleSpec getEntry() {
+        return entry;
+    }
+
+    public void setEntry(RuleSpec entry) {
+        this.entry = entry;
+    }
+
+    public RuleSpec getExit() {
+        return exit;
+    }
+
+    public void setExit(RuleSpec exit) {
+        this.exit = exit;
+    }
+
+    public Double getStopLossPct() {
+        return stopLossPct;
+    }
+
+    public void setStopLossPct(Double stopLossPct) {
+        this.stopLossPct = stopLossPct;
+    }
+
+    public Double getTakeProfitPct() {
+        return takeProfitPct;
+    }
+
+    public void setTakeProfitPct(Double takeProfitPct) {
+        this.takeProfitPct = takeProfitPct;
+    }
+}

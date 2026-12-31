@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import com.gantenx.nethuns.report.ReportNotFoundException;
+import com.gantenx.nethuns.strategy.StrategyNotFoundException;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
@@ -14,6 +15,12 @@ public class ApiExceptionHandler {
     @ExceptionHandler(ReportNotFoundException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
     public Map<String, String> notFound(ReportNotFoundException exception) {
+        return error(exception.getMessage());
+    }
+
+    @ExceptionHandler(StrategyNotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public Map<String, String> strategyNotFound(StrategyNotFoundException exception) {
         return error(exception.getMessage());
     }
 

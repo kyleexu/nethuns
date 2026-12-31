@@ -18,6 +18,7 @@ import com.gantenx.nethuns.engine.executor.TradeExecutor;
 import com.gantenx.nethuns.execution.BrokerFactory;
 import com.gantenx.nethuns.report.ReportCatalog;
 import com.gantenx.nethuns.report.ReportIds;
+import com.gantenx.nethuns.strategy.StrategyService;
 import com.google.gson.Gson;
 import lombok.extern.slf4j.Slf4j;
 
@@ -30,15 +31,22 @@ public class BacktestService {
     private final MarketData marketData;
     private final BacktestJobRepository jobs;
     private final ReportCatalog reports;
+    private final StrategyService strategies;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
-    public BacktestService(MarketData marketData, BacktestJobRepository jobs, ReportCatalog reports) {
+    public BacktestService(MarketData marketData, BacktestJobRepository jobs, ReportCatalog reports,
+            StrategyService strategies) {
         this.marketData = marketData;
         this.jobs = jobs;
         this.reports = reports;
+        this.strategies = strategies;
     }
 
     public BacktestJob submit(BacktestRequest request) {
+        if (request == null) {
+            request = new BacktestRequest();
+        }
+        strategies.applyTo(request);
         BacktestRequest normalized = normalize(request);
         BacktestJob job = new BacktestJob();
         job.setId(UUID.randomUUID().toString().replace("-", "").substring(0, 16));
@@ -47,7 +55,7 @@ public class BacktestService {
         job.setPeriod(normalized.getPeriod());
         job.setStartDate(normalized.getStartDate());
         job.setEndDate(normalized.getEndDate());
-        job.setStrategy(normalized.hasRuleSpec() ? "RULES" : "RSI");
+        job.setStrategy(strategyLabel(normalized));
         job.setParamsJson(GSON.toJson(normalized));
         long now = System.currentTimeMillis();
         job.setCreatedAt(now);
@@ -140,7 +148,8 @@ public class BacktestService {
             request.setStrategy(request.hasRuleSpec() ? "RULES" : "RSI");
         }
         if (!request.hasRuleSpec() && !"RSI".equalsIgnoreCase(request.getStrategy())
-                && !"RULES".equalsIgnoreCase(request.getStrategy())) {
+                && !"RULES".equalsIgnoreCase(request.getStrategy())
+                && (request.getStrategyName() == null || request.getStrategyName().trim().isEmpty())) {
             throw new IllegalArgumentException("unsupported strategy: " + request.getStrategy());
         }
         if (request.getRsiBuy() == null) {
@@ -153,7 +162,7 @@ public class BacktestService {
             request.setRsiPeriod(Constants.RSI_PERIOD);
         }
         if (request.hasRuleSpec()) {
-            request.setStrategy("RULES");
+            request.setStrategy(strategyLabel(request));
         }
         Symbol.valueOf(request.getSymbol().trim().toUpperCase());
         request.setSymbol(request.getSymbol().trim().toUpperCase());
@@ -167,8 +176,22 @@ public class BacktestService {
         Map<String, Object> meta = new LinkedHashMap<String, Object>();
         meta.put("strategy", compiled.getName());
         meta.put("period", period.getDesc());
-        meta.put("params", compiled.getParams());
+        Map<String, Object> params = new LinkedHashMap<String, Object>(compiled.getParams());
+        if (request.getStrategyId() != null && !request.getStrategyId().trim().isEmpty()) {
+            params.put("strategyId", request.getStrategyId());
+        }
+        if (request.getStrategyName() != null && !request.getStrategyName().trim().isEmpty()) {
+            params.put("strategyName", request.getStrategyName());
+        }
+        meta.put("params", params);
         return meta;
+    }
+
+    private static String strategyLabel(BacktestRequest request) {
+        if (request.getStrategyName() != null && !request.getStrategyName().trim().isEmpty()) {
+            return request.getStrategyName().trim();
+        }
+        return request.hasRuleSpec() ? "RULES" : "RSI";
     }
 
     public static long parseDate(String raw) {

@@ -62,3 +62,11 @@ CREATE TABLE IF NOT EXISTS paper_position (
   timestamp INTEGER,
   PRIMARY KEY (session_id, order_id)
 );
+
+CREATE TABLE IF NOT EXISTS strategy (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  spec_json TEXT NOT NULL,
+  created_at INTEGER,
+  updated_at INTEGER
+);
