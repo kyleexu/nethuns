@@ -232,6 +232,19 @@ public final class StrategyCompiler {
                 int signal = spec.getSignal() == null ? 9 : requirePeriod(spec.getSignal(), "MACD signal");
                 MacdIndicator macd = new MacdIndicator(klineMap, fast, slow, signal);
                 macds.add(macd);
+                String line = spec.getLine() == null ? "" : spec.getLine().trim().toLowerCase(Locale.ROOT);
+                if ("signal".equals(line)) {
+                    register(id, macd.getSignalLine(), "MACD signal");
+                    return;
+                }
+                if ("hist".equals(line) || "histogram".equals(line)) {
+                    register(id, macd.getHistogram(), "MACD hist");
+                    return;
+                }
+                if ("macd".equals(line)) {
+                    register(id, macd.getMacdLine(), "MACD");
+                    return;
+                }
                 register(id, macd.getMacdLine(), "MACD");
                 register(id + ".signal", macd.getSignalLine(), "MACD signal");
                 register(id + ".hist", macd.getHistogram(), "MACD hist");
@@ -243,6 +256,19 @@ public final class StrategyCompiler {
                 double multiplier = spec.getMultiplier() == null ? 2.0 : spec.getMultiplier();
                 BollingerBandsIndicator boll = new BollingerBandsIndicator(klineMap, period, multiplier);
                 bands.add(boll);
+                String line = spec.getLine() == null ? "" : spec.getLine().trim().toLowerCase(Locale.ROOT);
+                if ("upper".equals(line)) {
+                    register(id, boll.getUpper(), "BOLL upper");
+                    return;
+                }
+                if ("lower".equals(line)) {
+                    register(id, boll.getLower(), "BOLL lower");
+                    return;
+                }
+                if ("middle".equals(line) || "mid".equals(line)) {
+                    register(id, boll.getMiddle(), "BOLL mid");
+                    return;
+                }
                 register(id, boll.getMiddle(), "BOLL mid");
                 register(id + ".middle", boll.getMiddle(), "BOLL mid");
                 register(id + ".upper", boll.getUpper(), "BOLL upper");

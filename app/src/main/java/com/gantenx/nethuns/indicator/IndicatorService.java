@@ -43,12 +43,16 @@ public class IndicatorService {
 
     @PostConstruct
     public void ensureBuiltins() {
-        seed("syssma20", "SMA(20)", "SMA", null, 20, null, null, null, null);
-        seed("sysema20", "EMA(20)", "EMA", "close", 20, null, null, null, null);
-        seed("sysboll20", "BOLL(20,2)", "BOLL", null, 20, null, null, null, 2.0);
-        seed("sysrsi14", "RSI(14)", "RSI", null, 14, null, null, null, null);
-        seed("sysmacd", "MACD(12,26,9)", "MACD", null, null, 12, 26, 9, null);
-        seed("sysatr14", "ATR(14)", "ATR", null, 14, null, null, null, null);
+        seed("syssma20", "SMA(20)", "SMA", null, 20, null, null, null, null, null);
+        seed("sysema20", "EMA(20)", "EMA", "close", 20, null, null, null, null, null);
+        seed("sysboll20", "BOLL(20,2) 中轨", "BOLL", null, 20, null, null, null, 2.0, "middle");
+        seed("sysbollupper", "BOLL(20,2) 上轨", "BOLL", null, 20, null, null, null, 2.0, "upper");
+        seed("sysbolllower", "BOLL(20,2) 下轨", "BOLL", null, 20, null, null, null, 2.0, "lower");
+        seed("sysrsi14", "RSI(14)", "RSI", null, 14, null, null, null, null, null);
+        seed("sysmacd", "MACD(12,26,9)", "MACD", null, null, 12, 26, 9, null, "macd");
+        seed("sysmacdsignal", "MACD(12,26,9) 信号线", "MACD", null, null, 12, 26, 9, null, "signal");
+        seed("sysmacdhist", "MACD(12,26,9) 柱", "MACD", null, null, 12, 26, 9, null, "hist");
+        seed("sysatr14", "ATR(14)", "ATR", null, 14, null, null, null, null, null);
     }
 
     public List<SavedIndicator> list() {
@@ -175,8 +179,30 @@ public class IndicatorService {
     }
 
     private void seed(String id, String name, String type, String source, Integer period, Integer fast, Integer slow,
-            Integer signal, Double multiplier) {
-        if (indicators.find(id) != null) {
+            Integer signal, Double multiplier, String line) {
+        SavedIndicator existing = indicators.find(id);
+        if (existing != null) {
+            if (!existing.isBuiltin()) {
+                return;
+            }
+            if (same(existing.getName(), name) && same(existing.getType(), type) && same(existing.getSource(), source)
+                    && same(existing.getPeriod(), period) && same(existing.getFast(), fast) && same(existing.getSlow(), slow)
+                    && same(existing.getSignal(), signal) && same(existing.getMultiplier(), multiplier)
+                    && same(existing.getLine(), line)) {
+                return;
+            }
+            existing.setName(name);
+            existing.setKind("RAW");
+            existing.setType(type);
+            existing.setSource(source);
+            existing.setPeriod(period);
+            existing.setFast(fast);
+            existing.setSlow(slow);
+            existing.setSignal(signal);
+            existing.setMultiplier(multiplier);
+            existing.setLine(line);
+            existing.setUpdatedAt(System.currentTimeMillis());
+            indicators.update(existing);
             return;
         }
         SavedIndicator indicator = new SavedIndicator();
@@ -190,6 +216,7 @@ public class IndicatorService {
         indicator.setSlow(slow);
         indicator.setSignal(signal);
         indicator.setMultiplier(multiplier);
+        indicator.setLine(line);
         indicator.setBuiltin(true);
         long now = System.currentTimeMillis();
         indicator.setCreatedAt(now);
@@ -210,7 +237,11 @@ public class IndicatorService {
         List<Map<String, Object>> lines = new ArrayList<Map<String, Object>>();
         for (Map.Entry<String, Map<Long, Double>> entry : compiled.getChartIndicators().entrySet()) {
             String seriesId = seriesId(entry.getKey());
-            if (!seriesId.equals(output.getId()) && !seriesId.startsWith(output.getId() + ".")) {
+            if (output.getLine() != null && !output.getLine().trim().isEmpty()) {
+                if (!seriesId.equals(output.getId())) {
+                    continue;
+                }
+            } else if (!seriesId.equals(output.getId()) && !seriesId.startsWith(output.getId() + ".")) {
                 continue;
             }
             Map<String, Object> line = new LinkedHashMap<String, Object>();
@@ -243,9 +274,6 @@ public class IndicatorService {
         }
         if (seriesId.endsWith(".lower")) {
             return indicator.getName() + " 下轨";
-        }
-        if ("BOLL".equals(output.getType())) {
-            return indicator.getName() + " 中轨";
         }
         return indicator.getName();
     }
@@ -302,6 +330,7 @@ public class IndicatorService {
             indicator.setSlow(request.getSlow());
             indicator.setSignal(request.getSignal());
             indicator.setMultiplier(request.getMultiplier());
+            indicator.setLine(normalizeLine(indicator.getType(), request.getLine()));
             return indicator;
         }
         if ("COMBO".equals(kind)) {
@@ -406,6 +435,7 @@ public class IndicatorService {
         spec.setSlow(indicator.getSlow());
         spec.setSignal(indicator.getSignal());
         spec.setMultiplier(indicator.getMultiplier());
+        spec.setLine(indicator.getLine());
         spec.setName(indicator.getName());
         spec.setLibraryId(indicator.getId());
         return spec;
@@ -435,6 +465,25 @@ public class IndicatorService {
             }
         }
         return false;
+    }
+
+    private static boolean same(Object left, Object right) {
+        return left == null ? right == null : left.equals(right);
+    }
+
+    private static String normalizeLine(String type, String raw) {
+        if (raw == null || raw.trim().isEmpty()) {
+            return null;
+        }
+        String line = raw.trim().toLowerCase(Locale.ROOT);
+        if ("MACD".equals(type) && ("macd".equals(line) || "signal".equals(line) || "hist".equals(line))) {
+            return line;
+        }
+        if (("BOLL".equals(type) || "BOLLINGER".equals(type))
+                && ("middle".equals(line) || "upper".equals(line) || "lower".equals(line))) {
+            return line;
+        }
+        throw new IllegalArgumentException("unsupported indicator line: " + raw);
     }
 
     private static String normalizeType(String raw) {

@@ -14,6 +14,7 @@ public class SavedIndicator {
     private Integer slow;
     private Integer signal;
     private Double multiplier;
+    private String line;
     private String formula;
     private List<IndicatorInput> inputs;
     private boolean builtin;
@@ -100,6 +101,14 @@ public class SavedIndicator {
         this.multiplier = multiplier;
     }
 
+    public String getLine() {
+        return line;
+    }
+
+    public void setLine(String line) {
+        this.line = line;
+    }
+
     public String getFormula() {
         return formula;
     }
@@ -150,6 +159,7 @@ public class SavedIndicator {
         spec.setSlow(slow);
         spec.setSignal(signal);
         spec.setMultiplier(multiplier);
+        spec.setLine(line);
         spec.setFormula(formula);
         spec.setInputs(inputs);
         return spec;

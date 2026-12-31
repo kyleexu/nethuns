@@ -13,6 +13,7 @@ public class IndicatorWriteRequest {
     private Integer slow;
     private Integer signal;
     private Double multiplier;
+    private String line;
     private String formula;
     private List<IndicatorInput> inputs;
 
@@ -86,6 +87,14 @@ public class IndicatorWriteRequest {
 
     public void setMultiplier(Double multiplier) {
         this.multiplier = multiplier;
+    }
+
+    public String getLine() {
+        return line;
+    }
+
+    public void setLine(String line) {
+        this.line = line;
     }
 
     public String getFormula() {

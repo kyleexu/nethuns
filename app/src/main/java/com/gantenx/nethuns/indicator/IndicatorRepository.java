@@ -60,6 +60,7 @@ public class IndicatorRepository {
                     indicator.setSlow(spec.getSlow());
                     indicator.setSignal(spec.getSignal());
                     indicator.setMultiplier(spec.getMultiplier());
+                    indicator.setLine(spec.getLine());
                     indicator.setFormula(spec.getFormula());
                     indicator.setInputs(spec.getInputs());
                 }

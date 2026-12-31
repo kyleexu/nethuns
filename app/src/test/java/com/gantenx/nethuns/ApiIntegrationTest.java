@@ -315,7 +315,10 @@ class ApiIntegrationTest {
     void listsBuiltinIndicatorsAndRejectsDeletingThem() throws Exception {
         mockMvc.perform(get("/api/indicators")).andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.id=='syssma20')].name").value("SMA(20)"))
-                .andExpect(jsonPath("$[?(@.id=='sysrsi14')].builtin").value(true));
+                .andExpect(jsonPath("$[?(@.id=='sysrsi14')].builtin").value(true))
+                .andExpect(jsonPath("$[?(@.id=='sysmacdsignal')].name").value("MACD(12,26,9) 信号线"))
+                .andExpect(jsonPath("$[?(@.id=='sysmacdhist')].line").value("hist"))
+                .andExpect(jsonPath("$[?(@.id=='sysbollupper')].name").value("BOLL(20,2) 上轨"));
         mockMvc.perform(delete("/api/indicators/syssma20")).andExpect(status().isBadRequest());
         MvcResult created = mockMvc.perform(post("/api/indicators").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"RSI 6\",\"kind\":\"RAW\",\"type\":\"RSI\",\"period\":6}")).andExpect(status().isOk())
@@ -339,8 +342,9 @@ class ApiIntegrationTest {
         when(marketData.getKLineMap(any(Symbol.class), any(Period.class), anyLong(), anyLong()))
                 .thenReturn(sampleKlines());
         mockMvc.perform(get("/api/indicators/series").param("symbol", "QQQUSD").param("start", "20240101")
-                .param("end", "20240120").param("ids", "syssma20,sysrsi14")).andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(2))).andExpect(jsonPath("$[0].lines[0].values", hasSize(greaterThan(0))));
+                .param("end", "20240120").param("ids", "syssma20,sysrsi14,sysmacdsignal")).andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(3))).andExpect(jsonPath("$[0].lines[0].values", hasSize(greaterThan(0))))
+                .andExpect(jsonPath("$[2].lines", hasSize(1)));
     }
 
     @Test
