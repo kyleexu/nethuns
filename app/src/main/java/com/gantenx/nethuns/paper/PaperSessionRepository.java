@@ -52,9 +52,9 @@ public class PaperSessionRepository {
         if (orders != null) {
             for (Order order : orders) {
                 jdbc.update(
-                        "INSERT INTO paper_order (job_id, order_id, timestamp, side, price, quantity) VALUES (?,?,?,?,?,?)",
+                        "INSERT INTO paper_order (job_id, order_id, timestamp, side, price, quantity, fee) VALUES (?,?,?,?,?,?,?)",
                         session.getId(), order.getOrderId(), order.getTimestamp(), order.getType().name(), order.getPrice(),
-                        order.getQuantity());
+                        order.getQuantity(), order.getFee());
             }
         }
         List<ReportTrade> rows = tradeRows(trades);
@@ -95,6 +95,7 @@ public class PaperSessionRepository {
                         row.setSide(rs.getString("side"));
                         row.setPrice(getDecimal(rs, "price"));
                         row.setQuantity(getDecimal(rs, "quantity"));
+                        row.setFee(getDecimal(rs, "fee"));
                         return row;
                     }
                 }, id));
@@ -154,7 +155,7 @@ public class PaperSessionRepository {
                 lot.setOrderId(order.getOrderId());
                 lot.setPrice(order.getPrice());
                 lot.setQuantity(order.getQuantity());
-                lot.setBuyFee(DecimalUtils.ZERO);
+                lot.setBuyFee(order.getFee() == null ? DecimalUtils.ZERO : order.getFee());
                 lot.setT(order.getT());
                 lots.add(lot);
                 continue;
@@ -169,7 +170,12 @@ public class PaperSessionRepository {
                     left = DecimalUtils.subtract(left, lot.getQuantity());
                     lots.remove(0);
                 } else {
-                    lot.setQuantity(DecimalUtils.subtract(lot.getQuantity(), left));
+                    BigDecimal before = lot.getQuantity();
+                    BigDecimal remain = DecimalUtils.subtract(before, left);
+                    if (lot.getBuyFee() != null && DecimalUtils.isPositive(before)) {
+                        lot.setBuyFee(DecimalUtils.multiply(lot.getBuyFee(), DecimalUtils.divide(remain, before)));
+                    }
+                    lot.setQuantity(remain);
                     left = DecimalUtils.ZERO;
                 }
             }

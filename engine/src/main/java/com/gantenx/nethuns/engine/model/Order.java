@@ -11,6 +11,7 @@ public class Order extends Time {
     private final Side type; // "buy" or "sell"
     private final BigDecimal price; // 价格
     private final BigDecimal quantity; // 数量
+    private BigDecimal fee;
     private long orderId;
 
     public Order(long orderId, Symbol symbol, Side side, BigDecimal price, BigDecimal quantity, long timestamp) {
@@ -34,6 +35,14 @@ public class Order extends Time {
         return quantity;
     }
 
+    public BigDecimal getFee() {
+        return fee;
+    }
+
+    public void setFee(BigDecimal fee) {
+        this.fee = fee;
+    }
+
     public Symbol getSymbol() {
         return this.symbol;
     }
@@ -48,7 +57,7 @@ public class Order extends Time {
 
     @Override
     public String toString() {
-        return "Order{" + "type='" + type + '\'' + ", price=" + price + ", quantity=" + quantity + ", timestamp="
-                + super.getTimestamp() + '}';
+        return "Order{" + "type='" + type + '\'' + ", price=" + price + ", quantity=" + quantity + ", fee=" + fee
+                + ", timestamp=" + super.getTimestamp() + '}';
     }
 }

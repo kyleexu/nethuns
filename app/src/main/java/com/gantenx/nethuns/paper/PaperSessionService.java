@@ -496,6 +496,7 @@ public class PaperSessionService {
             row.setSide(order.getSide());
             row.setPrice(order.getPrice());
             row.setQuantity(order.getQuantity());
+            row.setFee(order.getFee());
             rows.add(row);
         }
         return rows;
@@ -513,6 +514,7 @@ public class PaperSessionService {
             row.setSide(order.getType().name());
             row.setPrice(order.getPrice());
             row.setQuantity(order.getQuantity());
+            row.setFee(order.getFee());
             rows.add(row);
         }
         return rows;

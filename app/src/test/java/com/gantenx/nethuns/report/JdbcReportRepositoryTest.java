@@ -75,6 +75,7 @@ class JdbcReportRepositoryTest {
         order.setSide("BUY");
         order.setPrice(DecimalUtils.of("10.5"));
         order.setQuantity(DecimalUtils.of(2));
+        order.setFee(DecimalUtils.of("0.021"));
         repository.save(summary, Collections.singletonList(order), Collections.<ReportTrade>emptyList());
 
         assertEquals(1, repository.list().size());
@@ -87,6 +88,7 @@ class JdbcReportRepositoryTest {
         BacktestReport payload = repository.load("abc");
         assertEquals("QQQUSD", payload.getSymbol());
         assertEquals(1, payload.getOrders().size());
+        assertTrue(DecimalUtils.eq(DecimalUtils.of("0.021"), payload.getOrders().get(0).getFee()));
         assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM backtest_order WHERE job_id = 'abc'", Integer.class));
 
         ReportSummary other = new ReportSummary();

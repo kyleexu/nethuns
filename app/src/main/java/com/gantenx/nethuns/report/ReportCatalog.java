@@ -287,8 +287,10 @@ public class ReportCatalog {
             if (row.getSide() == null) {
                 continue;
             }
-            orders.add(new Order(orderId++, symbol, Side.valueOf(row.getSide()), row.getPrice(), row.getQuantity(),
-                    row.getT()));
+            Order order = new Order(orderId++, symbol, Side.valueOf(row.getSide()), row.getPrice(), row.getQuantity(),
+                    row.getT());
+            order.setFee(row.getFee());
+            orders.add(order);
         }
         return orders;
     }

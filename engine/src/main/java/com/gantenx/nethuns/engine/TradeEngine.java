@@ -144,6 +144,7 @@ public class TradeEngine {
             feeCalculator.addFee(buyFee);
 
             Order buyOrder = orderManager.createBuyOrder(symbol, quantity, price, timeManager.getCurrentTimestamp());
+            buyOrder.setFee(buyFee);
             positionManager.addPosition(symbol, buyOrder, buyFee);
         }
     }
@@ -203,6 +204,7 @@ public class TradeEngine {
             orderManager.addTrade(trade);
         }
         feeCalculator.addFee(sellFee);
+        sellOrder.setFee(sellFee);
 
         // 将扣费后的收入添加到余额
         balanceManager.add(result.getTotalRevenue());

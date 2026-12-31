@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS backtest_order (
   side TEXT,
   price NUMERIC,
   quantity NUMERIC,
+  fee NUMERIC,
   PRIMARY KEY (job_id, order_id)
 );
 
@@ -79,6 +80,7 @@ CREATE TABLE IF NOT EXISTS paper_order (
   side TEXT,
   price NUMERIC,
   quantity NUMERIC,
+  fee NUMERIC,
   PRIMARY KEY (job_id, order_id)
 );
 

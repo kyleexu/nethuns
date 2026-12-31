@@ -140,8 +140,8 @@ public class JdbcReportRepository implements ReportRepository {
         for (int i = 0; i < orders.size(); i++) {
             ReportOrder order = orders.get(i);
             jdbc.update(
-                    "INSERT INTO backtest_order (job_id, order_id, timestamp, side, price, quantity) VALUES (?,?,?,?,?,?)",
-                    jobId, i + 1L, order.getT(), order.getSide(), order.getPrice(), order.getQuantity());
+                    "INSERT INTO backtest_order (job_id, order_id, timestamp, side, price, quantity, fee) VALUES (?,?,?,?,?,?,?)",
+                    jobId, i + 1L, order.getT(), order.getSide(), order.getPrice(), order.getQuantity(), order.getFee());
         }
     }
 
@@ -163,7 +163,7 @@ public class JdbcReportRepository implements ReportRepository {
 
     private List<ReportOrder> loadOrders(String jobId) {
         return jdbc.query(
-                "SELECT timestamp, side, price, quantity FROM backtest_order WHERE job_id = ? ORDER BY order_id",
+                "SELECT timestamp, side, price, quantity, fee FROM backtest_order WHERE job_id = ? ORDER BY order_id",
                 new RowMapper<ReportOrder>() {
                     @Override
                     public ReportOrder mapRow(ResultSet rs, int rowNum) throws SQLException {
@@ -173,6 +173,7 @@ public class JdbcReportRepository implements ReportRepository {
                         row.setSide(rs.getString("side"));
                         row.setPrice(getDecimal(rs, "price"));
                         row.setQuantity(getDecimal(rs, "quantity"));
+                        row.setFee(getDecimal(rs, "fee"));
                         return row;
                     }
                 }, jobId);

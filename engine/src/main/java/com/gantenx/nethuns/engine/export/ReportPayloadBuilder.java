@@ -178,6 +178,7 @@ public final class ReportPayloadBuilder {
             row.setSide(order.getType().name());
             row.setPrice(order.getPrice());
             row.setQuantity(order.getQuantity());
+            row.setFee(order.getFee());
             orders.add(row);
         }
         return orders;

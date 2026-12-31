@@ -9,6 +9,7 @@ public class ReportOrder {
     private String side;
     private BigDecimal price;
     private BigDecimal quantity;
+    private BigDecimal fee;
 
     public long getT() {
         return t;
@@ -48,5 +49,13 @@ public class ReportOrder {
 
     public void setQuantity(BigDecimal quantity) {
         this.quantity = quantity;
+    }
+
+    public BigDecimal getFee() {
+        return fee;
+    }
+
+    public void setFee(BigDecimal fee) {
+        this.fee = fee;
     }
 }
