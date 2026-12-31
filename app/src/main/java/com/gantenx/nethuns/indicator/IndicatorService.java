@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import javax.annotation.PostConstruct;
+import org.springframework.context.annotation.DependsOn;
 import org.springframework.stereotype.Service;
 import com.gantenx.nethuns.MarketData;
 import com.gantenx.nethuns.backtest.BacktestRequest;
@@ -26,14 +27,15 @@ import com.gantenx.nethuns.strategy.StrategyRepository;
 import com.gantenx.nethuns.symbol.SymbolCatalog;
 
 @Service
+@DependsOn("indicatorCache")
 public class IndicatorService {
 
-    private final IndicatorRepository indicators;
+    private final IndicatorCache indicators;
     private final StrategyRepository strategies;
     private final MarketData marketData;
     private final SymbolCatalog symbols;
 
-    public IndicatorService(IndicatorRepository indicators, StrategyRepository strategies, MarketData marketData,
+    public IndicatorService(IndicatorCache indicators, StrategyRepository strategies, MarketData marketData,
             SymbolCatalog symbols) {
         this.indicators = indicators;
         this.strategies = strategies;
@@ -75,7 +77,7 @@ public class IndicatorService {
         indicator.setUpdatedAt(now);
         validate(indicator);
         indicators.insert(indicator);
-        return indicator;
+        return indicators.find(indicator.getId());
     }
 
     public SavedIndicator update(String id, IndicatorWriteRequest request) {
@@ -86,7 +88,23 @@ public class IndicatorService {
         indicator.setUpdatedAt(System.currentTimeMillis());
         validate(indicator);
         indicators.update(indicator);
-        return indicator;
+        return indicators.find(indicator.getId());
+    }
+
+    public Map<String, Object> check(IndicatorWriteRequest request, String selfId) {
+        String id = selfId == null ? "" : selfId.trim();
+        SavedIndicator indicator = fromRequest(request, id.isEmpty() ? null : id);
+        if (!id.isEmpty()) {
+            SavedIndicator existing = get(id);
+            indicator.setId(existing.getId());
+            indicator.setBuiltin(existing.isBuiltin());
+        }
+        validate(indicator);
+        List<IndicatorSpec> specs = grounded(indicator);
+        Map<String, Object> body = new LinkedHashMap<String, Object>();
+        body.put("ok", Boolean.TRUE);
+        body.put("raw", rawGrounding(specs));
+        return body;
     }
 
     public Map<String, Object> usage(String id) {
@@ -174,7 +192,7 @@ public class IndicatorService {
 
     public List<IndicatorSpec> snapshot(String id) {
         List<IndicatorSpec> specs = new ArrayList<IndicatorSpec>();
-        expand(get(id), specs, new LinkedHashSet<String>());
+        expand(get(id), specs, new ArrayList<String>(), new LinkedHashMap<String, String>(), null);
         return specs;
     }
 
@@ -384,8 +402,7 @@ public class IndicatorService {
     }
 
     private void validate(SavedIndicator indicator) {
-        List<IndicatorSpec> specs = new ArrayList<IndicatorSpec>();
-        expand(indicator, specs, new LinkedHashSet<String>());
+        List<IndicatorSpec> specs = grounded(indicator);
         IndicatorSpec output = specs.get(specs.size() - 1);
         BacktestRequest request = new BacktestRequest();
         request.setStrategy("RULES");
@@ -395,22 +412,36 @@ public class IndicatorService {
         StrategyCompiler.compile(request, dummyKlines(), ExecutorConfig.defaultConfig());
     }
 
-    private void expand(SavedIndicator indicator, List<IndicatorSpec> specs, Set<String> stack) {
-        if (!stack.add(indicator.getId() == null ? indicator.getName() : indicator.getId())) {
-            throw new IllegalArgumentException("indicator reference cycle");
+    private List<IndicatorSpec> grounded(SavedIndicator indicator) {
+        List<IndicatorSpec> specs = new ArrayList<IndicatorSpec>();
+        expand(indicator, specs, new ArrayList<String>(), new LinkedHashMap<String, String>(), indicator);
+        requireRawGrounding(specs);
+        return specs;
+    }
+
+    private void expand(SavedIndicator indicator, List<IndicatorSpec> specs, List<String> stack, Map<String, String> names,
+            SavedIndicator overlay) {
+        String key = indicator.getId() == null ? indicator.getName() : indicator.getId();
+        if (stack.contains(key)) {
+            throw cycle(stack, key, names);
         }
+        stack.add(key);
+        names.put(key, indicator.getName() == null ? key : indicator.getName());
         String outputId = snapshotId(indicator);
         if ("RAW".equals(indicator.getKind())) {
             if (!contains(specs, outputId)) {
                 specs.add(rawSpec(indicator, outputId));
             }
-            stack.remove(indicator.getId() == null ? indicator.getName() : indicator.getId());
+            stack.remove(stack.size() - 1);
             return;
+        }
+        if (indicator.getInputs() == null || indicator.getInputs().isEmpty()) {
+            throw new IllegalArgumentException("combo indicator needs at least one input");
         }
         Map<String, String> aliases = new LinkedHashMap<String, String>();
         for (IndicatorInput input : indicator.getInputs()) {
-            SavedIndicator source = get(input.getIndicatorId());
-            expand(source, specs, stack);
+            SavedIndicator source = resolve(input.getIndicatorId(), overlay);
+            expand(source, specs, stack, names, overlay);
             aliases.put(input.getAlias(), snapshotId(source));
         }
         if (!contains(specs, outputId)) {
@@ -422,7 +453,72 @@ public class IndicatorService {
             spec.setFormula(rewrite(indicator.getFormula(), aliases));
             specs.add(spec);
         }
-        stack.remove(indicator.getId() == null ? indicator.getName() : indicator.getId());
+        stack.remove(stack.size() - 1);
+    }
+
+    private SavedIndicator resolve(String id, SavedIndicator overlay) {
+        if (overlay != null && overlay.getId() != null && overlay.getId().equals(id)) {
+            return overlay;
+        }
+        return get(id);
+    }
+
+    private static void requireRawGrounding(List<IndicatorSpec> specs) {
+        for (IndicatorSpec spec : specs) {
+            String type = spec.getType() == null ? "" : spec.getType().trim().toUpperCase(Locale.ROOT);
+            if (!"FORMULA".equals(type)) {
+                return;
+            }
+        }
+        throw new IllegalArgumentException("indicator is not grounded in raw indicators");
+    }
+
+    private static List<Map<String, String>> rawGrounding(List<IndicatorSpec> specs) {
+        List<Map<String, String>> raw = new ArrayList<Map<String, String>>();
+        Set<String> seen = new LinkedHashSet<String>();
+        for (IndicatorSpec spec : specs) {
+            String type = spec.getType() == null ? "" : spec.getType().trim().toUpperCase(Locale.ROOT);
+            if ("FORMULA".equals(type)) {
+                continue;
+            }
+            String id = spec.getLibraryId() == null ? spec.getId() : spec.getLibraryId();
+            if (id == null || !seen.add(id)) {
+                continue;
+            }
+            raw.add(named(id, spec.getName() == null ? id : spec.getName()));
+        }
+        return raw;
+    }
+
+    private static IllegalArgumentException cycle(List<String> stack, String key, Map<String, String> names) {
+        List<String> path = new ArrayList<String>();
+        boolean started = false;
+        for (String item : stack) {
+            if (!started && item.equals(key)) {
+                started = true;
+            }
+            if (started) {
+                path.add(nameOf(item, names));
+            }
+        }
+        path.add(nameOf(key, names));
+        return new IllegalArgumentException("indicator reference cycle: " + join(path, " -> "));
+    }
+
+    private static String nameOf(String key, Map<String, String> names) {
+        String name = names.get(key);
+        return name == null || name.trim().isEmpty() ? key : name;
+    }
+
+    private static String join(List<String> parts, String separator) {
+        StringBuilder text = new StringBuilder();
+        for (int i = 0; i < parts.size(); i++) {
+            if (i > 0) {
+                text.append(separator);
+            }
+            text.append(parts.get(i));
+        }
+        return text.toString();
     }
 
     private static IndicatorSpec rawSpec(SavedIndicator indicator, String outputId) {

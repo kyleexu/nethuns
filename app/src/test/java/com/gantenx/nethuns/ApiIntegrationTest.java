@@ -1,5 +1,6 @@
 package com.gantenx.nethuns;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.hamcrest.Matchers.hasSize;
@@ -345,6 +346,47 @@ class ApiIntegrationTest {
                 .param("end", "20240120").param("ids", "syssma20,sysrsi14,sysmacdsignal")).andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(3))).andExpect(jsonPath("$[0].lines[0].values", hasSize(greaterThan(0))))
                 .andExpect(jsonPath("$[2].lines", hasSize(1)));
+    }
+
+    @Test
+    void checksComboGroundingAndRejectsIndicatorCycles() throws Exception {
+        String comboPayload = "{\"name\":\"RSI plus\",\"kind\":\"COMBO\",\"formula\":\"rsi14 + 1\","
+                + "\"inputs\":[{\"alias\":\"rsi14\",\"indicatorId\":\"sysrsi14\"}]}";
+        mockMvc.perform(post("/api/indicators/check").contentType(MediaType.APPLICATION_JSON).content(comboPayload))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.ok").value(true))
+                .andExpect(jsonPath("$.raw[0].id").value("sysrsi14"))
+                .andExpect(jsonPath("$.raw[0].name").value("RSI(14)"));
+        mockMvc.perform(get("/api/indicators")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.name=='RSI plus')]", hasSize(0)));
+
+        MvcResult first = mockMvc.perform(post("/api/indicators").contentType(MediaType.APPLICATION_JSON).content(comboPayload))
+                .andExpect(status().isOk()).andReturn();
+        String firstId = firstJsonId(first.getResponse().getContentAsString());
+        mockMvc.perform(get("/api/indicators/" + firstId)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("RSI plus"));
+
+        String nestedPayload = "{\"name\":\"Nested RSI\",\"kind\":\"COMBO\",\"formula\":\"base + 1\","
+                + "\"inputs\":[{\"alias\":\"base\",\"indicatorId\":\"" + firstId + "\"}]}";
+        mockMvc.perform(post("/api/indicators/check").contentType(MediaType.APPLICATION_JSON).content(nestedPayload))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.ok").value(true))
+                .andExpect(jsonPath("$.raw[0].id").value("sysrsi14"));
+        MvcResult second = mockMvc.perform(post("/api/indicators").contentType(MediaType.APPLICATION_JSON).content(nestedPayload))
+                .andExpect(status().isOk()).andReturn();
+        String secondId = firstJsonId(second.getResponse().getContentAsString());
+
+        String cyclePayload = "{\"name\":\"RSI plus\",\"kind\":\"COMBO\",\"formula\":\"nested + 1\","
+                + "\"inputs\":[{\"alias\":\"nested\",\"indicatorId\":\"" + secondId + "\"}]}";
+        mockMvc.perform(post("/api/indicators/check").param("id", firstId).contentType(MediaType.APPLICATION_JSON)
+                .content(cyclePayload)).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value(containsString("indicator reference cycle")));
+        mockMvc.perform(put("/api/indicators/" + firstId).contentType(MediaType.APPLICATION_JSON).content(cyclePayload))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value(containsString("indicator reference cycle")));
+        mockMvc.perform(get("/api/indicators/" + firstId)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.inputs[0].indicatorId").value("sysrsi14"));
+
+        mockMvc.perform(delete("/api/indicators/" + secondId)).andExpect(status().isOk());
+        mockMvc.perform(delete("/api/indicators/" + firstId)).andExpect(status().isOk());
     }
 
     @Test

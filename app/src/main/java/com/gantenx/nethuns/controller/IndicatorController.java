@@ -45,6 +45,12 @@ public class IndicatorController {
         return indicators.create(request);
     }
 
+    @PostMapping("/check")
+    public Map<String, Object> check(@RequestParam(value = "id", required = false) String id,
+            @RequestBody(required = false) IndicatorWriteRequest request) {
+        return indicators.check(request, id);
+    }
+
     @GetMapping("/{id}")
     public SavedIndicator detail(@PathVariable("id") String id) {
         return indicators.get(id);

@@ -1,5 +1,6 @@
 package com.gantenx.nethuns.indicator;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class SavedIndicator {
@@ -147,6 +148,44 @@ public class SavedIndicator {
 
     public void setUpdatedAt(long updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public SavedIndicator copy() {
+        SavedIndicator next = new SavedIndicator();
+        next.setId(id);
+        next.setName(name);
+        next.setKind(kind);
+        next.setType(type);
+        next.setSource(source);
+        next.setPeriod(period);
+        next.setFast(fast);
+        next.setSlow(slow);
+        next.setSignal(signal);
+        next.setMultiplier(multiplier);
+        next.setLine(line);
+        next.setFormula(formula);
+        next.setInputs(copyInputs(inputs));
+        next.setBuiltin(builtin);
+        next.setCreatedAt(createdAt);
+        next.setUpdatedAt(updatedAt);
+        return next;
+    }
+
+    private static List<IndicatorInput> copyInputs(List<IndicatorInput> inputs) {
+        if (inputs == null) {
+            return null;
+        }
+        List<IndicatorInput> copied = new ArrayList<IndicatorInput>();
+        for (IndicatorInput input : inputs) {
+            if (input == null) {
+                continue;
+            }
+            IndicatorInput item = new IndicatorInput();
+            item.setAlias(input.getAlias());
+            item.setIndicatorId(input.getIndicatorId());
+            copied.add(item);
+        }
+        return copied;
     }
 
     public IndicatorWriteRequest toSpec() {
