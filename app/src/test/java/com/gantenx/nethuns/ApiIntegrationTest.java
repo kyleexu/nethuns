@@ -1,6 +1,7 @@
 package com.gantenx.nethuns;
 
 import static org.hamcrest.Matchers.greaterThan;
+import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -234,7 +235,7 @@ class ApiIntegrationTest {
                 .thenReturn(sampleKlines());
         when(marketData.getLastPrice(any(Symbol.class))).thenReturn(100.0);
 
-        mockMvc.perform(post("/api/paper/session/start").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/paper/sessions").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"symbol\":\"QQQUSD\",\"pollSeconds\":60}")).andExpect(status().isBadRequest());
 
         String payload = "{"
@@ -251,18 +252,30 @@ class ApiIntegrationTest {
                 .andExpect(status().isOk()).andReturn();
         String strategyId = firstJsonId(created.getResponse().getContentAsString());
 
-        mockMvc.perform(post("/api/paper/session/start").contentType(MediaType.APPLICATION_JSON)
+        MvcResult started = mockMvc.perform(post("/api/paper/sessions").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"symbol\":\"QQQUSD\",\"strategyId\":\"" + strategyId + "\",\"pollSeconds\":60}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("RUNNING"))
                 .andExpect(jsonPath("$.strategyId").value(strategyId))
-                .andExpect(jsonPath("$.strategyName").value("Paper SMA"));
-        mockMvc.perform(get("/api/paper/session")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.strategyName").value("Paper SMA")).andReturn();
+        String sessionId = firstJsonId(started.getResponse().getContentAsString());
+        MvcResult startedAgain = mockMvc.perform(post("/api/paper/sessions").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"symbol\":\"QQQUSD\",\"strategyId\":\"" + strategyId + "\",\"pollSeconds\":60}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("RUNNING")).andReturn();
+        String secondId = firstJsonId(startedAgain.getResponse().getContentAsString());
+        mockMvc.perform(get("/api/paper/sessions")).andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(greaterThanOrEqualTo(2))));
+        mockMvc.perform(get("/api/paper/sessions/" + sessionId)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("RUNNING"))
                 .andExpect(jsonPath("$.strategyId").value(strategyId))
                 .andExpect(jsonPath("$.strategyName").value("Paper SMA"));
-        mockMvc.perform(post("/api/paper/session/stop")).andExpect(status().isOk())
+        mockMvc.perform(post("/api/paper/sessions/" + sessionId + "/stop")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("STOPPED"))
                 .andExpect(jsonPath("$.strategyName").value("Paper SMA"));
+        mockMvc.perform(get("/api/paper/sessions/" + secondId)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("RUNNING"));
+        mockMvc.perform(post("/api/paper/sessions/" + secondId + "/stop")).andExpect(status().isOk());
+        mockMvc.perform(delete("/api/paper/sessions/" + sessionId)).andExpect(status().isOk());
+        mockMvc.perform(delete("/api/paper/sessions/" + secondId)).andExpect(status().isOk());
         mockMvc.perform(delete("/api/strategies/" + strategyId)).andExpect(status().isOk());
     }
 

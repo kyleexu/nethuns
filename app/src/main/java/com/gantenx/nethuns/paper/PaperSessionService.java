@@ -7,7 +7,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import javax.annotation.PostConstruct;
 import javax.annotation.PreDestroy;
 import org.springframework.stereotype.Service;
@@ -20,6 +21,7 @@ import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.engine.broker.AccountSnapshot;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
+import com.gantenx.nethuns.engine.config.TradingConfig;
 import com.gantenx.nethuns.engine.executor.PaperLiveSession;
 import com.gantenx.nethuns.engine.executor.PaperRuntime;
 import com.gantenx.nethuns.engine.model.Order;
@@ -38,21 +40,13 @@ public class PaperSessionService {
 
     private static final int LIVE_LOOKBACK_DAYS = 180;
     private static final long DEFAULT_POLL_SECONDS = 60L;
+    private static final double INITIAL_BALANCE = new TradingConfig().getInitialBalance();
 
     private final MarketData marketData;
     private final PaperSessionRepository repository;
     private final SymbolCatalog symbols;
     private final StrategyService strategies;
-    private final AtomicBoolean running = new AtomicBoolean(false);
-
-    private Thread worker;
-    private PaperLiveSession session;
-    private PaperBroker broker;
-    private Symbol symbol = Symbol.QQQUSD;
-    private String strategyId;
-    private String strategyName;
-    private long pollSeconds = DEFAULT_POLL_SECONDS;
-    private long startedAt;
+    private final ConcurrentHashMap<String, LivePaper> live = new ConcurrentHashMap<String, LivePaper>();
 
     public PaperSessionService(MarketData marketData, PaperSessionRepository repository, SymbolCatalog symbols,
             StrategyService strategies) {
@@ -68,20 +62,15 @@ public class PaperSessionService {
     }
 
     public synchronized Map<String, Object> start(String rawSymbol, String rawStrategyId, Long rawPollSeconds) {
-        if (running.get()) {
-            throw new IllegalStateException("paper session is already running");
-        }
         if (rawStrategyId == null || rawStrategyId.trim().isEmpty()) {
             throw new IllegalArgumentException("strategyId is required");
         }
         SavedStrategy saved = strategies.get(rawStrategyId.trim());
-        this.strategyId = saved.getId();
-        this.strategyName = saved.getName();
-        this.symbol = rawSymbol == null || rawSymbol.trim().isEmpty() ? symbols.requireMarketSymbol("QQQUSD")
+        Symbol symbol = rawSymbol == null || rawSymbol.trim().isEmpty() ? symbols.requireMarketSymbol("QQQUSD")
                 : symbols.requireMarketSymbol(rawSymbol);
-        symbols.requirePeriod(this.symbol.name(), "1d");
-        this.pollSeconds = rawPollSeconds == null || rawPollSeconds <= 0 ? DEFAULT_POLL_SECONDS : rawPollSeconds;
-        final Map<Long, Candle> liveBars = new TreeMap<Long, Candle>(fetchCompletedDailyBars());
+        symbols.requirePeriod(symbol.name(), "1d");
+        long pollSeconds = rawPollSeconds == null || rawPollSeconds <= 0 ? DEFAULT_POLL_SECONDS : rawPollSeconds;
+        final Map<Long, Candle> liveBars = new TreeMap<Long, Candle>(fetchCompletedDailyBars(symbol));
         if (liveBars.isEmpty()) {
             throw new IllegalStateException("No completed daily bars available for paper live session");
         }
@@ -92,112 +81,180 @@ public class PaperSessionService {
                 .setVerboseLogging(true);
         StrategyCompiler.applyRiskAndSize(request, config);
         final CompiledStrategy compiled = StrategyCompiler.compile(request, liveBars, config);
-        this.broker = (PaperBroker) BrokerFactory.createBarDriven(ExecutionSource.PAPER);
+        PaperBroker broker = (PaperBroker) BrokerFactory.createBarDriven(ExecutionSource.PAPER);
         PaperRuntime runtime = new PaperRuntime(symbol, compiled.getStrategy(), config, broker);
-        this.session = new PaperLiveSession(runtime, liveBars, new Runnable() {
+        final PaperLiveSession session = new PaperLiveSession(runtime, liveBars, new Runnable() {
             @Override
             public void run() {
                 compiled.refresh();
             }
         });
         session.warmup();
-        this.startedAt = System.currentTimeMillis();
-        persist("RUNNING");
-        running.set(true);
-        worker = new Thread(new Runnable() {
+        final LivePaper paper = new LivePaper();
+        paper.id = UUID.randomUUID().toString().replace("-", "").substring(0, 16);
+        paper.strategyId = saved.getId();
+        paper.strategyName = saved.getName();
+        paper.symbol = symbol;
+        paper.pollSeconds = pollSeconds;
+        paper.startedAt = System.currentTimeMillis();
+        paper.broker = broker;
+        paper.session = session;
+        paper.running = true;
+        persist(paper, "RUNNING");
+        live.put(paper.id, paper);
+        paper.worker = new Thread(new Runnable() {
             @Override
             public void run() {
-                loop();
+                loop(paper);
             }
-        }, "paper-live-session");
-        worker.setDaemon(true);
-        worker.start();
-        return status();
+        }, "paper-live-" + paper.id);
+        paper.worker.setDaemon(true);
+        paper.worker.start();
+        return withEquity(liveSnapshot(paper, "RUNNING"));
     }
 
-    public synchronized Map<String, Object> stop() {
-        running.set(false);
-        if (worker != null) {
-            worker.interrupt();
-            worker = null;
-        }
-        persist("STOPPED");
-        repository.markStopped();
-        return status();
-    }
-
-    public Map<String, Object> status() {
-        if (running.get() && broker != null && session != null) {
-            return liveSnapshot("RUNNING");
-        }
-        Map<String, Object> stored = repository.load();
-        if (stored != null) {
-            if ("RUNNING".equals(stored.get("status"))) {
-                stored.put("status", "STOPPED");
+    public synchronized Map<String, Object> stop(String id) {
+        LivePaper paper = live.get(id);
+        if (paper != null) {
+            paper.running = false;
+            if (paper.worker != null) {
+                paper.worker.interrupt();
+                paper.worker = null;
             }
-            return stored;
+            persist(paper, "STOPPED");
+            live.remove(id);
+            repository.markStopped(id);
+            return withEquity(liveSnapshot(paper, "STOPPED"));
         }
-        Map<String, Object> empty = new LinkedHashMap<String, Object>();
-        empty.put("status", "STOPPED");
-        empty.put("symbol", symbol.name());
-        empty.put("strategyId", strategyId);
-        empty.put("strategyName", strategyName);
-        empty.put("orders", new ArrayList<Object>());
-        empty.put("positions", new ArrayList<Object>());
-        return empty;
+        Map<String, Object> stored = require(id);
+        if ("RUNNING".equals(stored.get("status"))) {
+            repository.markStopped(id);
+            stored.put("status", "STOPPED");
+        }
+        return stored;
     }
 
-    private void loop() {
-        while (running.get()) {
+    public List<Map<String, Object>> list() {
+        List<Map<String, Object>> sessions = repository.list();
+        List<Map<String, Object>> rows = new ArrayList<Map<String, Object>>();
+        for (Map<String, Object> stored : sessions) {
+            String id = String.valueOf(stored.get("id"));
+            LivePaper paper = live.get(id);
+            if (paper != null && paper.running) {
+                rows.add(summary(liveSnapshot(paper, "RUNNING")));
+            } else {
+                if ("RUNNING".equals(stored.get("status"))) {
+                    stored.put("status", "STOPPED");
+                }
+                rows.add(summary(stored));
+            }
+        }
+        return rows;
+    }
+
+    public Map<String, Object> get(String id) {
+        LivePaper paper = live.get(id);
+        if (paper != null && paper.running) {
+            return withEquity(liveSnapshot(paper, "RUNNING"));
+        }
+        return withEquity(require(id));
+    }
+
+    public synchronized Map<String, Object> delete(String id) {
+        LivePaper paper = live.get(id);
+        if (paper != null && paper.running) {
+            throw new IllegalStateException("paper session is still running");
+        }
+        require(id);
+        repository.delete(id);
+        live.remove(id);
+        Map<String, Object> body = new LinkedHashMap<String, Object>();
+        body.put("id", id);
+        return body;
+    }
+
+    private Map<String, Object> require(String id) {
+        Map<String, Object> stored = repository.load(id);
+        if (stored == null) {
+            throw new PaperSessionNotFoundException("paper session not found");
+        }
+        if ("RUNNING".equals(stored.get("status"))) {
+            stored.put("status", "STOPPED");
+        }
+        return stored;
+    }
+
+    private void loop(LivePaper paper) {
+        while (paper.running) {
             try {
-                Thread.sleep(pollSeconds * 1000L);
+                Thread.sleep(paper.pollSeconds * 1000L);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 break;
             }
-            if (!running.get()) {
+            if (!paper.running) {
                 break;
             }
             try {
-                session.ingest(fetchCompletedDailyBars());
-                persist("RUNNING");
+                paper.session.ingest(fetchCompletedDailyBars(paper.symbol));
+                persist(paper, "RUNNING");
             } catch (RuntimeException e) {
                 log.warn("PAPER live poll failed, will retry: {}", e.getMessage());
             }
         }
     }
 
-    private void persist(String status) {
-        if (broker == null || session == null) {
+    private void persist(LivePaper paper, String status) {
+        if (paper.broker == null || paper.session == null) {
             return;
         }
-        AccountSnapshot snapshot = broker.snapshot(symbol);
-        repository.saveSnapshot(status, symbol, strategyId, pollSeconds, broker.getBalance(),
-                broker.currentQuantity(symbol), snapshot.getCurrentPrice(symbol), session.getLastTimestamp(), startedAt,
-                broker.currentOrders(), broker.currentPositions(symbol));
+        AccountSnapshot snapshot = paper.broker.snapshot(paper.symbol);
+        repository.saveSnapshot(paper.id, status, paper.symbol, paper.strategyId, paper.pollSeconds,
+                paper.broker.getBalance(), paper.broker.currentQuantity(paper.symbol),
+                snapshot.getCurrentPrice(paper.symbol), paper.session.getLastTimestamp(), paper.startedAt,
+                paper.broker.currentOrders(), paper.broker.currentPositions(paper.symbol));
     }
 
-    private Map<String, Object> liveSnapshot(String status) {
-        AccountSnapshot snapshot = broker.snapshot(symbol);
+    private Map<String, Object> liveSnapshot(LivePaper paper, String status) {
+        AccountSnapshot snapshot = paper.broker.snapshot(paper.symbol);
         Map<String, Object> body = new LinkedHashMap<String, Object>();
-        body.put("id", PaperSessionRepository.DEFAULT_ID);
+        body.put("id", paper.id);
         body.put("status", status);
-        body.put("symbol", symbol.name());
-        body.put("strategyId", strategyId);
-        body.put("strategyName", strategyName);
-        body.put("pollSeconds", pollSeconds);
-        body.put("balance", broker.getBalance());
-        body.put("quantity", broker.currentQuantity(symbol));
-        body.put("lastPrice", snapshot.getCurrentPrice(symbol));
-        body.put("lastTimestamp", session.getLastTimestamp());
-        body.put("startedAt", startedAt);
+        body.put("symbol", paper.symbol.name());
+        body.put("strategyId", paper.strategyId);
+        body.put("strategyName", paper.strategyName);
+        body.put("pollSeconds", paper.pollSeconds);
+        body.put("balance", paper.broker.getBalance());
+        body.put("quantity", paper.broker.currentQuantity(paper.symbol));
+        body.put("lastPrice", snapshot.getCurrentPrice(paper.symbol));
+        body.put("lastTimestamp", paper.session.getLastTimestamp());
+        body.put("startedAt", paper.startedAt);
         body.put("updatedAt", System.currentTimeMillis());
-        body.put("orders", orderRows(broker.currentOrders()));
-        body.put("positions", positionRows(broker.currentPositions(symbol)));
+        body.put("orders", orderRows(paper.broker.currentOrders()));
+        body.put("positions", positionRows(paper.broker.currentPositions(paper.symbol)));
         return body;
     }
 
-    private Map<Long, Candle> fetchCompletedDailyBars() {
+    private Map<String, Object> summary(Map<String, Object> session) {
+        Map<String, Object> row = withEquity(session);
+        row.remove("orders");
+        row.remove("positions");
+        return row;
+    }
+
+    private Map<String, Object> withEquity(Map<String, Object> session) {
+        Map<String, Object> row = new LinkedHashMap<String, Object>(session);
+        double balance = asDouble(session.get("balance"));
+        double quantity = asDouble(session.get("quantity"));
+        double lastPrice = asDouble(session.get("lastPrice"));
+        double equity = balance + quantity * lastPrice;
+        row.put("initialBalance", INITIAL_BALANCE);
+        row.put("equity", equity);
+        row.put("returnPct", INITIAL_BALANCE == 0 ? 0 : (equity / INITIAL_BALANCE - 1) * 100);
+        return row;
+    }
+
+    private Map<Long, Candle> fetchCompletedDailyBars(Symbol symbol) {
         long end = System.currentTimeMillis();
         long start = end - LIVE_LOOKBACK_DAYS * 24L * 3600 * 1000;
         return completedDailyBars(marketData.getKLineMap(symbol, Period.D_1, start, end));
@@ -251,8 +308,31 @@ public class PaperSessionService {
         return rows;
     }
 
+    private static double asDouble(Object value) {
+        return value instanceof Number ? ((Number) value).doubleValue() : 0;
+    }
+
     @PreDestroy
     public void shutdown() {
-        stop();
+        for (String id : new ArrayList<String>(live.keySet())) {
+            try {
+                stop(id);
+            } catch (RuntimeException e) {
+                log.warn("PAPER live shutdown failed: {}", e.getMessage());
+            }
+        }
+    }
+
+    private static final class LivePaper {
+        private String id;
+        private String strategyId;
+        private String strategyName;
+        private Symbol symbol;
+        private long pollSeconds;
+        private long startedAt;
+        private volatile boolean running;
+        private Thread worker;
+        private PaperLiveSession session;
+        private PaperBroker broker;
     }
 }

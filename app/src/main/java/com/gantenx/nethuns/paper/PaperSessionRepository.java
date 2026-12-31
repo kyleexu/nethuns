@@ -15,15 +15,13 @@ import com.gantenx.nethuns.engine.model.Position;
 @Repository
 public class PaperSessionRepository {
 
-    public static final String DEFAULT_ID = "default";
-
     private final JdbcTemplate jdbc;
 
     public PaperSessionRepository(JdbcTemplate jdbc) {
         this.jdbc = jdbc;
     }
 
-    public void saveSnapshot(String status, Symbol symbol, String strategyId, long pollSeconds, double balance,
+    public void saveSnapshot(String id, String status, Symbol symbol, String strategyId, long pollSeconds, double balance,
             double quantity, double lastPrice, long lastTimestamp, long startedAt, List<Order> orders,
             List<Position> positions) {
         long now = System.currentTimeMillis();
@@ -35,15 +33,15 @@ public class PaperSessionRepository {
                         + "balance=excluded.balance, quantity=excluded.quantity, last_price=excluded.last_price, "
                         + "last_timestamp=excluded.last_timestamp, started_at=excluded.started_at, "
                         + "updated_at=excluded.updated_at",
-                DEFAULT_ID, status, symbol == null ? null : symbol.name(), strategyId, pollSeconds, balance, quantity,
-                lastPrice, lastTimestamp, startedAt, now);
-        jdbc.update("DELETE FROM paper_order WHERE session_id = ?", DEFAULT_ID);
-        jdbc.update("DELETE FROM paper_position WHERE session_id = ?", DEFAULT_ID);
+                id, status, symbol == null ? null : symbol.name(), strategyId, pollSeconds, balance, quantity, lastPrice,
+                lastTimestamp, startedAt, now);
+        jdbc.update("DELETE FROM paper_order WHERE session_id = ?", id);
+        jdbc.update("DELETE FROM paper_position WHERE session_id = ?", id);
         if (orders != null) {
             for (Order order : orders) {
                 jdbc.update(
                         "INSERT INTO paper_order (session_id, order_id, timestamp, side, price, quantity) VALUES (?,?,?,?,?,?)",
-                        DEFAULT_ID, order.getOrderId(), order.getTimestamp(), order.getType().name(), order.getPrice(),
+                        id, order.getOrderId(), order.getTimestamp(), order.getType().name(), order.getPrice(),
                         order.getQuantity());
             }
         }
@@ -51,32 +49,23 @@ public class PaperSessionRepository {
             for (Position position : positions) {
                 jdbc.update(
                         "INSERT INTO paper_position (session_id, order_id, price, quantity, buy_fee, timestamp) VALUES (?,?,?,?,?,?)",
-                        DEFAULT_ID, position.getOrderId(), position.getPrice(), position.getQuantity(),
-                        position.getBuyFee(), position.getTimestamp());
+                        id, position.getOrderId(), position.getPrice(), position.getQuantity(), position.getBuyFee(),
+                        position.getTimestamp());
             }
         }
     }
 
-    public Map<String, Object> load() {
-        List<Map<String, Object>> sessions = jdbc.query("SELECT * FROM paper_session WHERE id = ?",
-                new RowMapper<Map<String, Object>>() {
-                    @Override
-                    public Map<String, Object> mapRow(ResultSet rs, int rowNum) throws SQLException {
-                        Map<String, Object> row = new LinkedHashMap<String, Object>();
-                        row.put("id", rs.getString("id"));
-                        row.put("status", rs.getString("status"));
-                        row.put("symbol", rs.getString("symbol"));
-                        row.put("strategyId", rs.getString("strategy_id"));
-                        row.put("pollSeconds", rs.getLong("poll_seconds"));
-                        row.put("balance", rs.getDouble("balance"));
-                        row.put("quantity", rs.getDouble("quantity"));
-                        row.put("lastPrice", rs.getDouble("last_price"));
-                        row.put("lastTimestamp", rs.getLong("last_timestamp"));
-                        row.put("startedAt", rs.getLong("started_at"));
-                        row.put("updatedAt", rs.getLong("updated_at"));
-                        return row;
-                    }
-                }, DEFAULT_ID);
+    public List<Map<String, Object>> list() {
+        List<Map<String, Object>> sessions = jdbc.query("SELECT * FROM paper_session ORDER BY started_at DESC, updated_at DESC",
+                sessionMapper());
+        for (Map<String, Object> session : sessions) {
+            session.put("strategyName", strategyName(session.get("strategyId")));
+        }
+        return sessions;
+    }
+
+    public Map<String, Object> load(String id) {
+        List<Map<String, Object>> sessions = jdbc.query("SELECT * FROM paper_session WHERE id = ?", sessionMapper(), id);
         if (sessions.isEmpty()) {
             return null;
         }
@@ -94,7 +83,7 @@ public class PaperSessionRepository {
                         row.put("quantity", rs.getDouble("quantity"));
                         return row;
                     }
-                }, DEFAULT_ID));
+                }, id));
         session.put("positions", jdbc.query("SELECT * FROM paper_position WHERE session_id = ? ORDER BY timestamp",
                 new RowMapper<Map<String, Object>>() {
                     @Override
@@ -107,13 +96,45 @@ public class PaperSessionRepository {
                         row.put("t", rs.getLong("timestamp"));
                         return row;
                     }
-                }, DEFAULT_ID));
+                }, id));
         return session;
     }
 
     public void markStopped() {
+        jdbc.update("UPDATE paper_session SET status = ?, updated_at = ? WHERE status = ?", "STOPPED",
+                System.currentTimeMillis(), "RUNNING");
+    }
+
+    public void markStopped(String id) {
         jdbc.update("UPDATE paper_session SET status = ?, updated_at = ? WHERE id = ?", "STOPPED",
-                System.currentTimeMillis(), DEFAULT_ID);
+                System.currentTimeMillis(), id);
+    }
+
+    public void delete(String id) {
+        jdbc.update("DELETE FROM paper_order WHERE session_id = ?", id);
+        jdbc.update("DELETE FROM paper_position WHERE session_id = ?", id);
+        jdbc.update("DELETE FROM paper_session WHERE id = ?", id);
+    }
+
+    private RowMapper<Map<String, Object>> sessionMapper() {
+        return new RowMapper<Map<String, Object>>() {
+            @Override
+            public Map<String, Object> mapRow(ResultSet rs, int rowNum) throws SQLException {
+                Map<String, Object> row = new LinkedHashMap<String, Object>();
+                row.put("id", rs.getString("id"));
+                row.put("status", rs.getString("status"));
+                row.put("symbol", rs.getString("symbol"));
+                row.put("strategyId", rs.getString("strategy_id"));
+                row.put("pollSeconds", rs.getLong("poll_seconds"));
+                row.put("balance", rs.getDouble("balance"));
+                row.put("quantity", rs.getDouble("quantity"));
+                row.put("lastPrice", rs.getDouble("last_price"));
+                row.put("lastTimestamp", rs.getLong("last_timestamp"));
+                row.put("startedAt", rs.getLong("started_at"));
+                row.put("updatedAt", rs.getLong("updated_at"));
+                return row;
+            }
+        };
     }
 
     private String strategyName(Object strategyId) {
