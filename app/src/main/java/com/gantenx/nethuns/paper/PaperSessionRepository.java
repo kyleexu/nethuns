@@ -27,19 +27,22 @@ public class PaperSessionRepository {
             BigDecimal initialBalance, String feeTemplateId, String feeTemplateName, String feeMode, BigDecimal feeValue,
             BigDecimal addPct, List<Order> orders, List<Position> positions) {
         long now = System.currentTimeMillis();
+        Long endedAt = "STOPPED".equals(status) ? Long.valueOf(now) : null;
         jdbc.update(
                 "INSERT INTO paper_session (id, status, symbol, strategy_id, period, poll_seconds, balance, quantity, last_price, "
-                        + "last_timestamp, started_at, updated_at, initial_balance, fee_template_id, fee_template_name, "
-                        + "fee_mode, fee_value, add_pct) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT (id) DO UPDATE SET "
+                        + "last_timestamp, started_at, updated_at, ended_at, initial_balance, fee_template_id, fee_template_name, "
+                        + "fee_mode, fee_value, add_pct) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT (id) DO UPDATE SET "
                         + "status=excluded.status, symbol=excluded.symbol, strategy_id=excluded.strategy_id, "
                         + "period=excluded.period, poll_seconds=excluded.poll_seconds, "
                         + "balance=excluded.balance, quantity=excluded.quantity, last_price=excluded.last_price, "
                         + "last_timestamp=excluded.last_timestamp, started_at=excluded.started_at, "
-                        + "updated_at=excluded.updated_at, initial_balance=excluded.initial_balance, "
+                        + "updated_at=excluded.updated_at, ended_at=CASE WHEN excluded.status = 'STOPPED' THEN "
+                        + "COALESCE(paper_session.ended_at, excluded.ended_at) ELSE NULL END, "
+                        + "initial_balance=excluded.initial_balance, "
                         + "fee_template_id=excluded.fee_template_id, fee_template_name=excluded.fee_template_name, "
                         + "fee_mode=excluded.fee_mode, fee_value=excluded.fee_value, add_pct=excluded.add_pct",
                 id, status, symbol == null ? null : symbol.name(), strategyId, period == null || period.trim().isEmpty() ? "1d" : period,
-                pollSeconds, balance, quantity, lastPrice, lastTimestamp, startedAt, now, initialBalance, feeTemplateId,
+                pollSeconds, balance, quantity, lastPrice, lastTimestamp, startedAt, now, endedAt, initialBalance, feeTemplateId,
                 feeTemplateName, feeMode, feeValue, addPct);
         jdbc.update("DELETE FROM paper_order WHERE session_id = ?", id);
         jdbc.update("DELETE FROM paper_position WHERE session_id = ?", id);
@@ -107,13 +110,15 @@ public class PaperSessionRepository {
     }
 
     public void markStopped() {
-        jdbc.update("UPDATE paper_session SET status = ?, updated_at = ? WHERE status = ?", "STOPPED",
-                System.currentTimeMillis(), "RUNNING");
+        long now = System.currentTimeMillis();
+        jdbc.update("UPDATE paper_session SET status = ?, updated_at = ?, ended_at = COALESCE(ended_at, ?) WHERE status = ?",
+                "STOPPED", now, now, "RUNNING");
     }
 
     public void markStopped(String id) {
-        jdbc.update("UPDATE paper_session SET status = ?, updated_at = ? WHERE id = ?", "STOPPED",
-                System.currentTimeMillis(), id);
+        long now = System.currentTimeMillis();
+        jdbc.update("UPDATE paper_session SET status = ?, updated_at = ?, ended_at = COALESCE(ended_at, ?) WHERE id = ?",
+                "STOPPED", now, now, id);
     }
 
     public void delete(String id) {
@@ -140,6 +145,8 @@ public class PaperSessionRepository {
                 row.setLastTimestamp(rs.getLong("last_timestamp"));
                 row.setStartedAt(rs.getLong("started_at"));
                 row.setUpdatedAt(rs.getLong("updated_at"));
+                long endedAt = rs.getLong("ended_at");
+                row.setEndedAt(rs.wasNull() ? null : Long.valueOf(endedAt));
                 BigDecimal initialBalance = getDecimal(rs, "initial_balance");
                 row.setInitialBalance(initialBalance == null || Decimal.le(initialBalance, Decimal.ZERO)
                         ? FeeTemplateService.DEFAULT_INITIAL_BALANCE : initialBalance);

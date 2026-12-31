@@ -20,6 +20,7 @@ public class PaperSession {
     private Long lastTimestamp;
     private Long startedAt;
     private Long updatedAt;
+    private Long endedAt;
     private BigDecimal initialBalance;
     private BigDecimal equity;
     private BigDecimal returnPct;
@@ -133,6 +134,14 @@ public class PaperSession {
 
     public void setUpdatedAt(Long updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public Long getEndedAt() {
+        return endedAt;
+    }
+
+    public void setEndedAt(Long endedAt) {
+        this.endedAt = endedAt;
     }
 
     public BigDecimal getInitialBalance() {

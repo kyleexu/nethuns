@@ -1,6 +1,7 @@
 package com.gantenx.nethuns.report;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.nio.file.Path;
@@ -148,10 +149,12 @@ class JdbcReportRepositoryTest {
         repository.saveSnapshot("p2", "RUNNING", Symbol.QQQUSD, "s2", "1d", 60, Decimal.of(8000), Decimal.ONE,
                 Decimal.of("436.78"), NOW, NOW, Decimal.of(20000), "us-default", "美股默认", "RATE", Decimal.of("0.001"),
                 Decimal.of(100), otherOrders, positions);
+        assertNull(repository.load("p1").getEndedAt());
         repository.markStopped();
 
         PaperSession session = repository.load("p1");
         assertEquals("STOPPED", session.getStatus());
+        assertNotNull(session.getEndedAt());
         assertEquals("s1", session.getStrategyId());
         assertEquals("1h", session.getPeriod());
         assertEquals(2, repository.list().size());

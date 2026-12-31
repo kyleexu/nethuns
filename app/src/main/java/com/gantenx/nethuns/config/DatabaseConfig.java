@@ -40,9 +40,16 @@ public class DatabaseConfig {
         addMissingColumns(dataSource, "paper_session", "TEXT", "strategy_id", "period", "fee_template_id", "fee_template_name",
                 "fee_mode");
         addMissingColumns(dataSource, "paper_session", "NUMERIC", "initial_balance", "fee_value", "add_pct");
+        addMissingColumns(dataSource, "paper_session", "BIGINT", "ended_at");
         addMissingColumns(dataSource, "indicator", "INTEGER", "builtin");
         migrateNumericColumns(dataSource);
+        backfillPaperEndedAt(dataSource);
         return dataSource;
+    }
+
+    static void backfillPaperEndedAt(DataSource dataSource) {
+        new JdbcTemplate(dataSource).update(
+                "UPDATE paper_session SET ended_at = updated_at WHERE ended_at IS NULL AND status <> 'RUNNING'");
     }
 
     /**

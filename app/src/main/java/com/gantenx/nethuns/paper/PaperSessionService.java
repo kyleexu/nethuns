@@ -298,6 +298,9 @@ public class PaperSessionService {
         body.setLastTimestamp(paper.session.getLastTimestamp());
         body.setStartedAt(paper.startedAt);
         body.setUpdatedAt(System.currentTimeMillis());
+        if ("STOPPED".equals(status)) {
+            body.setEndedAt(body.getUpdatedAt());
+        }
         body.setInitialBalance(paper.initialBalance);
         body.setFeeTemplateId(paper.feeTemplateId);
         body.setFeeTemplateName(paper.feeTemplateName);

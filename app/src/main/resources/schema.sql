@@ -54,6 +54,7 @@ CREATE TABLE IF NOT EXISTS paper_session (
   last_timestamp BIGINT,
   started_at BIGINT,
   updated_at BIGINT,
+  ended_at BIGINT,
   initial_balance NUMERIC,
   fee_template_id TEXT,
   fee_template_name TEXT,
