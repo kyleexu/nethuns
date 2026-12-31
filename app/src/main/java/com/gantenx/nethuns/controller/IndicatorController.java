@@ -50,6 +50,11 @@ public class IndicatorController {
         return indicators.get(id);
     }
 
+    @GetMapping("/{id}/usage")
+    public Map<String, Object> usage(@PathVariable("id") String id) {
+        return indicators.usage(id);
+    }
+
     @GetMapping("/{id}/snapshot")
     public List<IndicatorSpec> snapshot(@PathVariable("id") String id) {
         return indicators.snapshot(id);

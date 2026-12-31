@@ -317,6 +317,25 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$[?(@.id=='syssma20')].name").value("SMA(20)"))
                 .andExpect(jsonPath("$[?(@.id=='sysrsi14')].builtin").value(true));
         mockMvc.perform(delete("/api/indicators/syssma20")).andExpect(status().isBadRequest());
+        MvcResult created = mockMvc.perform(post("/api/indicators").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"RSI 6\",\"kind\":\"RAW\",\"type\":\"RSI\",\"period\":6}")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").isString()).andReturn();
+        String indicatorId = firstJsonId(created.getResponse().getContentAsString());
+        String strategyPayload = "{"
+                + "\"name\":\"Uses RSI 6\","
+                + "\"indicators\":[{\"id\":\"nrsi6\",\"type\":\"RSI\",\"period\":6,\"libraryId\":\"" + indicatorId + "\"}],"
+                + "\"entry\":{\"type\":\"lt\",\"left\":\"nrsi6\",\"right\":30},"
+                + "\"exit\":{\"type\":\"gt\",\"left\":\"nrsi6\",\"right\":70}"
+                + "}";
+        MvcResult strategy = mockMvc.perform(post("/api/strategies").contentType(MediaType.APPLICATION_JSON)
+                .content(strategyPayload)).andExpect(status().isOk()).andReturn();
+        String strategyId = firstJsonId(strategy.getResponse().getContentAsString());
+        mockMvc.perform(get("/api/indicators/" + indicatorId + "/usage")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.strategies[0].id").value(strategyId))
+                .andExpect(jsonPath("$.strategies[0].name").value("Uses RSI 6"));
+        mockMvc.perform(delete("/api/indicators/" + indicatorId)).andExpect(status().isBadRequest());
+        mockMvc.perform(delete("/api/strategies/" + strategyId)).andExpect(status().isOk());
+        mockMvc.perform(delete("/api/indicators/" + indicatorId)).andExpect(status().isOk());
         when(marketData.getKLineMap(any(Symbol.class), any(Period.class), anyLong(), anyLong()))
                 .thenReturn(sampleKlines());
         mockMvc.perform(get("/api/indicators/series").param("symbol", "QQQUSD").param("start", "20240101")

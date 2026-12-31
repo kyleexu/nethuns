@@ -21,17 +21,22 @@ import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
+import com.gantenx.nethuns.strategy.SavedStrategy;
+import com.gantenx.nethuns.strategy.StrategyRepository;
 import com.gantenx.nethuns.symbol.SymbolCatalog;
 
 @Service
 public class IndicatorService {
 
     private final IndicatorRepository indicators;
+    private final StrategyRepository strategies;
     private final MarketData marketData;
     private final SymbolCatalog symbols;
 
-    public IndicatorService(IndicatorRepository indicators, MarketData marketData, SymbolCatalog symbols) {
+    public IndicatorService(IndicatorRepository indicators, StrategyRepository strategies, MarketData marketData,
+            SymbolCatalog symbols) {
         this.indicators = indicators;
+        this.strategies = strategies;
         this.marketData = marketData;
         this.symbols = symbols;
     }
@@ -80,22 +85,67 @@ public class IndicatorService {
         return indicator;
     }
 
+    public Map<String, Object> usage(String id) {
+        get(id);
+        Map<String, Object> body = new LinkedHashMap<String, Object>();
+        body.put("strategies", strategyUsers(id));
+        body.put("indicators", indicatorUsers(id));
+        return body;
+    }
+
     public void delete(String id) {
         SavedIndicator existing = get(id);
         if (existing.isBuiltin()) {
             throw new IllegalArgumentException("builtin indicator cannot be deleted");
         }
+        List<Map<String, String>> combos = indicatorUsers(id);
+        if (!combos.isEmpty()) {
+            throw new IllegalArgumentException("indicator is used by " + combos.get(0).get("name"));
+        }
+        List<Map<String, String>> usedBy = strategyUsers(id);
+        if (!usedBy.isEmpty()) {
+            throw new IllegalArgumentException("indicator is used by strategy " + usedBy.get(0).get("name"));
+        }
+        indicators.delete(id);
+    }
+
+    private List<Map<String, String>> indicatorUsers(String id) {
+        List<Map<String, String>> users = new ArrayList<Map<String, String>>();
         for (SavedIndicator item : indicators.list()) {
             if (item.getInputs() == null) {
                 continue;
             }
             for (IndicatorInput input : item.getInputs()) {
                 if (input != null && id.equals(input.getIndicatorId())) {
-                    throw new IllegalArgumentException("indicator is used by " + item.getName());
+                    users.add(named(item.getId(), item.getName()));
+                    break;
                 }
             }
         }
-        indicators.delete(id);
+        return users;
+    }
+
+    private List<Map<String, String>> strategyUsers(String id) {
+        List<Map<String, String>> users = new ArrayList<Map<String, String>>();
+        for (SavedStrategy strategy : strategies.list()) {
+            if (strategy.getIndicators() == null) {
+                continue;
+            }
+            for (IndicatorSpec spec : strategy.getIndicators()) {
+                if (spec != null && id.equals(spec.getLibraryId())) {
+                    users.add(named(strategy.getId(), strategy.getName()));
+                    break;
+                }
+            }
+        }
+        return users;
+    }
+
+    private static Map<String, String> named(String id, String name) {
+        Map<String, String> item = new LinkedHashMap<String, String>();
+        item.put("id", id);
+        item.put("name", name);
+        return item;
     }
 
     public List<Map<String, Object>> series(String rawSymbol, String rawPeriod, String start, String end, String ids) {
