@@ -1,7 +1,5 @@
 package com.gantenx.nethuns.strategy;
 
-import java.math.BigDecimal;
-
 import java.util.List;
 import com.gantenx.nethuns.backtest.IndicatorSpec;
 import com.gantenx.nethuns.backtest.RuleSpec;
@@ -11,13 +9,6 @@ public class StrategySpec {
     private List<IndicatorSpec> indicators;
     private RuleSpec entry;
     private RuleSpec exit;
-    private BigDecimal stopLossPct;
-    private BigDecimal takeProfitPct;
-    private BigDecimal buyPct;
-    private BigDecimal addPct;
-    private BigDecimal sellPct;
-    private BigDecimal maxPositionPct;
-    private BigDecimal trailStopPct;
 
     public List<IndicatorSpec> getIndicators() {
         return indicators;
@@ -41,61 +32,5 @@ public class StrategySpec {
 
     public void setExit(RuleSpec exit) {
         this.exit = exit;
-    }
-
-    public BigDecimal getStopLossPct() {
-        return stopLossPct;
-    }
-
-    public void setStopLossPct(BigDecimal stopLossPct) {
-        this.stopLossPct = stopLossPct;
-    }
-
-    public BigDecimal getTakeProfitPct() {
-        return takeProfitPct;
-    }
-
-    public void setTakeProfitPct(BigDecimal takeProfitPct) {
-        this.takeProfitPct = takeProfitPct;
-    }
-
-    public BigDecimal getBuyPct() {
-        return buyPct;
-    }
-
-    public void setBuyPct(BigDecimal buyPct) {
-        this.buyPct = buyPct;
-    }
-
-    public BigDecimal getAddPct() {
-        return addPct;
-    }
-
-    public void setAddPct(BigDecimal addPct) {
-        this.addPct = addPct;
-    }
-
-    public BigDecimal getSellPct() {
-        return sellPct;
-    }
-
-    public void setSellPct(BigDecimal sellPct) {
-        this.sellPct = sellPct;
-    }
-
-    public BigDecimal getMaxPositionPct() {
-        return maxPositionPct;
-    }
-
-    public void setMaxPositionPct(BigDecimal maxPositionPct) {
-        this.maxPositionPct = maxPositionPct;
-    }
-
-    public BigDecimal getTrailStopPct() {
-        return trailStopPct;
-    }
-
-    public void setTrailStopPct(BigDecimal trailStopPct) {
-        this.trailStopPct = trailStopPct;
     }
 }

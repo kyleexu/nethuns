@@ -36,8 +36,9 @@ class JdbcReportRepositoryTest {
         clean();
         jdbc.update("DELETE FROM strategy WHERE id IN ('s1','s2')");
         jdbc.update(
-                "INSERT INTO strategy (id, name, spec_json, created_at, updated_at) VALUES (?,?,?,?,?)",
-                "s1", "均线交叉", "{\"indicators\":[],\"entry\":{},\"exit\":{}}", NOW, NOW);
+                "INSERT INTO strategy (id, name, spec_json, buy_pct, add_pct, sell_pct, max_position_pct, created_at, updated_at) "
+                        + "VALUES (?,?,?,?,?,?,?,?,?)",
+                "s1", "均线交叉", "{\"indicators\":[],\"entry\":{},\"exit\":{}}", 100, 25, 100, 100, NOW, NOW);
     }
 
     @AfterEach

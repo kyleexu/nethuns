@@ -102,6 +102,13 @@ CREATE TABLE IF NOT EXISTS strategy (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
   spec_json TEXT NOT NULL,
+  buy_pct NUMERIC,
+  add_pct NUMERIC,
+  sell_pct NUMERIC,
+  max_position_pct NUMERIC,
+  stop_loss_pct NUMERIC,
+  take_profit_pct NUMERIC,
+  trail_stop_pct NUMERIC,
   created_at BIGINT,
   updated_at BIGINT
 );

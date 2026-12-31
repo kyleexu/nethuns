@@ -140,13 +140,6 @@ public class SavedStrategy {
         spec.setIndicators(indicators);
         spec.setEntry(entry);
         spec.setExit(exit);
-        spec.setStopLossPct(stopLossPct);
-        spec.setTakeProfitPct(takeProfitPct);
-        spec.setBuyPct(buyPct);
-        spec.setAddPct(addPct);
-        spec.setSellPct(sellPct);
-        spec.setMaxPositionPct(maxPositionPct);
-        spec.setTrailStopPct(trailStopPct);
         return spec;
     }
 }

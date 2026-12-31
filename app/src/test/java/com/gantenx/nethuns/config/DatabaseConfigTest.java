@@ -57,6 +57,21 @@ class DatabaseConfigTest {
         assertEquals(Boolean.FALSE, paperColumns.contains("spec_json"));
         assertEquals(Boolean.FALSE, paperColumns.contains("fee_mode"));
         assertEquals(Boolean.FALSE, paperColumns.contains("add_pct"));
+        Set<String> strategyColumns = jdbc.query("SELECT * FROM strategy WHERE 1 = 0", rs -> {
+            Set<String> names = new HashSet<String>();
+            ResultSetMetaData meta = rs.getMetaData();
+            for (int i = 1; i <= meta.getColumnCount(); i++) {
+                names.add(meta.getColumnName(i).toLowerCase(Locale.ROOT));
+            }
+            return names;
+        });
+        assertTrue(strategyColumns.contains("buy_pct"));
+        assertTrue(strategyColumns.contains("add_pct"));
+        assertTrue(strategyColumns.contains("sell_pct"));
+        assertTrue(strategyColumns.contains("max_position_pct"));
+        assertTrue(strategyColumns.contains("stop_loss_pct"));
+        assertTrue(strategyColumns.contains("take_profit_pct"));
+        assertTrue(strategyColumns.contains("trail_stop_pct"));
         jdbc.queryForObject("SELECT COUNT(*) FROM backtest_order", Integer.class);
         jdbc.queryForObject("SELECT COUNT(*) FROM backtest_trade", Integer.class);
         jdbc.queryForObject("SELECT COUNT(*) FROM paper_job", Integer.class);

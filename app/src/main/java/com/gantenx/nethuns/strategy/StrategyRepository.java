@@ -1,5 +1,6 @@
 package com.gantenx.nethuns.strategy;
 
+import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
@@ -21,14 +22,22 @@ public class StrategyRepository {
     }
 
     public void insert(SavedStrategy strategy) {
-        jdbc.update("INSERT INTO strategy (id, name, spec_json, created_at, updated_at) VALUES (?,?,?,?,?)",
-                strategy.getId(), strategy.getName(), GSON.toJson(strategy.toSpec()), strategy.getCreatedAt(),
-                strategy.getUpdatedAt());
+        jdbc.update(
+                "INSERT INTO strategy (id, name, spec_json, buy_pct, add_pct, sell_pct, max_position_pct, "
+                        + "stop_loss_pct, take_profit_pct, trail_stop_pct, created_at, updated_at) "
+                        + "VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                strategy.getId(), strategy.getName(), GSON.toJson(strategy.toSpec()), strategy.getBuyPct(),
+                strategy.getAddPct(), strategy.getSellPct(), strategy.getMaxPositionPct(), strategy.getStopLossPct(),
+                strategy.getTakeProfitPct(), strategy.getTrailStopPct(), strategy.getCreatedAt(), strategy.getUpdatedAt());
     }
 
     public void update(SavedStrategy strategy) {
-        jdbc.update("UPDATE strategy SET name=?, spec_json=?, updated_at=? WHERE id=?", strategy.getName(),
-                GSON.toJson(strategy.toSpec()), strategy.getUpdatedAt(), strategy.getId());
+        jdbc.update(
+                "UPDATE strategy SET name=?, spec_json=?, buy_pct=?, add_pct=?, sell_pct=?, max_position_pct=?, "
+                        + "stop_loss_pct=?, take_profit_pct=?, trail_stop_pct=?, updated_at=? WHERE id=?",
+                strategy.getName(), GSON.toJson(strategy.toSpec()), strategy.getBuyPct(), strategy.getAddPct(),
+                strategy.getSellPct(), strategy.getMaxPositionPct(), strategy.getStopLossPct(),
+                strategy.getTakeProfitPct(), strategy.getTrailStopPct(), strategy.getUpdatedAt(), strategy.getId());
     }
 
     public void delete(String id) {
@@ -56,18 +65,27 @@ public class StrategyRepository {
                     strategy.setIndicators(spec.getIndicators());
                     strategy.setEntry(spec.getEntry());
                     strategy.setExit(spec.getExit());
-                    strategy.setStopLossPct(spec.getStopLossPct());
-                    strategy.setTakeProfitPct(spec.getTakeProfitPct());
-                    strategy.setBuyPct(spec.getBuyPct() == null ? DecimalUtils.HUNDRED : spec.getBuyPct());
-                    strategy.setAddPct(spec.getAddPct() == null ? strategy.getBuyPct() : spec.getAddPct());
-                    strategy.setSellPct(spec.getSellPct() == null ? DecimalUtils.HUNDRED : spec.getSellPct());
-                    strategy.setMaxPositionPct(spec.getMaxPositionPct() == null ? DecimalUtils.HUNDRED : spec.getMaxPositionPct());
-                    strategy.setTrailStopPct(spec.getTrailStopPct());
                 }
+                BigDecimal buyPct = decimal(rs, "buy_pct");
+                strategy.setBuyPct(buyPct == null ? DecimalUtils.HUNDRED : buyPct);
+                BigDecimal addPct = decimal(rs, "add_pct");
+                strategy.setAddPct(addPct == null ? strategy.getBuyPct() : addPct);
+                BigDecimal sellPct = decimal(rs, "sell_pct");
+                strategy.setSellPct(sellPct == null ? DecimalUtils.HUNDRED : sellPct);
+                BigDecimal maxPositionPct = decimal(rs, "max_position_pct");
+                strategy.setMaxPositionPct(maxPositionPct == null ? DecimalUtils.HUNDRED : maxPositionPct);
+                strategy.setStopLossPct(decimal(rs, "stop_loss_pct"));
+                strategy.setTakeProfitPct(decimal(rs, "take_profit_pct"));
+                strategy.setTrailStopPct(decimal(rs, "trail_stop_pct"));
                 strategy.setCreatedAt(rs.getLong("created_at"));
                 strategy.setUpdatedAt(rs.getLong("updated_at"));
                 return strategy;
             }
         };
+    }
+
+    private static BigDecimal decimal(ResultSet rs, String column) throws SQLException {
+        BigDecimal value = rs.getBigDecimal(column);
+        return rs.wasNull() ? null : value;
     }
 }
