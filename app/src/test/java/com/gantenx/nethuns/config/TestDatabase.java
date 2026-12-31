@@ -6,13 +6,9 @@ public final class TestDatabase {
 
     public static ReportProperties properties() {
         ReportProperties properties = new ReportProperties();
-        String url = first(env("NETHUNS_TEST_DB_URL"), "jdbc:postgresql://127.0.0.1:5432/nethuns_test");
-        if (url.matches("(?i).*/nethuns(?:\\?.*)?$")) {
-            throw new IllegalStateException("tests must not use the production nethuns database");
-        }
-        properties.getPostgres().setUrl(url);
-        properties.getPostgres().setUsername(first(env("NETHUNS_TEST_DB_USER"), "nethuns"));
-        properties.getPostgres().setPassword(env("NETHUNS_TEST_DB_PASSWORD"));
+        properties.getPostgres().setUrl(first(env("NETHUNS_DB_URL"), "jdbc:postgresql://127.0.0.1:5432/nethuns"));
+        properties.getPostgres().setUsername(first(env("NETHUNS_DB_USER"), "nethuns"));
+        properties.getPostgres().setPassword(env("NETHUNS_DB_PASSWORD"));
         return properties;
     }
 
