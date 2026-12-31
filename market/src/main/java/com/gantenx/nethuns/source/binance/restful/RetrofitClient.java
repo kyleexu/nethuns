@@ -37,18 +37,6 @@ public class RetrofitClient {
         return marketRetrofit;
     }
 
-    // 新增方法：关闭 OkHttp 的连接池
-    public static void shutdown() {
-        if (okHttpClient != null) {
-            okHttpClient.dispatcher().executorService().shutdown();
-            okHttpClient.connectionPool().evictAll();
-        }
-        if (marketHttpClient != null) {
-            marketHttpClient.dispatcher().executorService().shutdown();
-            marketHttpClient.connectionPool().evictAll();
-        }
-    }
-
     private static String withSlash(String url) {
         return url.endsWith("/") ? url : url + "/";
     }

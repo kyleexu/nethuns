@@ -65,26 +65,6 @@ public class KlinePriceProvider implements PriceProvider {
     }
 
     /**
-     * 获取支持的交易标的
-     *
-     * @return 支持的交易标的集合
-     */
-    public java.util.Set<Symbol> getSupportedSymbols() {
-        return klineMap.keySet();
-    }
-
-    /**
-     * 获取指定标的的所有时间戳
-     *
-     * @param symbol 交易标的
-     * @return 时间戳集合，如果没有数据则返回空集合
-     */
-    public java.util.Set<Long> getAvailableTimestamps(Symbol symbol) {
-        Map<Long, Candle> symbolKlines = klineMap.get(symbol);
-        return symbolKlines != null ? symbolKlines.keySet() : Collections.emptySet();
-    }
-
-    /**
      * 验证K线数据映射
      */
     private void validateKlineMap(Map<Symbol, Map<Long, Candle>> klineMap) {

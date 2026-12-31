@@ -32,13 +32,5 @@ abstract class ComparedIndicatorRule extends AbstractRule {
         return satisfied;
     }
 
-    public Indicator<Double> getFirst() {
-        return first;
-    }
-
-    public Indicator<Double> getSecond() {
-        return second;
-    }
-
     abstract boolean compare(double left, double right);
 }

@@ -43,10 +43,6 @@ public class RisingEdgeRule extends AbstractRule {
         return satisfied;
     }
 
-    public Rule getInner() {
-        return inner;
-    }
-
     private Long previousTimestamp(long timestamp) {
         List<Long> timestamps = new ArrayList<Long>(klineMap.keySet());
         Collections.sort(timestamps);

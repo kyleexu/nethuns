@@ -36,18 +36,6 @@ public class MacdIndicator extends AbstractIndicator<MacdDetail> {
         this.histogram = new LineIndicator(klineMap, this, Line.HISTOGRAM);
     }
 
-    public int getFastPeriod() {
-        return fastPeriod;
-    }
-
-    public int getSlowPeriod() {
-        return slowPeriod;
-    }
-
-    public int getSignalPeriod() {
-        return signalPeriod;
-    }
-
     public Indicator<Double> getMacdLine() {
         return macdLine;
     }

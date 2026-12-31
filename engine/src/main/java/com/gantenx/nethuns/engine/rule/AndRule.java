@@ -27,20 +27,6 @@ public class AndRule extends AbstractRule {
         this.rule2 = rule2;
     }
 
-    /**
-     * @return the first rule
-     */
-    public Rule getRule1() {
-        return rule1;
-    }
-
-    /**
-     * @return the second rule
-     */
-    public Rule getRule2() {
-        return rule2;
-    }
-
     @Override
     public void refresh() {
         rule1.refresh();

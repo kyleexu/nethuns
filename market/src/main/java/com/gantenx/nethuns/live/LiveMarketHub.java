@@ -1,7 +1,5 @@
 package com.gantenx.nethuns.live;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import com.gantenx.nethuns.QuoteSnapshot;
@@ -72,10 +70,6 @@ public final class LiveMarketHub {
 
     public void removeListener(Listener listener) {
         listeners.remove(listener);
-    }
-
-    public List<QuoteSnapshot> quotes() {
-        return new ArrayList<QuoteSnapshot>(quotes.values());
     }
 
     private static String key(String symbol, String period) {

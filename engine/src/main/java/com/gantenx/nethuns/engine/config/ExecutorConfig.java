@@ -126,11 +126,6 @@ public class ExecutorConfig {
         return maxTradeCount;
     }
 
-    public ExecutorConfig setMaxTradeCount(int maxTradeCount) {
-        this.maxTradeCount = maxTradeCount;
-        return this;
-    }
-
     public double getStopLossPercentage() {
         return stopLossPercentage;
     }
@@ -172,23 +167,6 @@ public class ExecutorConfig {
      */
     public static ExecutorConfig defaultConfig() {
         return new ExecutorConfig();
-    }
-
-    /**
-     * 创建保守配置（小比例交易）
-     */
-    public static ExecutorConfig conservativeConfig() {
-        return new ExecutorConfig().setDefaultBuyProportion(Proportion.PROPORTION_OF_25)
-                .setDefaultSellProportion(Proportion.PROPORTION_OF_50).setStopLossPercentage(5.0)
-                .setTakeProfitPercentage(10.0);
-    }
-
-    /**
-     * 创建激进配置（全仓交易）
-     */
-    public static ExecutorConfig aggressiveConfig() {
-        return new ExecutorConfig().setDefaultBuyProportion(Proportion.PROPORTION_OF_100)
-                .setDefaultSellProportion(Proportion.PROPORTION_OF_100).setVerboseLogging(true);
     }
 
     /**

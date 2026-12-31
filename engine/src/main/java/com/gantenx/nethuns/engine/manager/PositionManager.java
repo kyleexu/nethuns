@@ -33,17 +33,6 @@ public class PositionManager {
      *
      * @param symbol   交易标的
      * @param buyOrder 买入订单
-     * @return 新建的仓位
-     */
-    public Position addPosition(Symbol symbol, Order buyOrder) {
-        return addPosition(symbol, buyOrder, 0.0);
-    }
-
-    /**
-     * 添加新仓位
-     *
-     * @param symbol   交易标的
-     * @param buyOrder 买入订单
      * @param buyFee   买入手续费
      * @return 新建的仓位
      */
@@ -152,28 +141,6 @@ public class PositionManager {
     public Set<Symbol> getHeldSymbols() {
         return positions.entrySet().stream().filter(entry -> !entry.getValue().isEmpty()).map(Map.Entry::getKey)
                 .collect(Collectors.toSet());
-    }
-
-    /**
-     * 清空所有仓位
-     */
-    public void clearAllPositions() {
-        positions.clear();
-    }
-
-    /**
-     * 获取持仓总价值
-     *
-     * @param priceFunction 价格获取函数
-     * @return 持仓总价值
-     */
-    public double getTotalPositionValue(java.util.function.Function<Symbol, Double> priceFunction) {
-        return positions.entrySet().stream().mapToDouble(entry -> {
-            Symbol symbol = entry.getKey();
-            double quantity = getTotalQuantity(symbol);
-            double price = priceFunction.apply(symbol);
-            return quantity * price;
-        }).sum();
     }
 
     /**

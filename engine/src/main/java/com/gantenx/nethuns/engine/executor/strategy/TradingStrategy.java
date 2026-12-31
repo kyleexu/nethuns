@@ -16,12 +16,4 @@ public interface TradingStrategy {
     default void initialize(AccountSnapshot account, Symbol symbol) {}
 
     default void cleanup(AccountSnapshot account, Symbol symbol) {}
-
-    default boolean supportsMultipleSymbols() {
-        return false;
-    }
-
-    default String getDescription() {
-        return "Trading strategy: " + getName();
-    }
 }

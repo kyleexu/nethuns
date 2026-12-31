@@ -30,10 +30,6 @@ public class RuleBasedTradingStrategy implements TradingStrategy {
         this("RuleBasedStrategy", entryRule, exitRule, config);
     }
 
-    public RuleBasedTradingStrategy(Rule entryRule, Rule exitRule) {
-        this("RuleBasedStrategy", entryRule, exitRule, ExecutorConfig.defaultConfig());
-    }
-
     @Override
     public String getName() {
         return name;
@@ -160,23 +156,7 @@ public class RuleBasedTradingStrategy implements TradingStrategy {
         return TradingDecision.hold("Within stop loss/take profit range");
     }
 
-    @Override
-    public String getDescription() {
-        return String.format(
-                "%s with entry rule and exit rule, stopLoss=%.2f%%, takeProfit=%.2f%%, trailStop=%.2f%%, maxPosition=%.2f%%",
-                name, config.getStopLossPercentage(), config.getTakeProfitPercentage(), config.getTrailStopPercentage(),
-                config.getMaxPositionPercentage());
-    }
-
     public Rule getEntryRule() {
         return entryRule;
-    }
-
-    public Rule getExitRule() {
-        return exitRule;
-    }
-
-    public ExecutorConfig getConfig() {
-        return config;
     }
 }

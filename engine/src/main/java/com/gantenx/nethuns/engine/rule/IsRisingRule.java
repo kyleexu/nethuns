@@ -43,8 +43,4 @@ public class IsRisingRule extends AbstractRule {
         }
         return rising ? current > previous : current < previous;
     }
-
-    public Indicator<Double> getIndicator() {
-        return indicator;
-    }
 }

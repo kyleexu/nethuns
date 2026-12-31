@@ -206,24 +206,6 @@ public class TradeEngine {
     }
 
     /**
-     * 按金额卖出
-     *
-     * @param symbol 交易标的
-     * @param amount 卖出金额
-     */
-    public void sellAmount(Symbol symbol, double amount) {
-        validateTrading();
-
-        if (amount <= 0) {
-            return;
-        }
-
-        double price = getCurrentPrice(symbol);
-        double quantity = amount / price;
-        sell(symbol, quantity);
-    }
-
-    /**
      * 获取当前余额
      */
     public double getBalance() {
@@ -246,17 +228,6 @@ public class TradeEngine {
 
     public List<Order> getOrders() {
         return orderManager.getAllOrders();
-    }
-
-    public List<Trade> getTrades() {
-        return orderManager.getAllTrades();
-    }
-
-    /**
-     * 获取持仓总价值
-     */
-    public double getPositionAsset() {
-        return positionManager.getTotalPositionValue(this::getCurrentPrice);
     }
 
     /**
@@ -295,23 +266,5 @@ public class TradeEngine {
     private void validateTrading() {
         // 这里可以添加交易前的验证逻辑
         // 例如检查是否在交易时间内等
-    }
-
-    /**
-     * 获取配置信息
-     */
-    public TradingConfig getConfig() {
-        return config;
-    }
-
-    /**
-     * 获取交易统计信息
-     */
-    public String getStatistics() {
-        return String.format(
-                "TradeEngine Statistics:\n" + "  %s\n" + "  %s\n" + "  %s\n" + "  %s\n" + "  %s\n"
-                        + "  Progress: %.1f%%",
-                balanceManager.toString(), feeCalculator.toString(), positionManager.toString(),
-                orderManager.toString(), timeManager.toString(), timeManager.getProgress());
     }
 }

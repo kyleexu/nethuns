@@ -65,15 +65,7 @@ public class PaperLiveSession {
         return added;
     }
 
-    public PaperRuntime getRuntime() {
-        return runtime;
-    }
-
     public long getLastTimestamp() {
         return lastTimestamp;
-    }
-
-    public boolean isStarted() {
-        return started;
     }
 }

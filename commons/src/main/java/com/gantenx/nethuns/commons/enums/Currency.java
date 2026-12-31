@@ -55,13 +55,4 @@ public enum Currency {
     public String getLowerName() {
         return lowerName;
     }
-
-    public Currency toCurrency(String currency) {
-        for (Currency value : Currency.values()) {
-            if (value.getUpperName().equals(currency)) {
-                return value;
-            }
-        }
-        throw new RuntimeException("Currency not found: " + currency);
-    }
 }

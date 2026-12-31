@@ -1,7 +1,5 @@
 package com.gantenx.nethuns.engine.result;
 
-import java.util.ArrayList;
-import java.util.List;
 import com.gantenx.nethuns.engine.executor.strategy.TradingDecision;
 
 /**
@@ -18,9 +16,6 @@ public class ExecutionStatistics {
     private int sellDecisions = 0;
     private int holdDecisions = 0;
     private int errorCount = 0;
-
-    private final List<Exception> errors = new ArrayList<>();
-    private final List<TradingDecision> decisions = new ArrayList<>();
 
     /**
      * 开始执行
@@ -40,8 +35,6 @@ public class ExecutionStatistics {
      * 记录决策
      */
     public void recordDecision(TradingDecision decision) {
-        decisions.add(decision);
-
         if (decision.isBuy()) {
             buyDecisions++;
         } else if (decision.isSell()) {
@@ -55,7 +48,6 @@ public class ExecutionStatistics {
      * 记录错误
      */
     public void recordError(Exception error) {
-        errors.add(error);
         errorCount++;
     }
 
@@ -80,8 +72,6 @@ public class ExecutionStatistics {
         tradeCount++;
     }
 
-    // Getters
-
     public long getExecutionDuration() {
         if (startTime == 0)
             return 0;
@@ -96,32 +86,8 @@ public class ExecutionStatistics {
         return tradeCount;
     }
 
-    public int getBuyDecisions() {
-        return buyDecisions;
-    }
-
-    public int getSellDecisions() {
-        return sellDecisions;
-    }
-
-    public int getHoldDecisions() {
-        return holdDecisions;
-    }
-
-    public int getTotalDecisions() {
-        return buyDecisions + sellDecisions + holdDecisions;
-    }
-
     public int getErrorCount() {
         return errorCount;
-    }
-
-    public List<Exception> getErrors() {
-        return new ArrayList<>(errors);
-    }
-
-    public List<TradingDecision> getDecisions() {
-        return new ArrayList<>(decisions);
     }
 
     /**
@@ -130,20 +96,6 @@ public class ExecutionStatistics {
     public double getTradeSuccessRate() {
         int totalActionDecisions = buyDecisions + sellDecisions;
         return totalActionDecisions > 0 ? (double) tradeCount / totalActionDecisions : 0.0;
-    }
-
-    /**
-     * 获取决策分布
-     */
-    public String getDecisionDistribution() {
-        int total = getTotalDecisions();
-        if (total == 0) {
-            return "No decisions recorded";
-        }
-
-        return String.format("Buy: %d (%.1f%%), Sell: %d (%.1f%%), Hold: %d (%.1f%%)", buyDecisions,
-                (buyDecisions * 100.0 / total), sellDecisions, (sellDecisions * 100.0 / total), holdDecisions,
-                (holdDecisions * 100.0 / total));
     }
 
     @Override

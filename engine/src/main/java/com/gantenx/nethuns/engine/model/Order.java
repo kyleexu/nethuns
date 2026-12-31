@@ -41,10 +41,6 @@ public class Order extends Time {
         return orderId;
     }
 
-    public void setOrderId(long orderId) {
-        this.orderId = orderId;
-    }
-
     @Override
     public String toString() {
         return "Order{" + "type='" + type + '\'' + ", price=" + price + ", quantity=" + quantity + ", timestamp="

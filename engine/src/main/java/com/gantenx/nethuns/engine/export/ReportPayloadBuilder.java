@@ -23,11 +23,6 @@ public final class ReportPayloadBuilder {
     private ReportPayloadBuilder() {}
 
     public static Map<String, Object> build(Symbol symbol, Map<Long, Candle> klineMap, TradeRecord tradeRecord,
-            Map<String, Map<Long, Double>> indicators) {
-        return build(symbol, klineMap, tradeRecord, indicators, null);
-    }
-
-    public static Map<String, Object> build(Symbol symbol, Map<Long, Candle> klineMap, TradeRecord tradeRecord,
             Map<String, Map<Long, Double>> indicators, Map<String, Object> meta) {
         List<Long> timestamps = new ArrayList<Long>(klineMap.keySet());
         Collections.sort(timestamps);

@@ -39,7 +39,6 @@ public class TradeExecutor {
 
     private final Symbol symbol;
     private final Map<Long, Candle> klineMap;
-    private final List<Long> timeList;
 
     private TradeRecord tradeRecord;
     private ExecutionStatistics statistics;
@@ -61,7 +60,6 @@ public class TradeExecutor {
         this.config = config;
         this.broker = broker;
 
-        this.timeList = klineMap.keySet().stream().sorted().collect(Collectors.toList());
         this.htmlReportExporter =
                 new HtmlReportExporter(config.getExportFilePrefix() + "_chart", config.isGenerateChart());
         this.statistics = new ExecutionStatistics();
@@ -216,15 +214,6 @@ public class TradeExecutor {
         }
     }
 
-    public String exportChart() {
-        if (!executed) {
-            execute();
-        }
-        String reportId = htmlReportExporter.export(symbol, klineMap, tradeRecord, chartIndicators, reportMeta);
-        this.lastRelativeReportId = htmlReportExporter.getLastRelativeId();
-        return reportId;
-    }
-
     public String getLastRelativeReportId() {
         return lastRelativeReportId;
     }
@@ -234,10 +223,6 @@ public class TradeExecutor {
             execute();
         }
         return tradeRecord;
-    }
-
-    public ExecutionStatistics getStatistics() {
-        return statistics;
     }
 
     public String getExecutionSummary() {
@@ -254,7 +239,7 @@ public class TradeExecutor {
     }
 
     private ExecutionResult createExecutionResult() {
-        return new ExecutionResult(tradeRecord, statistics, getExecutionSummary());
+        return new ExecutionResult(tradeRecord, statistics);
     }
 
     public Symbol getSymbol() {
@@ -269,20 +254,8 @@ public class TradeExecutor {
         return decisions;
     }
 
-    public ExecutorConfig getConfig() {
-        return config;
-    }
-
-    public boolean isExecuted() {
-        return executed;
-    }
-
     public static String processAndExport(TradeExecutor executor) {
         executor.execute();
         return executor.export();
-    }
-
-    public static ExecutionResult process(TradeExecutor executor) {
-        return executor.execute();
     }
 }

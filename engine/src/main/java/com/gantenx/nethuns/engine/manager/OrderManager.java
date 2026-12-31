@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.stream.Collectors;
 import com.gantenx.nethuns.commons.enums.Side;
 import com.gantenx.nethuns.commons.enums.Symbol;
-import com.gantenx.nethuns.commons.utils.DateUtils;
 import com.gantenx.nethuns.engine.model.Order;
 import com.gantenx.nethuns.engine.model.Trade;
 
@@ -76,44 +75,6 @@ public class OrderManager {
     }
 
     /**
-     * 获取指定标的的所有订单
-     *
-     * @param symbol 交易标的
-     * @return 订单列表
-     */
-    public List<Order> getOrdersBySymbol(Symbol symbol) {
-        if (symbol == null) {
-            return new ArrayList<>();
-        }
-
-        return orders.stream().filter(order -> symbol.equals(order.getSymbol())).collect(Collectors.toList());
-    }
-
-    /**
-     * 获取指定方向的所有订单
-     *
-     * @param side 买卖方向
-     * @return 订单列表
-     */
-    public List<Order> getOrdersBySide(Side side) {
-        if (side == null) {
-            return new ArrayList<>();
-        }
-
-        return orders.stream().filter(order -> side.equals(order.getType())).collect(Collectors.toList());
-    }
-
-    /**
-     * 根据订单ID查找订单
-     *
-     * @param orderId 订单ID
-     * @return 订单，如果未找到返回null
-     */
-    public Order getOrderById(long orderId) {
-        return orders.stream().filter(order -> order.getOrderId() == orderId).findFirst().orElse(null);
-    }
-
-    /**
      * 获取订单总数
      *
      * @return 订单总数
@@ -141,55 +102,12 @@ public class OrderManager {
     }
 
     /**
-     * 清空所有订单
-     */
-    public void clearAllOrders() {
-        orders.clear();
-    }
-
-    /**
      * 获取交易的标的列表
      *
      * @return 标的列表
      */
     public List<Symbol> getTradedSymbols() {
         return orders.stream().map(Order::getSymbol).distinct().collect(Collectors.toList());
-    }
-
-    /**
-     * 添加交易记录
-     *
-     * @param buyOrderId  买入订单ID
-     * @param sellOrderId 卖出订单ID
-     * @param symbol      交易标的
-     * @param quantity    数量
-     * @param buyPrice    买入价格
-     * @param sellPrice   卖出价格
-     * @param buyTime     买入时间
-     * @param sellTime    卖出时间
-     * @param cost        成本
-     * @param revenue     收入
-     * @param profit      利润
-     */
-    public void addTrade(long buyOrderId, long sellOrderId, Symbol symbol, double quantity, double buyPrice,
-            double sellPrice, long buyTime, long sellTime, double cost, double revenue, double profit) {
-        Trade trade = new Trade();
-        trade.setId(++tradeIdCounter);
-        trade.setBuyOrderId(buyOrderId);
-        trade.setSellOrderId(sellOrderId);
-        trade.setSymbol(symbol);
-        trade.setQuantity(quantity);
-        trade.setBuyPrice(buyPrice);
-        trade.setSellPrice(sellPrice);
-        trade.setBuyTime(buyTime);
-        trade.setSellTime(sellTime);
-        trade.setHoldDays(DateUtils.getDaysBetween(buyTime, sellTime));
-        trade.setCost(cost);
-        trade.setRevenue(revenue);
-        trade.setProfit(profit);
-        trade.setProfitRate(cost > 0 ? profit / cost : 0.0);
-
-        trades.add(trade);
     }
 
     /**
@@ -224,13 +142,6 @@ public class OrderManager {
      */
     public List<Trade> getAllTrades() {
         return new ArrayList<>(trades);
-    }
-
-    /**
-     * 获取交易记录总数
-     */
-    public int getTradeCount() {
-        return trades.size();
     }
 
     /**

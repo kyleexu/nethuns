@@ -64,13 +64,6 @@ public class TradingDecision {
         return new TradingDecision(Action.HOLD, null, reason, 1.0);
     }
 
-    /**
-     * 创建持有决策（带置信度）
-     */
-    public static TradingDecision hold(String reason, double confidence) {
-        return new TradingDecision(Action.HOLD, null, reason, confidence);
-    }
-
     // Getters
 
     public Action getAction() {
@@ -85,10 +78,6 @@ public class TradingDecision {
         return reason;
     }
 
-    public double getConfidence() {
-        return confidence;
-    }
-
     // 便利方法
 
     public boolean isBuy() {
@@ -101,14 +90,6 @@ public class TradingDecision {
 
     public boolean isHold() {
         return action == Action.HOLD;
-    }
-
-    public boolean isHighConfidence() {
-        return confidence >= 0.8;
-    }
-
-    public boolean isLowConfidence() {
-        return confidence <= 0.3;
     }
 
     @Override

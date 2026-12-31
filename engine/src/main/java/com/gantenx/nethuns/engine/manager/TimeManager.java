@@ -79,34 +79,6 @@ public class TimeManager {
     }
 
     /**
-     * 重置到初始状态
-     */
-    public void reset() {
-        currentIndex = -1;
-    }
-
-    /**
-     * 获取总的交易周期数
-     *
-     * @return 总周期数
-     */
-    public int getTotalPeriods() {
-        return timestamps.size();
-    }
-
-    /**
-     * 获取当前进度百分比
-     *
-     * @return 进度百分比 (0-100)
-     */
-    public double getProgress() {
-        if (currentIndex < 0) {
-            return 0.0;
-        }
-        return (double) (currentIndex + 1) / timestamps.size() * 100;
-    }
-
-    /**
      * 验证时间戳列表
      */
     private void validateTimestamps(List<Long> timestamps) {

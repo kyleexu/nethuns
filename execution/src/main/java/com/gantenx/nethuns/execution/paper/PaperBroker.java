@@ -10,7 +10,6 @@ import com.gantenx.nethuns.engine.broker.Broker;
 import com.gantenx.nethuns.engine.config.TradingConfig;
 import com.gantenx.nethuns.engine.model.Order;
 import com.gantenx.nethuns.engine.model.Position;
-import com.gantenx.nethuns.engine.model.Trade;
 import com.gantenx.nethuns.engine.model.TradeRecord;
 import lombok.extern.slf4j.Slf4j;
 
@@ -86,10 +85,6 @@ public class PaperBroker implements Broker {
 
     public List<Order> currentOrders() {
         return engine.getOrders();
-    }
-
-    public List<Trade> currentTrades() {
-        return engine.getTrades();
     }
 
     public List<Position> currentPositions(Symbol symbol) {

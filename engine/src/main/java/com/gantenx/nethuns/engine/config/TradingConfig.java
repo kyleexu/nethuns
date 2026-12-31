@@ -64,10 +64,6 @@ public class TradingConfig {
         return feeValue;
     }
 
-    public double getFeeRate() {
-        return feeMode == FeeMode.RATE ? feeValue : 0;
-    }
-
     public double getEpsilon() {
         return epsilon;
     }

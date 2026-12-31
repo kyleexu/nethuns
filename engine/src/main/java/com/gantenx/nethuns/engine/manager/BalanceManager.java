@@ -104,13 +104,6 @@ public class BalanceManager {
     }
 
     /**
-     * 重置余额到初始状态
-     */
-    public void reset() {
-        balance = initialBalance;
-    }
-
-    /**
      * 验证金额有效性
      */
     private void validateAmount(double amount) {

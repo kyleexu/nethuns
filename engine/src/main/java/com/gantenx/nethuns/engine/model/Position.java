@@ -2,7 +2,6 @@ package com.gantenx.nethuns.engine.model;
 
 
 import java.util.List;
-import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.enums.Symbol;
 
 public class Position {
@@ -22,20 +21,8 @@ public class Position {
         return symbol;
     }
 
-    public void setSymbol(Symbol symbol) {
-        this.symbol = symbol;
-    }
-
     public long getOrderId() {
         return orderId;
-    }
-
-    public void setOrderId(long orderId) {
-        this.orderId = orderId;
-    }
-
-    public void setPrice(double price) {
-        this.price = price;
     }
 
     public void setQuantity(double quantity) {
@@ -52,10 +39,6 @@ public class Position {
 
     public long getTimestamp() {
         return timestamp;
-    }
-
-    public void setTimestamp(long timestamp) {
-        this.timestamp = timestamp;
     }
 
     public Position(Symbol symbol, long orderId, double price, double quantity, long timestamp) {
@@ -103,32 +86,5 @@ public class Position {
         }
 
         return totalQuantity > 0 ? totalValue / totalQuantity : 0;
-    }
-
-    /**
-     * 计算平均持仓天数
-     *
-     * @param positionList 持仓列表
-     * @param timestamp    当前时间戳
-     * @return 平均持仓天数，如果没有持仓返回0
-     */
-    public static double getAverageHoldingDays(List<Position> positionList, long timestamp) {
-        if (positionList == null || positionList.isEmpty()) {
-            return 0;
-        }
-
-        double totalDays = 0;
-        double totalQuantity = 0;
-
-        for (Position position : positionList) {
-            if (position.getQuantity() > 0 && position.getTimestamp() <= timestamp) {
-                // 将毫秒转换为天
-                double holdingDays = (double) (timestamp - position.getTimestamp()) / (Period.D_1.getMillisecond());
-                totalDays += holdingDays * position.getQuantity();
-                totalQuantity += position.getQuantity();
-            }
-        }
-
-        return totalQuantity > 0 ? totalDays / totalQuantity : 0;
     }
 }

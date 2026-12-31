@@ -31,22 +31,11 @@ public class HtmlReportExporter {
 
     private final String filePrefix;
     private final boolean exportEnabled;
-    private Path lastHtmlPath;
-    private Path lastJsonPath;
     private String lastRelativeId;
-
-    public HtmlReportExporter() {
-        this("trade_chart", true);
-    }
 
     public HtmlReportExporter(String filePrefix, boolean exportEnabled) {
         this.filePrefix = filePrefix;
         this.exportEnabled = exportEnabled;
-    }
-
-    public String export(Symbol symbol, Map<Long, Candle> klineMap, TradeRecord tradeRecord,
-            Map<String, Map<Long, Double>> indicators) {
-        return export(symbol, klineMap, tradeRecord, indicators, null);
     }
 
     public String export(Symbol symbol, Map<Long, Candle> klineMap, TradeRecord tradeRecord,
@@ -73,8 +62,6 @@ public class HtmlReportExporter {
             Files.write(filePath, renderHtml(json).getBytes(StandardCharsets.UTF_8));
             Path jsonPath = siblingJson(filePath);
             Files.write(jsonPath, json.getBytes(StandardCharsets.UTF_8));
-            this.lastHtmlPath = filePath;
-            this.lastJsonPath = jsonPath;
             this.lastRelativeId = relativeId(filePath);
             log.info("HTML report exported: {}", filePath.toAbsolutePath());
             log.info("JSON report exported: {}", jsonPath.toAbsolutePath());
@@ -99,14 +86,6 @@ public class HtmlReportExporter {
             Map<String, Map<Long, Double>> indicators, Map<String, Object> meta) {
         return GSON.toJson(ReportPayloadBuilder.build(symbol, klineMap, tradeRecord, indicators, meta)).replace("<",
                 "\\u003c");
-    }
-
-    public Path getLastHtmlPath() {
-        return lastHtmlPath;
-    }
-
-    public Path getLastJsonPath() {
-        return lastJsonPath;
     }
 
     public String getLastRelativeId() {
