@@ -19,8 +19,8 @@ class DatabaseConfigTest {
         old.setUrl("jdbc:sqlite:" + db);
         JdbcTemplate jdbc = new JdbcTemplate(old);
         jdbc.execute("CREATE TABLE report (id TEXT PRIMARY KEY, file_name TEXT, relative_path TEXT NOT NULL UNIQUE, "
-                + "symbol TEXT, start_date TEXT, end_date TEXT, initial_balance REAL, final_balance REAL, "
-                + "return_pct REAL, trade_count INTEGER, order_count INTEGER, exported_at TEXT, "
+                + "symbol TEXT, start_date TEXT, end_date TEXT, initial_balance NUMERIC, final_balance NUMERIC, "
+                + "return_pct NUMERIC, trade_count INTEGER, order_count INTEGER, exported_at TEXT, "
                 + "modified_at INTEGER, payload_json TEXT NOT NULL)");
         jdbc.update("INSERT INTO report (id, relative_path, payload_json) VALUES ('a', 'a.json', '{}')");
 

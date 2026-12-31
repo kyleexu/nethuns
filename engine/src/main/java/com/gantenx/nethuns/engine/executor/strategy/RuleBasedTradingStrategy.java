@@ -1,7 +1,9 @@
 package com.gantenx.nethuns.engine.executor.strategy;
 
+import java.math.BigDecimal;
 import com.gantenx.nethuns.commons.enums.Proportion;
 import com.gantenx.nethuns.commons.enums.Symbol;
+import com.gantenx.nethuns.commons.utils.Decimal;
 import com.gantenx.nethuns.engine.broker.AccountSnapshot;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.model.Position;
@@ -13,11 +15,13 @@ import com.gantenx.nethuns.engine.rule.Rule;
  */
 public class RuleBasedTradingStrategy implements TradingStrategy {
 
+    private static final BigDecimal CONFIDENCE = Decimal.of("0.8");
+
     private final String name;
     private final Rule entryRule;
     private final Rule exitRule;
     private final ExecutorConfig config;
-    private double peakPrice;
+    private BigDecimal peakPrice;
 
     public RuleBasedTradingStrategy(String name, Rule entryRule, Rule exitRule, ExecutorConfig config) {
         this.name = name;
@@ -37,25 +41,25 @@ public class RuleBasedTradingStrategy implements TradingStrategy {
 
     @Override
     public void initialize(AccountSnapshot account, Symbol symbol) {
-        peakPrice = 0.0;
+        peakPrice = Decimal.ZERO;
     }
 
     @Override
     public void cleanup(AccountSnapshot account, Symbol symbol) {
-        peakPrice = 0.0;
+        peakPrice = Decimal.ZERO;
     }
 
     @Override
     public TradingDecision decide(AccountSnapshot account, Symbol symbol, long timestamp) {
-        boolean holding = account.getQuantity(symbol) > 0;
+        boolean holding = Decimal.isPositive(account.getQuantity(symbol));
         if (!holding) {
-            peakPrice = 0.0;
+            peakPrice = Decimal.ZERO;
         } else {
             updatePeak(account.getCurrentPrice(symbol));
         }
 
         if (holding && exitRule.isSatisfied(timestamp)) {
-            return TradingDecision.sell(config.getDefaultSellProportion(), "Exit rule satisfied", 0.8);
+            return TradingDecision.sell(config.getDefaultSellProportion(), "Exit rule satisfied", CONFIDENCE);
         }
 
         if (holding) {
@@ -77,80 +81,82 @@ public class RuleBasedTradingStrategy implements TradingStrategy {
     }
 
     private TradingDecision buyWithinCap(AccountSnapshot account, Symbol symbol, boolean holding) {
-        double price = account.getCurrentPrice(symbol);
-        double cash = account.getBalance();
-        if (price <= 0 || cash <= 0) {
+        BigDecimal price = account.getCurrentPrice(symbol);
+        BigDecimal cash = account.getBalance();
+        if (Decimal.le(price, Decimal.ZERO) || Decimal.le(cash, Decimal.ZERO)) {
             return TradingDecision.hold("No cash available to buy");
         }
 
-        double quantity = account.getQuantity(symbol);
-        double equity = cash + quantity * price;
-        double maxPositionPct = config.getMaxPositionPercentage() <= 0 ? 100.0 : config.getMaxPositionPercentage();
-        double room = equity * maxPositionPct / 100.0 - quantity * price;
-        if (room <= 0) {
+        BigDecimal quantity = account.getQuantity(symbol);
+        BigDecimal equity = Decimal.add(cash, Decimal.multiply(quantity, price));
+        BigDecimal maxPositionPct = Decimal.le(config.getMaxPositionPercentage(), Decimal.ZERO) ? Decimal.HUNDRED
+                : config.getMaxPositionPercentage();
+        BigDecimal room = Decimal.subtract(Decimal.divide(Decimal.multiply(equity, maxPositionPct), Decimal.HUNDRED),
+                Decimal.multiply(quantity, price));
+        if (Decimal.le(room, Decimal.ZERO)) {
             return TradingDecision.hold("Position cap reached");
         }
 
         Proportion wanted = holding ? config.getDefaultAddProportion() : config.getDefaultBuyProportion();
-        double intended = cash * wanted.getValue() / 100.0;
-        double spend = Math.min(intended, room);
-        int pct = (int) Math.floor(spend / cash * 100.0);
-        Proportion actual = Proportion.getProportion(pct);
+        BigDecimal intended = Decimal.divide(Decimal.multiply(cash, Decimal.of(wanted.getValue())), Decimal.HUNDRED);
+        BigDecimal spend = Decimal.min(intended, room);
+        int pct = Decimal.multiply(Decimal.divide(spend, cash), Decimal.HUNDRED).intValue();
+        Proportion actual = Proportion.getProportion(Decimal.of(pct));
         if (actual.getValue() <= 0) {
             return TradingDecision.hold("Buy size below minimum proportion");
         }
         String reason = holding ? "Add-on entry rule satisfied" : "Entry rule satisfied";
-        return TradingDecision.buy(actual, reason, 0.8);
+        return TradingDecision.buy(actual, reason, CONFIDENCE);
     }
 
     private TradingDecision checkRiskExits(AccountSnapshot account, Symbol symbol) {
-        double currentPrice = account.getCurrentPrice(symbol);
-        double trailStop = config.getTrailStopPercentage();
-        if (trailStop > 0 && peakPrice > 0 && currentPrice > 0) {
-            double drawdownPct = (peakPrice - currentPrice) / peakPrice * 100.0;
-            if (drawdownPct >= trailStop) {
+        BigDecimal currentPrice = account.getCurrentPrice(symbol);
+        BigDecimal trailStop = config.getTrailStopPercentage();
+        if (Decimal.isPositive(trailStop) && Decimal.isPositive(peakPrice) && Decimal.isPositive(currentPrice)) {
+            BigDecimal drawdownPct = Decimal.percent(Decimal.subtract(peakPrice, currentPrice), peakPrice);
+            if (Decimal.ge(drawdownPct, trailStop)) {
                 return TradingDecision.sell(Proportion.PROPORTION_OF_100,
-                        String.format("Trailing stop triggered: %.2f%%", drawdownPct), 1.0);
+                        String.format("Trailing stop triggered: %s%%", Decimal.plain(drawdownPct)), Decimal.ONE);
             }
         }
         return checkStopLossAndTakeProfit(account, symbol);
     }
 
-    private void updatePeak(double currentPrice) {
-        if (currentPrice > peakPrice) {
+    private void updatePeak(BigDecimal currentPrice) {
+        if (Decimal.gt(currentPrice, peakPrice)) {
             peakPrice = currentPrice;
         }
     }
 
     private TradingDecision checkStopLossAndTakeProfit(AccountSnapshot account, Symbol symbol) {
-        double stopLoss = config.getStopLossPercentage();
-        double takeProfit = config.getTakeProfitPercentage();
+        BigDecimal stopLoss = config.getStopLossPercentage();
+        BigDecimal takeProfit = config.getTakeProfitPercentage();
 
-        if (stopLoss <= 0 && takeProfit <= 0) {
+        if (Decimal.le(stopLoss, Decimal.ZERO) && Decimal.le(takeProfit, Decimal.ZERO)) {
             return TradingDecision.hold("No stop loss/take profit configured");
         }
 
-        double quantity = account.getQuantity(symbol);
-        if (quantity <= 0) {
+        BigDecimal quantity = account.getQuantity(symbol);
+        if (Decimal.le(quantity, Decimal.ZERO)) {
             return TradingDecision.hold("No position to evaluate stop loss/take profit");
         }
 
-        double averageCost = Position.getAveragePrice(account.getPositions(symbol), Long.MAX_VALUE);
-        if (averageCost <= 0) {
+        BigDecimal averageCost = Position.getAveragePrice(account.getPositions(symbol), Long.MAX_VALUE);
+        if (Decimal.le(averageCost, Decimal.ZERO)) {
             return TradingDecision.hold("Unable to determine position cost");
         }
 
-        double currentPrice = account.getCurrentPrice(symbol);
-        double profitLossPercentage = ((currentPrice - averageCost) / averageCost) * 100;
+        BigDecimal currentPrice = account.getCurrentPrice(symbol);
+        BigDecimal profitLossPercentage = Decimal.percent(Decimal.subtract(currentPrice, averageCost), averageCost);
 
-        if (stopLoss > 0 && profitLossPercentage <= -stopLoss) {
+        if (Decimal.isPositive(stopLoss) && Decimal.le(profitLossPercentage, Decimal.negate(stopLoss))) {
             return TradingDecision.sell(Proportion.PROPORTION_OF_100,
-                    String.format("Stop loss triggered: %.2f%%", profitLossPercentage), 1.0);
+                    String.format("Stop loss triggered: %s%%", Decimal.plain(profitLossPercentage)), Decimal.ONE);
         }
 
-        if (takeProfit > 0 && profitLossPercentage >= takeProfit) {
+        if (Decimal.isPositive(takeProfit) && Decimal.ge(profitLossPercentage, takeProfit)) {
             return TradingDecision.sell(Proportion.PROPORTION_OF_100,
-                    String.format("Take profit triggered: %.2f%%", profitLossPercentage), 1.0);
+                    String.format("Take profit triggered: %s%%", Decimal.plain(profitLossPercentage)), Decimal.ONE);
         }
 
         return TradingDecision.hold("Within stop loss/take profit range");
@@ -159,9 +165,9 @@ public class RuleBasedTradingStrategy implements TradingStrategy {
     @Override
     public String getDescription() {
         return String.format(
-                "%s with entry rule and exit rule, stopLoss=%.2f%%, takeProfit=%.2f%%, trailStop=%.2f%%, maxPosition=%.2f%%",
-                name, config.getStopLossPercentage(), config.getTakeProfitPercentage(), config.getTrailStopPercentage(),
-                config.getMaxPositionPercentage());
+                "%s with entry rule and exit rule, stopLoss=%s%%, takeProfit=%s%%, trailStop=%s%%, maxPosition=%s%%",
+                name, Decimal.plain(config.getStopLossPercentage()), Decimal.plain(config.getTakeProfitPercentage()),
+                Decimal.plain(config.getTrailStopPercentage()), Decimal.plain(config.getMaxPositionPercentage()));
     }
 
     public Rule getEntryRule() {

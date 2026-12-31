@@ -1,8 +1,10 @@
 package com.gantenx.nethuns.engine.rule;
 
+import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.List;
 import com.gantenx.nethuns.commons.utils.CollectionUtils;
+import com.gantenx.nethuns.commons.utils.Decimal;
 import com.gantenx.nethuns.engine.indicator.base.Indicator;
 
 /**
@@ -10,10 +12,10 @@ import com.gantenx.nethuns.engine.indicator.base.Indicator;
  */
 public class IsRisingRule extends AbstractRule {
 
-    private final Indicator<Double> indicator;
+    private final Indicator<BigDecimal> indicator;
     private List<Long> timestamps;
 
-    public IsRisingRule(Indicator<Double> indicator) {
+    public IsRisingRule(Indicator<BigDecimal> indicator) {
         this.indicator = indicator;
         this.timestamps = CollectionUtils.getTimestamps(indicator.getKlineMap());
     }
@@ -36,15 +38,15 @@ public class IsRisingRule extends AbstractRule {
         if (index <= 0) {
             return false;
         }
-        Double current = indicator.getValue(timestamp);
-        Double previous = indicator.getValue(timestamps.get(index - 1));
+        BigDecimal current = indicator.getValue(timestamp);
+        BigDecimal previous = indicator.getValue(timestamps.get(index - 1));
         if (current == null || previous == null) {
             return false;
         }
-        return rising ? current > previous : current < previous;
+        return rising ? Decimal.gt(current, previous) : Decimal.lt(current, previous);
     }
 
-    public Indicator<Double> getIndicator() {
+    public Indicator<BigDecimal> getIndicator() {
         return indicator;
     }
 }

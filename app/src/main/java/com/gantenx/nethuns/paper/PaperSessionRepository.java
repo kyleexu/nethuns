@@ -1,5 +1,6 @@
 package com.gantenx.nethuns.paper;
 
+import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
@@ -7,8 +8,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 import com.gantenx.nethuns.commons.enums.Symbol;
+import com.gantenx.nethuns.commons.utils.Decimal;
 import com.gantenx.nethuns.engine.model.Order;
 import com.gantenx.nethuns.engine.model.Position;
+import com.gantenx.nethuns.fee.FeeTemplateService;
 
 @Repository
 public class PaperSessionRepository {
@@ -20,9 +23,9 @@ public class PaperSessionRepository {
     }
 
     public void saveSnapshot(String id, String status, Symbol symbol, String strategyId, String period, long pollSeconds,
-            double balance, double quantity, double lastPrice, long lastTimestamp, long startedAt, double initialBalance,
-            String feeTemplateId, String feeTemplateName, String feeMode, double feeValue, double addPct, List<Order> orders,
-            List<Position> positions) {
+            BigDecimal balance, BigDecimal quantity, BigDecimal lastPrice, long lastTimestamp, long startedAt,
+            BigDecimal initialBalance, String feeTemplateId, String feeTemplateName, String feeMode, BigDecimal feeValue,
+            BigDecimal addPct, List<Order> orders, List<Position> positions) {
         long now = System.currentTimeMillis();
         jdbc.update(
                 "INSERT INTO paper_session (id, status, symbol, strategy_id, period, poll_seconds, balance, quantity, last_price, "
@@ -82,8 +85,8 @@ public class PaperSessionRepository {
                         row.setOrderId(rs.getLong("order_id"));
                         row.setT(rs.getLong("timestamp"));
                         row.setSide(rs.getString("side"));
-                        row.setPrice(rs.getDouble("price"));
-                        row.setQuantity(rs.getDouble("quantity"));
+                        row.setPrice(getDecimal(rs, "price"));
+                        row.setQuantity(getDecimal(rs, "quantity"));
                         return row;
                     }
                 }, id));
@@ -93,9 +96,9 @@ public class PaperSessionRepository {
                     public PaperPosition mapRow(ResultSet rs, int rowNum) throws SQLException {
                         PaperPosition row = new PaperPosition();
                         row.setOrderId(rs.getLong("order_id"));
-                        row.setPrice(rs.getDouble("price"));
-                        row.setQuantity(rs.getDouble("quantity"));
-                        row.setBuyFee(rs.getDouble("buy_fee"));
+                        row.setPrice(getDecimal(rs, "price"));
+                        row.setQuantity(getDecimal(rs, "quantity"));
+                        row.setBuyFee(getDecimal(rs, "buy_fee"));
                         row.setT(rs.getLong("timestamp"));
                         return row;
                     }
@@ -131,21 +134,22 @@ public class PaperSessionRepository {
                 String period = rs.getString("period");
                 row.setPeriod(period == null || period.trim().isEmpty() ? "1d" : period);
                 row.setPollSeconds(rs.getLong("poll_seconds"));
-                row.setBalance(rs.getDouble("balance"));
-                row.setQuantity(rs.getDouble("quantity"));
-                row.setLastPrice(rs.getDouble("last_price"));
+                row.setBalance(getDecimal(rs, "balance"));
+                row.setQuantity(getDecimal(rs, "quantity"));
+                row.setLastPrice(getDecimal(rs, "last_price"));
                 row.setLastTimestamp(rs.getLong("last_timestamp"));
                 row.setStartedAt(rs.getLong("started_at"));
                 row.setUpdatedAt(rs.getLong("updated_at"));
-                double initialBalance = rs.getDouble("initial_balance");
-                row.setInitialBalance(rs.wasNull() || initialBalance <= 0 ? 10000.0 : initialBalance);
+                BigDecimal initialBalance = getDecimal(rs, "initial_balance");
+                row.setInitialBalance(initialBalance == null || Decimal.le(initialBalance, Decimal.ZERO)
+                        ? FeeTemplateService.DEFAULT_INITIAL_BALANCE : initialBalance);
                 row.setFeeTemplateId(rs.getString("fee_template_id"));
                 row.setFeeTemplateName(rs.getString("fee_template_name"));
                 row.setFeeMode(rs.getString("fee_mode"));
-                double feeValue = rs.getDouble("fee_value");
-                row.setFeeValue(rs.wasNull() ? 0.001 : feeValue);
-                double addPct = rs.getDouble("add_pct");
-                if (!rs.wasNull()) {
+                BigDecimal feeValue = getDecimal(rs, "fee_value");
+                row.setFeeValue(feeValue == null ? Decimal.of("0.001") : feeValue);
+                BigDecimal addPct = getDecimal(rs, "add_pct");
+                if (addPct != null) {
                     row.setAddPct(addPct);
                 }
                 return row;
@@ -165,5 +169,10 @@ public class PaperSessionRepository {
                     }
                 }, strategyId.trim());
         return names.isEmpty() ? null : names.get(0);
+    }
+
+    private static BigDecimal getDecimal(ResultSet rs, String column) throws SQLException {
+        BigDecimal value = rs.getBigDecimal(column);
+        return rs.wasNull() ? null : value;
     }
 }

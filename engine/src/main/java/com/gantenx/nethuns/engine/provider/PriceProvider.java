@@ -16,7 +16,7 @@ public interface PriceProvider {
      * @return 价格
      * @throws IllegalArgumentException 如果没有找到对应的价格数据
      */
-    double getPrice(Symbol symbol, long timestamp);
+    java.math.BigDecimal getPrice(Symbol symbol, long timestamp);
 
     /**
      * 检查是否有指定标的的价格数据

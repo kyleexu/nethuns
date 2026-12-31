@@ -3,10 +3,12 @@ package com.gantenx.nethuns.engine.indicator;
 import static com.gantenx.nethuns.commons.enums.Index.DIF;
 import static com.gantenx.nethuns.commons.enums.Index.EMA;
 import java.awt.Color;
+import java.math.BigDecimal;
 import java.util.*;
 import com.gantenx.nethuns.commons.enums.Index;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.CollectionUtils;
+import com.gantenx.nethuns.commons.utils.Decimal;
 import com.gantenx.nethuns.engine.indicator.MacdDetail;
 
 
@@ -22,17 +24,17 @@ public class MacdCalculator {
         IndicatorSupport.requirePeriod(slowLength);
         IndicatorSupport.requirePeriod(signalLength);
         // Index 包括 DIF 和 EMA
-        Map<Index, Map<Long, Double>> indexMapMap = calculateMACD(candleMap, fastLength, slowLength, signalLength);
+        Map<Index, Map<Long, BigDecimal>> indexMapMap = calculateMACD(candleMap, fastLength, slowLength, signalLength);
 
         // 构建 MACD 主线（DIF）
         Map<Long, MacdDetail> resultMap = new HashMap<>();
-        Map<Long, Double> difMap = indexMapMap.get(DIF);
-        Map<Long, Double> emaMap = indexMapMap.get(EMA);
+        Map<Long, BigDecimal> difMap = indexMapMap.get(DIF);
+        Map<Long, BigDecimal> emaMap = indexMapMap.get(EMA);
 
         // 设置 MACD 主线和信号线
         for (Long timestamp : difMap.keySet()) {
-            Double dif = difMap.get(timestamp);
-            Double ema = emaMap.get(timestamp);
+            BigDecimal dif = difMap.get(timestamp);
+            BigDecimal ema = emaMap.get(timestamp);
 
             if (Objects.isNull(dif) || Objects.isNull(ema)) {
                 continue;
@@ -40,7 +42,7 @@ public class MacdCalculator {
             MacdDetail macdDetail = new MacdDetail();
             macdDetail.setMacdLine(dif);
             macdDetail.setSignalLine(ema);
-            macdDetail.setHistogram(dif - ema);
+            macdDetail.setHistogram(Decimal.subtract(dif, ema));
             resultMap.put(timestamp, macdDetail);
         }
 
@@ -64,45 +66,45 @@ public class MacdCalculator {
         if (previousTimestamp == null) {
             return Color.GRAY; // 没有前一个时间点，返回默认颜色
         } else {
-            double previousHistogram = resultMap.get(previousTimestamp).getHistogram();
-            double currentHistogram = macdDetail.getHistogram();
+            BigDecimal previousHistogram = resultMap.get(previousTimestamp).getHistogram();
+            BigDecimal currentHistogram = macdDetail.getHistogram();
 
-            if (currentHistogram > 0) {
+            if (Decimal.isPositive(currentHistogram)) {
                 // 直方图值大于 0
-                return currentHistogram > previousHistogram ? Color.RED : Color.PINK;
+                return Decimal.gt(currentHistogram, previousHistogram) ? Color.RED : Color.PINK;
             } else {
                 // 直方图值小于 0
-                return currentHistogram > previousHistogram ? Color.GREEN.brighter() : Color.GREEN.darker();
+                return Decimal.gt(currentHistogram, previousHistogram) ? Color.GREEN.brighter() : Color.GREEN.darker();
             }
         }
     }
 
-    private static Map<Index, Map<Long, Double>> calculateMACD(Map<Long, Candle> candleMap, int fastLength,
+    private static Map<Index, Map<Long, BigDecimal>> calculateMACD(Map<Long, Candle> candleMap, int fastLength,
             int slowLength, int signalLength) {
-        Map<Long, Double> shortEMA = calculateEMA(candleMap, fastLength); // 12日EMA
-        Map<Long, Double> longEMA = calculateEMA(candleMap, slowLength); // 26日EMA
+        Map<Long, BigDecimal> shortEMA = calculateEMA(candleMap, fastLength); // 12日EMA
+        Map<Long, BigDecimal> longEMA = calculateEMA(candleMap, slowLength); // 26日EMA
 
         // 计算MACD线（DIF）
-        Map<Long, Double> macdLine = new HashMap<>();
+        Map<Long, BigDecimal> macdLine = new HashMap<>();
         for (Long timestamp : candleMap.keySet()) {
             if (shortEMA.containsKey(timestamp) && longEMA.containsKey(timestamp)) {
-                double shortValue = shortEMA.get(timestamp);
-                double longValue = longEMA.get(timestamp);
-                macdLine.put(timestamp, shortValue - longValue);
+                BigDecimal shortValue = shortEMA.get(timestamp);
+                BigDecimal longValue = longEMA.get(timestamp);
+                macdLine.put(timestamp, Decimal.subtract(shortValue, longValue));
             }
         }
 
         // 计算信号线（DEA）- 9日EMA
-        Map<Long, Double> signalLine = calculateEMA(macdLine, signalLength);
+        Map<Long, BigDecimal> signalLine = calculateEMA(macdLine, signalLength);
 
-        Map<Index, Map<Long, Double>> result = new HashMap<>();
+        Map<Index, Map<Long, BigDecimal>> result = new HashMap<>();
         result.put(DIF, macdLine);
         result.put(EMA, signalLine);
 
         return result;
     }
 
-    public static Map<Long, Double> calculateEMA(Map<Long, ?> data, int period) {
+    public static Map<Long, BigDecimal> calculateEMA(Map<Long, ?> data, int period) {
         return EmaCalculator.calculate(data, period);
     }
 

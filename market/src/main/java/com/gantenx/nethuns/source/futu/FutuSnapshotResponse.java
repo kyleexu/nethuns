@@ -1,5 +1,6 @@
 package com.gantenx.nethuns.source.futu;
 
+import java.math.BigDecimal;
 import java.util.List;
 import com.google.gson.annotations.SerializedName;
 
@@ -35,37 +36,37 @@ public class FutuSnapshotResponse {
     public static class Snapshot {
         private String code;
         @SerializedName("last_price")
-        private Double lastPrice;
+        private BigDecimal lastPrice;
         @SerializedName("open_price")
-        private Double openPrice;
+        private BigDecimal openPrice;
         @SerializedName("prev_close_price")
-        private Double prevClosePrice;
+        private BigDecimal prevClosePrice;
         @SerializedName("high_price")
-        private Double highPrice;
+        private BigDecimal highPrice;
         @SerializedName("low_price")
-        private Double lowPrice;
+        private BigDecimal lowPrice;
 
         public String getCode() {
             return code;
         }
 
-        public Double getLastPrice() {
+        public BigDecimal getLastPrice() {
             return lastPrice;
         }
 
-        public Double getOpenPrice() {
+        public BigDecimal getOpenPrice() {
             return openPrice;
         }
 
-        public Double getPrevClosePrice() {
+        public BigDecimal getPrevClosePrice() {
             return prevClosePrice;
         }
 
-        public Double getHighPrice() {
+        public BigDecimal getHighPrice() {
             return highPrice;
         }
 
-        public Double getLowPrice() {
+        public BigDecimal getLowPrice() {
             return lowPrice;
         }
     }

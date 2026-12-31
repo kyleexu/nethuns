@@ -1,5 +1,6 @@
 package com.gantenx.nethuns.engine.indicator;
 
+import java.math.BigDecimal;
 import java.util.Map;
 import java.util.TreeMap;
 import com.gantenx.nethuns.commons.model.Candle;
@@ -17,9 +18,9 @@ public class MacdIndicator extends AbstractIndicator<MacdDetail> {
     private final int fastPeriod;
     private final int slowPeriod;
     private final int signalPeriod;
-    private final Indicator<Double> macdLine;
-    private final Indicator<Double> signalLine;
-    private final Indicator<Double> histogram;
+    private final Indicator<BigDecimal> macdLine;
+    private final Indicator<BigDecimal> signalLine;
+    private final Indicator<BigDecimal> histogram;
 
     public MacdIndicator(Map<Long, Candle> klineMap) {
         this(klineMap, 12, 26, 9);
@@ -48,15 +49,15 @@ public class MacdIndicator extends AbstractIndicator<MacdDetail> {
         return signalPeriod;
     }
 
-    public Indicator<Double> getMacdLine() {
+    public Indicator<BigDecimal> getMacdLine() {
         return macdLine;
     }
 
-    public Indicator<Double> getSignalLine() {
+    public Indicator<BigDecimal> getSignalLine() {
         return signalLine;
     }
 
-    public Indicator<Double> getHistogram() {
+    public Indicator<BigDecimal> getHistogram() {
         return histogram;
     }
 
@@ -73,7 +74,7 @@ public class MacdIndicator extends AbstractIndicator<MacdDetail> {
         return MacdCalculator.calculateMACDWithDetails(getKlineMap(), fastPeriod, slowPeriod, signalPeriod);
     }
 
-    private static class LineIndicator extends AbstractIndicator<Double> {
+    private static class LineIndicator extends AbstractIndicator<BigDecimal> {
         private final MacdIndicator parent;
         private final Line line;
 
@@ -90,8 +91,8 @@ public class MacdIndicator extends AbstractIndicator<MacdDetail> {
         }
 
         @Override
-        protected Map<Long, Double> calculate() {
-            Map<Long, Double> result = new TreeMap<Long, Double>();
+        protected Map<Long, BigDecimal> calculate() {
+            Map<Long, BigDecimal> result = new TreeMap<Long, BigDecimal>();
             Map<Long, MacdDetail> details = parent.getResultMap();
             if (details == null) {
                 return result;
@@ -101,7 +102,7 @@ public class MacdIndicator extends AbstractIndicator<MacdDetail> {
                 if (detail == null) {
                     continue;
                 }
-                Double value = valueOf(detail);
+                BigDecimal value = valueOf(detail);
                 if (value != null) {
                     result.put(entry.getKey(), value);
                 }
@@ -109,7 +110,7 @@ public class MacdIndicator extends AbstractIndicator<MacdDetail> {
             return result;
         }
 
-        private Double valueOf(MacdDetail detail) {
+        private BigDecimal valueOf(MacdDetail detail) {
             switch (line) {
                 case SIGNAL:
                     return detail.getSignalLine();

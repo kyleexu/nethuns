@@ -92,11 +92,13 @@ public class TimeManager {
      *
      * @return 进度百分比 (0-100)
      */
-    public double getProgress() {
+    public java.math.BigDecimal getProgress() {
         if (currentIndex < 0) {
-            return 0.0;
+            return com.gantenx.nethuns.commons.utils.Decimal.ZERO;
         }
-        return (double) (currentIndex + 1) / timestamps.size() * 100;
+        return com.gantenx.nethuns.commons.utils.Decimal.percent(
+                com.gantenx.nethuns.commons.utils.Decimal.of(currentIndex + 1),
+                com.gantenx.nethuns.commons.utils.Decimal.of(timestamps.size()));
     }
 
     /**

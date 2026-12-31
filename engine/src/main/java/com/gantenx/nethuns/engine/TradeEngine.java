@@ -1,10 +1,12 @@
 package com.gantenx.nethuns.engine;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import com.gantenx.nethuns.commons.enums.Proportion;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
+import com.gantenx.nethuns.commons.utils.Decimal;
 import com.gantenx.nethuns.engine.config.TradingConfig;
 import com.gantenx.nethuns.engine.manager.*;
 import com.gantenx.nethuns.engine.model.Order;
@@ -112,9 +114,10 @@ public class TradeEngine {
     public void buy(Symbol symbol, Proportion proportion) {
         validateTrading();
 
-        double amount = balanceManager.getBalance() * proportion.getValue() / 100.0;
-        double price = getCurrentPrice(symbol);
-        double maxQuantity = feeCalculator.calculateMaxQuantity(amount, price);
+        BigDecimal amount = Decimal.divide(Decimal.multiply(balanceManager.getBalance(), Decimal.of(proportion.getValue())),
+                Decimal.HUNDRED);
+        BigDecimal price = getCurrentPrice(symbol);
+        BigDecimal maxQuantity = feeCalculator.calculateMaxQuantity(amount, price);
 
         buy(symbol, maxQuantity);
     }
@@ -125,16 +128,16 @@ public class TradeEngine {
      * @param symbol   交易标的
      * @param quantity 买入数量
      */
-    public void buy(Symbol symbol, double quantity) {
+    public void buy(Symbol symbol, BigDecimal quantity) {
         validateTrading();
 
-        if (quantity <= 0) {
+        if (quantity == null || Decimal.le(quantity, Decimal.ZERO)) {
             return;
         }
 
-        double price = getCurrentPrice(symbol);
-        double buyFee = feeCalculator.calculateFee(quantity, price);
-        double totalCost = quantity * price + buyFee;
+        BigDecimal price = getCurrentPrice(symbol);
+        BigDecimal buyFee = feeCalculator.calculateFee(quantity, price);
+        BigDecimal totalCost = Decimal.add(Decimal.multiply(quantity, price), buyFee);
 
         if (balanceManager.canAfford(totalCost)) {
             balanceManager.deduct(totalCost);
@@ -154,12 +157,13 @@ public class TradeEngine {
     public void sell(Symbol symbol, Proportion proportion) {
         validateTrading();
 
-        double totalQuantity = positionManager.getTotalQuantity(symbol);
-        if (totalQuantity <= 0) {
+        BigDecimal totalQuantity = positionManager.getTotalQuantity(symbol);
+        if (Decimal.le(totalQuantity, Decimal.ZERO)) {
             return;
         }
 
-        double sellQuantity = totalQuantity * proportion.getValue() / 100.0;
+        BigDecimal sellQuantity = Decimal.divide(
+                Decimal.multiply(totalQuantity, Decimal.of(proportion.getValue())), Decimal.HUNDRED);
         sell(symbol, sellQuantity);
     }
 
@@ -169,23 +173,23 @@ public class TradeEngine {
      * @param symbol   交易标的
      * @param quantity 卖出数量
      */
-    public void sell(Symbol symbol, double quantity) {
+    public void sell(Symbol symbol, BigDecimal quantity) {
         validateTrading();
 
-        if (quantity <= 0) {
+        if (quantity == null || Decimal.le(quantity, Decimal.ZERO)) {
             return;
         }
 
-        double heldQuantity = positionManager.getTotalQuantity(symbol);
-        if (heldQuantity <= 0) {
+        BigDecimal heldQuantity = positionManager.getTotalQuantity(symbol);
+        if (Decimal.le(heldQuantity, Decimal.ZERO)) {
             return;
         }
 
-        double sellQuantity = Math.min(quantity, heldQuantity);
-        double price = getCurrentPrice(symbol);
+        BigDecimal sellQuantity = Decimal.min(quantity, heldQuantity);
+        BigDecimal price = getCurrentPrice(symbol);
         Order sellOrder =
                 orderManager.createSellOrder(symbol, sellQuantity, price, timeManager.getCurrentTimestamp());
-        double sellFee = feeCalculator.calculateFee(sellQuantity, price);
+        BigDecimal sellFee = feeCalculator.calculateFee(sellQuantity, price);
 
         SellResult result = positionManager.sellQuantity(symbol, sellQuantity, price, sellOrder.getOrderId(),
                 timeManager.getCurrentTimestamp(), sellFee);
@@ -201,21 +205,20 @@ public class TradeEngine {
         feeCalculator.addFee(sellFee);
 
         // 将扣费后的收入添加到余额
-        double totalRevenue = result.getTrades().stream().mapToDouble(Trade::getRevenue).sum();
-        balanceManager.add(totalRevenue);
+        balanceManager.add(result.getTotalRevenue());
     }
 
     /**
      * 获取当前余额
      */
-    public double getBalance() {
+    public BigDecimal getBalance() {
         return balanceManager.getBalance();
     }
 
     /**
      * 获取指定标的的持仓数量
      */
-    public double getQuantity(Symbol symbol) {
+    public BigDecimal getQuantity(Symbol symbol) {
         return positionManager.getTotalQuantity(symbol);
     }
 
@@ -237,7 +240,7 @@ public class TradeEngine {
     /**
      * 获取持仓总价值
      */
-    public double getPositionAsset() {
+    public BigDecimal getPositionAsset() {
         return positionManager.getTotalPositionValue(this::getCurrentPrice);
     }
 
@@ -267,7 +270,7 @@ public class TradeEngine {
     /**
      * 获取当前价格
      */
-    public double getCurrentPrice(Symbol symbol) {
+    public BigDecimal getCurrentPrice(Symbol symbol) {
         return priceProvider.getPrice(symbol, timeManager.getCurrentTimestamp());
     }
 
@@ -292,8 +295,8 @@ public class TradeEngine {
     public String getStatistics() {
         return String.format(
                 "TradeEngine Statistics:\n" + "  %s\n" + "  %s\n" + "  %s\n" + "  %s\n" + "  %s\n"
-                        + "  Progress: %.1f%%",
+                        + "  Progress: %s%%",
                 balanceManager.toString(), feeCalculator.toString(), positionManager.toString(),
-                orderManager.toString(), timeManager.toString(), timeManager.getProgress());
+                orderManager.toString(), timeManager.toString(), Decimal.plain(timeManager.getProgress()));
     }
 }

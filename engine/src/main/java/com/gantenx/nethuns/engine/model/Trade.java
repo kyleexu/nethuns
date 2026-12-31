@@ -1,6 +1,7 @@
 package com.gantenx.nethuns.engine.model;
 
 
+import java.math.BigDecimal;
 import com.gantenx.nethuns.commons.enums.Symbol;
 
 public class Trade {
@@ -13,35 +14,35 @@ public class Trade {
     // 持有天数
     private long holdDays;
     // 收益率
-    private double profitRate;
+    private BigDecimal profitRate;
     // 买入价格
-    private double buyPrice;
+    private BigDecimal buyPrice;
     // 卖出价格
-    private double sellPrice;
+    private BigDecimal sellPrice;
     // 交易数量（如果买入的时候和买出的订单，数量不同，那么生成条记录）
-    private double quantity;
+    private BigDecimal quantity;
     // 收益
-    private double profit;
+    private BigDecimal profit;
     // 买入时候的订单id
     private long buyOrderId;
     // 卖出时候的订单id
     private long sellOrderId;
-    private double revenue;
-    private double cost;
+    private BigDecimal revenue;
+    private BigDecimal cost;
 
-    public double getCost() {
+    public BigDecimal getCost() {
         return cost;
     }
 
-    public void setCost(double cost) {
+    public void setCost(BigDecimal cost) {
         this.cost = cost;
     }
 
-    public double getRevenue() {
+    public BigDecimal getRevenue() {
         return revenue;
     }
 
-    public void setRevenue(double revenue) {
+    public void setRevenue(BigDecimal revenue) {
         this.revenue = revenue;
     }
 
@@ -101,43 +102,43 @@ public class Trade {
         this.sellTime = sellTime;
     }
 
-    public double getBuyPrice() {
+    public BigDecimal getBuyPrice() {
         return buyPrice;
     }
 
-    public void setBuyPrice(double buyPrice) {
+    public void setBuyPrice(BigDecimal buyPrice) {
         this.buyPrice = buyPrice;
     }
 
-    public double getSellPrice() {
+    public BigDecimal getSellPrice() {
         return sellPrice;
     }
 
-    public void setSellPrice(double sellPrice) {
+    public void setSellPrice(BigDecimal sellPrice) {
         this.sellPrice = sellPrice;
     }
 
-    public double getQuantity() {
+    public BigDecimal getQuantity() {
         return quantity;
     }
 
-    public void setQuantity(double quantity) {
+    public void setQuantity(BigDecimal quantity) {
         this.quantity = quantity;
     }
 
-    public double getProfit() {
+    public BigDecimal getProfit() {
         return profit;
     }
 
-    public void setProfit(double profit) {
+    public void setProfit(BigDecimal profit) {
         this.profit = profit;
     }
 
-    public double getProfitRate() {
+    public BigDecimal getProfitRate() {
         return profitRate;
     }
 
-    public void setProfitRate(double profitRate) {
+    public void setProfitRate(BigDecimal profitRate) {
         this.profitRate = profitRate;
     }
 }

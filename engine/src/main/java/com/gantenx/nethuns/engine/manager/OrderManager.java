@@ -1,10 +1,12 @@
 package com.gantenx.nethuns.engine.manager;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 import com.gantenx.nethuns.commons.enums.Side;
 import com.gantenx.nethuns.commons.enums.Symbol;
+import com.gantenx.nethuns.commons.utils.Decimal;
 import com.gantenx.nethuns.engine.model.Order;
 import com.gantenx.nethuns.engine.model.Trade;
 
@@ -28,7 +30,7 @@ public class OrderManager {
      * @param timestamp 时间戳
      * @return 新创建的订单
      */
-    public Order createBuyOrder(Symbol symbol, double quantity, double price, long timestamp) {
+    public Order createBuyOrder(Symbol symbol, BigDecimal quantity, BigDecimal price, long timestamp) {
         return createOrder(symbol, Side.BUY, quantity, price, timestamp);
     }
 
@@ -41,7 +43,7 @@ public class OrderManager {
      * @param timestamp 时间戳
      * @return 新创建的订单
      */
-    public Order createSellOrder(Symbol symbol, double quantity, double price, long timestamp) {
+    public Order createSellOrder(Symbol symbol, BigDecimal quantity, BigDecimal price, long timestamp) {
         return createOrder(symbol, Side.SELL, quantity, price, timestamp);
     }
 
@@ -55,7 +57,7 @@ public class OrderManager {
      * @param timestamp 时间戳
      * @return 新创建的订单
      */
-    public Order createOrder(Symbol symbol, Side side, double quantity, double price, long timestamp) {
+    public Order createOrder(Symbol symbol, Side side, BigDecimal quantity, BigDecimal price, long timestamp) {
         validateOrderParameters(symbol, side, quantity, price, timestamp);
 
         long orderId = generateOrderId();
@@ -201,27 +203,22 @@ public class OrderManager {
     /**
      * 验证订单参数
      */
-    private void validateOrderParameters(Symbol symbol, Side side, double quantity, double price, long timestamp) {
+    private void validateOrderParameters(Symbol symbol, Side side, BigDecimal quantity, BigDecimal price,
+            long timestamp) {
         if (symbol == null) {
             throw new IllegalArgumentException("Symbol cannot be null");
         }
         if (side == null) {
             throw new IllegalArgumentException("Side cannot be null");
         }
-        if (quantity <= 0) {
+        if (quantity == null || Decimal.le(quantity, Decimal.ZERO)) {
             throw new IllegalArgumentException("Quantity must be positive: " + quantity);
         }
-        if (price <= 0) {
+        if (price == null || Decimal.le(price, Decimal.ZERO)) {
             throw new IllegalArgumentException("Price must be positive: " + price);
         }
         if (timestamp <= 0) {
             throw new IllegalArgumentException("Timestamp must be positive: " + timestamp);
-        }
-        if (Double.isNaN(quantity) || Double.isInfinite(quantity)) {
-            throw new IllegalArgumentException("Quantity must be a valid number: " + quantity);
-        }
-        if (Double.isNaN(price) || Double.isInfinite(price)) {
-            throw new IllegalArgumentException("Price must be a valid number: " + price);
         }
     }
 

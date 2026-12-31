@@ -1,11 +1,12 @@
 package com.gantenx.nethuns.engine.model;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 public class TradeRecord {
-    private double balance;
-    private double initialBalance;
-    private double feeCount;
+    private BigDecimal balance;
+    private BigDecimal initialBalance;
+    private BigDecimal feeCount;
     private List<Order> orders;
     private List<Trade> records;
 
@@ -19,27 +20,27 @@ public class TradeRecord {
 
     public TradeRecord() {}
 
-    public double getBalance() {
+    public BigDecimal getBalance() {
         return balance;
     }
 
-    public void setBalance(double balance) {
+    public void setBalance(BigDecimal balance) {
         this.balance = balance;
     }
 
-    public double getInitialBalance() {
+    public BigDecimal getInitialBalance() {
         return initialBalance;
     }
 
-    public void setInitialBalance(double initialBalance) {
+    public void setInitialBalance(BigDecimal initialBalance) {
         this.initialBalance = initialBalance;
     }
 
-    public double getFeeCount() {
+    public BigDecimal getFeeCount() {
         return feeCount;
     }
 
-    public void setFeeCount(double feeCount) {
+    public void setFeeCount(BigDecimal feeCount) {
         this.feeCount = feeCount;
     }
 

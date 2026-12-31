@@ -1,17 +1,19 @@
 package com.gantenx.nethuns.engine.indicator;
 
+import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import com.gantenx.nethuns.commons.model.Candle;
+import com.gantenx.nethuns.commons.utils.Decimal;
 import com.gantenx.nethuns.engine.indicator.base.AbstractIndicator;
 import com.gantenx.nethuns.engine.indicator.base.Indicator;
 
 /** Evaluates a numeric formula over already registered indicator series. */
-public class FormulaIndicator extends AbstractIndicator<Double> {
+public class FormulaIndicator extends AbstractIndicator<BigDecimal> {
 
     public interface Lookup {
-        Indicator<Double> find(String name);
+        Indicator<BigDecimal> find(String name);
     }
 
     private final Node root;
@@ -28,12 +30,12 @@ public class FormulaIndicator extends AbstractIndicator<Double> {
     }
 
     @Override
-    protected Map<Long, Double> calculate() {
-        Map<Long, Double> values = new LinkedHashMap<Long, Double>();
+    protected Map<Long, BigDecimal> calculate() {
+        Map<Long, BigDecimal> values = new LinkedHashMap<Long, BigDecimal>();
         List<Long> timestamps = getTimestamps();
         for (int i = 0; i < timestamps.size(); i++) {
-            Double value = root.eval(timestamps, i);
-            if (value != null && !value.isNaN() && !value.isInfinite()) {
+            BigDecimal value = root.eval(timestamps, i);
+            if (value != null) {
                 values.put(timestamps.get(i), value);
             }
         }
@@ -41,7 +43,7 @@ public class FormulaIndicator extends AbstractIndicator<Double> {
     }
 
     private interface Node {
-        Double eval(List<Long> timestamps, int index);
+        BigDecimal eval(List<Long> timestamps, int index);
     }
 
     private final class Parser {
@@ -95,9 +97,9 @@ public class FormulaIndicator extends AbstractIndicator<Double> {
                 final Node inner = factor();
                 return new Node() {
                     @Override
-                    public Double eval(List<Long> timestamps, int index) {
-                        Double value = inner.eval(timestamps, index);
-                        return value == null ? null : -value;
+                    public BigDecimal eval(List<Long> timestamps, int index) {
+                        BigDecimal value = inner.eval(timestamps, index);
+                        return value == null ? null : Decimal.negate(value);
                     }
                 };
             }
@@ -136,7 +138,7 @@ public class FormulaIndicator extends AbstractIndicator<Double> {
             while (pos < text.length() && (Character.isDigit(text.charAt(pos)) || text.charAt(pos) == '.')) {
                 pos++;
             }
-            final double value = Double.parseDouble(text.substring(start, pos));
+            final BigDecimal value = Decimal.of(text.substring(start, pos));
             return constant(value);
         }
 
@@ -191,33 +193,33 @@ public class FormulaIndicator extends AbstractIndicator<Double> {
     private Node binary(final Node left, final Node right, final char op) {
         return new Node() {
             @Override
-            public Double eval(List<Long> timestamps, int index) {
-                Double a = left.eval(timestamps, index);
-                Double b = right.eval(timestamps, index);
+            public BigDecimal eval(List<Long> timestamps, int index) {
+                BigDecimal a = left.eval(timestamps, index);
+                BigDecimal b = right.eval(timestamps, index);
                 if (a == null || b == null) {
                     return null;
                 }
                 if (op == '+') {
-                    return a + b;
+                    return Decimal.add(a, b);
                 }
                 if (op == '-') {
-                    return a - b;
+                    return Decimal.subtract(a, b);
                 }
                 if (op == '*') {
-                    return a * b;
+                    return Decimal.multiply(a, b);
                 }
-                if (b == 0.0) {
+                if (Decimal.isZero(b)) {
                     return null;
                 }
-                return a / b;
+                return Decimal.divide(a, b);
             }
         };
     }
 
-    private Node constant(final double value) {
+    private Node constant(final BigDecimal value) {
         return new Node() {
             @Override
-            public Double eval(List<Long> timestamps, int index) {
+            public BigDecimal eval(List<Long> timestamps, int index) {
                 return value;
             }
         };
@@ -229,8 +231,8 @@ public class FormulaIndicator extends AbstractIndicator<Double> {
         }
         return new Node() {
             @Override
-            public Double eval(List<Long> timestamps, int index) {
-                Indicator<Double> indicator = lookup.find(name);
+            public BigDecimal eval(List<Long> timestamps, int index) {
+                Indicator<BigDecimal> indicator = lookup.find(name);
                 if (indicator == null) {
                     throw new IllegalArgumentException("unknown indicator: " + name);
                 }
@@ -242,27 +244,27 @@ public class FormulaIndicator extends AbstractIndicator<Double> {
     private Node score(final Node inner, final int window) {
         return new Node() {
             @Override
-            public Double eval(List<Long> timestamps, int index) {
+            public BigDecimal eval(List<Long> timestamps, int index) {
                 if (index + 1 < window) {
                     return null;
                 }
-                Double current = inner.eval(timestamps, index);
+                BigDecimal current = inner.eval(timestamps, index);
                 if (current == null) {
                     return null;
                 }
                 int counted = 0;
                 int notAbove = 0;
                 for (int i = index - window + 1; i <= index; i++) {
-                    Double value = inner.eval(timestamps, i);
+                    BigDecimal value = inner.eval(timestamps, i);
                     if (value == null) {
                         return null;
                     }
                     counted++;
-                    if (value <= current) {
+                    if (Decimal.le(value, current)) {
                         notAbove++;
                     }
                 }
-                return counted == 0 ? null : notAbove * 100.0 / counted;
+                return counted == 0 ? null : Decimal.percent(Decimal.of(notAbove), Decimal.of(counted));
             }
         };
     }

@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
+import com.gantenx.nethuns.commons.utils.Decimal;
 import com.gantenx.nethuns.engine.broker.AccountSnapshot;
 import com.gantenx.nethuns.engine.broker.Broker;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
@@ -77,7 +78,7 @@ public class PaperRuntime {
         TradingDecision decision = strategy.decide(account, symbol, signalTime);
         decisions.add(new PaperDecision(signalTime, currentTime, decision));
         log.info("PAPER signalTime={} fillTime={} decision={} balance={}", signalTime, currentTime, decision,
-                String.format("%.2f", broker.getBalance()));
+                Decimal.plain(broker.getBalance()));
         if (executeDecision(decision)) {
             tradeCount++;
         }

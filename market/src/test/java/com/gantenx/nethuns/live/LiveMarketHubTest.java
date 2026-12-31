@@ -5,6 +5,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import com.gantenx.nethuns.QuoteSnapshot;
 import com.gantenx.nethuns.commons.model.Candle;
+import com.gantenx.nethuns.commons.utils.Decimal;
 
 class LiveMarketHubTest {
 
@@ -18,7 +19,8 @@ class LiveMarketHubTest {
         hub.addListener(broken);
         hub.addListener(healthy);
         try {
-            QuoteSnapshot quote = new QuoteSnapshot("TESTHUB", "FUTU", 1, 1.0, 1.0, 1.0, 1.0, 1L, false);
+            QuoteSnapshot quote = new QuoteSnapshot("TESTHUB", "FUTU", Decimal.of(1), Decimal.of(1), Decimal.of(1),
+                    Decimal.of(1), Decimal.of(1), 1L, false);
             hub.publishQuote(quote);
             hub.publishQuote(quote);
             assertEquals(1, failures.get());

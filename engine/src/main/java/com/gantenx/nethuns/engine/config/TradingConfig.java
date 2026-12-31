@@ -1,37 +1,40 @@
 package com.gantenx.nethuns.engine.config;
 
+import java.math.BigDecimal;
+import com.gantenx.nethuns.commons.utils.Decimal;
+
 /**
  * 交易引擎配置类
  * 集中管理所有交易相关的配置参数
  */
 public class TradingConfig {
 
-    private final double initialBalance;
+    private final BigDecimal initialBalance;
     private final FeeMode feeMode;
-    private final double feeValue;
-    private final double epsilon;
+    private final BigDecimal feeValue;
+    private final BigDecimal epsilon;
 
     /**
      * 默认配置构造器
      */
     public TradingConfig() {
-        this(10000.0, FeeMode.RATE, 0.001, 1e-6);
+        this(Decimal.of("10000"), FeeMode.RATE, Decimal.of("0.001"), Decimal.EPSILON);
     }
 
-    public TradingConfig(double initialBalance, FeeMode feeMode, double feeValue, double epsilon) {
-        if (initialBalance <= 0) {
+    public TradingConfig(BigDecimal initialBalance, FeeMode feeMode, BigDecimal feeValue, BigDecimal epsilon) {
+        if (initialBalance == null || Decimal.le(initialBalance, Decimal.ZERO)) {
             throw new IllegalArgumentException("Initial balance must be positive");
         }
         if (feeMode == null) {
             throw new IllegalArgumentException("Fee mode is required");
         }
-        if (feeValue < 0 || Double.isNaN(feeValue) || Double.isInfinite(feeValue)) {
+        if (feeValue == null || Decimal.isNegative(feeValue)) {
             throw new IllegalArgumentException("Fee value must be a non-negative valid number");
         }
-        if (feeMode == FeeMode.RATE && feeValue > 1) {
+        if (feeMode == FeeMode.RATE && Decimal.gt(feeValue, Decimal.ONE)) {
             throw new IllegalArgumentException("Fee rate must be between 0 and 1");
         }
-        if (epsilon <= 0) {
+        if (epsilon == null || Decimal.le(epsilon, Decimal.ZERO)) {
             throw new IllegalArgumentException("Epsilon must be positive");
         }
 
@@ -41,7 +44,7 @@ public class TradingConfig {
         this.epsilon = epsilon;
     }
 
-    public double getInitialBalance() {
+    public BigDecimal getInitialBalance() {
         return initialBalance;
     }
 
@@ -49,21 +52,21 @@ public class TradingConfig {
         return feeMode;
     }
 
-    public double getFeeValue() {
+    public BigDecimal getFeeValue() {
         return feeValue;
     }
 
-    public double getFeeRate() {
-        return feeMode == FeeMode.RATE ? feeValue : 0;
+    public BigDecimal getFeeRate() {
+        return feeMode == FeeMode.RATE ? feeValue : Decimal.ZERO;
     }
 
-    public double getEpsilon() {
+    public BigDecimal getEpsilon() {
         return epsilon;
     }
 
     @Override
     public String toString() {
-        return String.format("TradingConfig{initialBalance=%.2f, feeMode=%s, feeValue=%.6f, epsilon=%.2e}",
-                initialBalance, feeMode, feeValue, epsilon);
+        return String.format("TradingConfig{initialBalance=%s, feeMode=%s, feeValue=%s, epsilon=%s}",
+                Decimal.plain(initialBalance), feeMode, Decimal.plain(feeValue), Decimal.plain(epsilon));
     }
 }

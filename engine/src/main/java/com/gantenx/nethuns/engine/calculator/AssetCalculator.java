@@ -3,6 +3,7 @@ package com.gantenx.nethuns.engine.calculator;
 import static com.gantenx.nethuns.commons.constant.Constants.FEE;
 import static com.gantenx.nethuns.commons.enums.Side.BUY;
 import static com.gantenx.nethuns.commons.enums.Side.SELL;
+import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -10,20 +11,21 @@ import java.util.TreeMap;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.CollectionUtils;
+import com.gantenx.nethuns.commons.utils.Decimal;
 import com.gantenx.nethuns.engine.model.Order;
 
 public class AssetCalculator {
 
-    public static Map<Long, Double> calculateAssetMap(Map<Symbol, Map<Long, Candle>> klineMap, List<Long> timestampList,
-            List<Order> orders, double init) {
+    public static Map<Long, BigDecimal> calculateAssetMap(Map<Symbol, Map<Long, Candle>> klineMap, List<Long> timestampList,
+            List<Order> orders, BigDecimal init) {
         // 参数验证
-        if (CollectionUtils.isEmpty(timestampList) || klineMap == null || init < 0) {
+        if (CollectionUtils.isEmpty(timestampList) || klineMap == null || init == null || Decimal.isNegative(init)) {
             throw new IllegalArgumentException("Invalid input parameters");
         }
 
-        Map<Long, Double> assetMap = new TreeMap<>();
-        double currentBalance = init;
-        Map<Symbol, Double> currentPosition = new HashMap<>();
+        Map<Long, BigDecimal> assetMap = new TreeMap<>();
+        BigDecimal currentBalance = init;
+        Map<Symbol, BigDecimal> currentPosition = new HashMap<>();
 
         // 设置初始资产
         Long startTimestamp = timestampList.get(0);
@@ -39,39 +41,41 @@ public class AssetCalculator {
             if (!CollectionUtils.isEmpty(orderList)) {
                 for (Order order : orderList) {
                     Symbol symbol = order.getSymbol();
-                    double price = order.getPrice();
-                    double quantity = order.getQuantity();
-                    double fee = price * quantity * FEE;
+                    BigDecimal price = order.getPrice();
+                    BigDecimal quantity = order.getQuantity();
+                    BigDecimal fee = Decimal.multiply(Decimal.multiply(price, quantity), FEE);
 
                     if (order.getType() == BUY) {
-                        currentBalance -= (price * quantity + fee);
-                        currentPosition.merge(symbol, quantity, Double::sum);
+                        currentBalance = Decimal.subtract(currentBalance, Decimal.add(Decimal.multiply(price, quantity), fee));
+                        currentPosition.merge(symbol, quantity, Decimal::add);
                     } else if (order.getType() == SELL) {
-                        currentBalance += (price * quantity - fee);
-                        currentPosition.merge(symbol, -quantity, Double::sum);
+                        currentBalance = Decimal.add(currentBalance, Decimal.subtract(Decimal.multiply(price, quantity), fee));
+                        currentPosition.merge(symbol, Decimal.negate(quantity), Decimal::add);
                     }
                 }
             }
 
             // 计算当天的持仓市值
-            double assetOfPosition = calculatePositionAsset(currentPosition, klineMap, timestamp);
+            BigDecimal assetOfPosition = calculatePositionAsset(currentPosition, klineMap, timestamp);
             // 更新当天的总资产
-            assetMap.put(timestamp, assetOfPosition + currentBalance);
+            assetMap.put(timestamp, Decimal.add(assetOfPosition, currentBalance));
         }
         return assetMap;
     }
 
     // 抽取持仓市值计算逻辑
-    private static double calculatePositionAsset(Map<Symbol, Double> positions, Map<Symbol, Map<Long, Candle>> klineMap,
-            long timestamp) {
-        return positions.entrySet().stream().mapToDouble(entry -> {
+    private static BigDecimal calculatePositionAsset(Map<Symbol, BigDecimal> positions,
+            Map<Symbol, Map<Long, Candle>> klineMap, long timestamp) {
+        BigDecimal total = Decimal.ZERO;
+        for (Map.Entry<Symbol, BigDecimal> entry : positions.entrySet()) {
             Symbol symbol = entry.getKey();
-            double quantity = entry.getValue();
+            BigDecimal quantity = entry.getValue();
             Candle kline = CollectionUtils.get(klineMap, symbol, timestamp);
             if (kline == null) {
                 throw new IllegalStateException("No kline data found for " + symbol + " at " + timestamp);
             }
-            return kline.getClose() * quantity;
-        }).sum();
+            total = Decimal.add(total, Decimal.multiply(kline.getClose(), quantity));
+        }
+        return total;
     }
 }

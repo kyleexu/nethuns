@@ -1,5 +1,6 @@
 package com.gantenx.nethuns.report;
 
+import java.math.BigDecimal;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -22,6 +23,7 @@ import com.gantenx.nethuns.commons.enums.Side;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DateUtils;
+import com.gantenx.nethuns.commons.utils.Decimal;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.export.ReportPayloadBuilder;
 import com.gantenx.nethuns.engine.model.Order;
@@ -233,7 +235,7 @@ public class ReportCatalog {
             CompiledStrategy compiled = StrategyCompiler.compile(request, klineMap, config);
             payload.setCandles(ReportPayloadBuilder.candleRows(klineMap));
             payload.setIndicators(ReportPayloadBuilder.indicatorRows(compiled.getChartIndicators()));
-            double initial = stored.getInitialBalance() == null ? 0.0 : stored.getInitialBalance();
+            BigDecimal initial = stored.getInitialBalance() == null ? Decimal.ZERO : stored.getInitialBalance();
             List<Order> orders = ordersFrom(stored.getSymbol(), payload.getOrders());
             payload.setEquity(ReportPayloadBuilder.equityRows(Symbol.valueOf(stored.getSymbol()), klineMap, orders,
                     initial));

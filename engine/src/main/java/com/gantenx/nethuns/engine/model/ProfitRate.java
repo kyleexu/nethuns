@@ -1,12 +1,13 @@
 package com.gantenx.nethuns.engine.model;
 
+import java.math.BigDecimal;
 import com.gantenx.nethuns.commons.enums.Symbol;
 
 public class ProfitRate {
     private Symbol symbol;
-    private double startPrice;
-    private double endPrice;
-    private double rate;
+    private BigDecimal startPrice;
+    private BigDecimal endPrice;
+    private BigDecimal rate;
     private long days;
 
     public Symbol getSymbol() {
@@ -17,27 +18,27 @@ public class ProfitRate {
         this.symbol = symbol;
     }
 
-    public double getStartPrice() {
+    public BigDecimal getStartPrice() {
         return startPrice;
     }
 
-    public void setStartPrice(double startPrice) {
+    public void setStartPrice(BigDecimal startPrice) {
         this.startPrice = startPrice;
     }
 
-    public double getRate() {
+    public BigDecimal getRate() {
         return rate;
     }
 
-    public void setRate(double rate) {
+    public void setRate(BigDecimal rate) {
         this.rate = rate;
     }
 
-    public double getEndPrice() {
+    public BigDecimal getEndPrice() {
         return endPrice;
     }
 
-    public void setEndPrice(double endPrice) {
+    public void setEndPrice(BigDecimal endPrice) {
         this.endPrice = endPrice;
     }
 

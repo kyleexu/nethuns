@@ -1,19 +1,21 @@
 package com.gantenx.nethuns;
 
+import java.math.BigDecimal;
+
 public class QuoteSnapshot {
 
     private final String symbol;
     private final String source;
-    private final double last;
-    private final Double open;
-    private final Double high;
-    private final Double low;
-    private final Double prevClose;
+    private final BigDecimal last;
+    private final BigDecimal open;
+    private final BigDecimal high;
+    private final BigDecimal low;
+    private final BigDecimal prevClose;
     private final long ts;
     private final boolean stale;
 
-    public QuoteSnapshot(String symbol, String source, double last, Double open, Double high, Double low,
-            Double prevClose, long ts, boolean stale) {
+    public QuoteSnapshot(String symbol, String source, BigDecimal last, BigDecimal open, BigDecimal high, BigDecimal low,
+            BigDecimal prevClose, long ts, boolean stale) {
         this.symbol = symbol;
         this.source = source;
         this.last = last;
@@ -33,23 +35,23 @@ public class QuoteSnapshot {
         return source;
     }
 
-    public double getLast() {
+    public BigDecimal getLast() {
         return last;
     }
 
-    public Double getOpen() {
+    public BigDecimal getOpen() {
         return open;
     }
 
-    public Double getHigh() {
+    public BigDecimal getHigh() {
         return high;
     }
 
-    public Double getLow() {
+    public BigDecimal getLow() {
         return low;
     }
 
-    public Double getPrevClose() {
+    public BigDecimal getPrevClose() {
         return prevClose;
     }
 

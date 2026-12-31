@@ -1,12 +1,14 @@
 package com.gantenx.nethuns;
 
 import static com.gantenx.nethuns.commons.enums.From.FUTU;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
+import com.gantenx.nethuns.commons.utils.Decimal;
 import com.gantenx.nethuns.source.binance.model.TickerPrice;
 import com.gantenx.nethuns.source.binance.restful.BinanceService;
 import com.gantenx.nethuns.source.futu.FutuService;
@@ -20,7 +22,7 @@ public class DefaultMarketData implements MarketData {
     }
 
     @Override
-    public double getLastPrice(Symbol symbol) {
+    public BigDecimal getLastPrice(Symbol symbol) {
         return getQuote(symbol).getLast();
     }
 
@@ -34,7 +36,8 @@ public class DefaultMarketData implements MarketData {
 
     private static QuoteSnapshot futuQuote(Symbol symbol) {
         FutuSnapshotResponse.Snapshot snapshot = FutuService.getSnapshot(symbol.getPath());
-        if (snapshot != null && snapshot.getLastPrice() != null && snapshot.getLastPrice() > 0) {
+        if (snapshot != null && snapshot.getLastPrice() != null
+                && Decimal.gt(snapshot.getLastPrice(), Decimal.ZERO)) {
             return new QuoteSnapshot(symbol.name(), symbol.getFrom().name(), snapshot.getLastPrice(),
                     snapshot.getOpenPrice(), snapshot.getHighPrice(), snapshot.getLowPrice(),
                     snapshot.getPrevClosePrice(), System.currentTimeMillis(), false);
@@ -45,7 +48,7 @@ public class DefaultMarketData implements MarketData {
     private static QuoteSnapshot binanceQuote(Symbol symbol) {
         try {
             TickerPrice ticker = BinanceService.getTicker24hr(symbol.getPath());
-            double last = Double.parseDouble(ticker.getLastPrice());
+            BigDecimal last = Decimal.of(ticker.getLastPrice());
             return new QuoteSnapshot(symbol.name(), symbol.getFrom().name(), last, parse(ticker.getOpenPrice()),
                     parse(ticker.getHighPrice()), parse(ticker.getLowPrice()), parse(ticker.getPrevClosePrice()),
                     System.currentTimeMillis(), false);
@@ -71,10 +74,10 @@ public class DefaultMarketData implements MarketData {
                 stale);
     }
 
-    private static Double parse(String raw) {
+    private static BigDecimal parse(String raw) {
         if (raw == null || raw.trim().isEmpty()) {
             return null;
         }
-        return Double.parseDouble(raw);
+        return Decimal.of(raw);
     }
 }

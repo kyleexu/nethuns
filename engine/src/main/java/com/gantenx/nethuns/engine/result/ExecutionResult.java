@@ -1,5 +1,7 @@
 package com.gantenx.nethuns.engine.result;
 
+import java.math.BigDecimal;
+import com.gantenx.nethuns.commons.utils.Decimal;
 import com.gantenx.nethuns.engine.model.TradeRecord;
 
 /**
@@ -48,28 +50,28 @@ public class ExecutionResult {
     /**
      * 获取盈利情况
      */
-    public double getProfitLoss() {
+    public BigDecimal getProfitLoss() {
         if (tradeRecord == null) {
-            return 0.0;
+            return Decimal.ZERO;
         }
-        return tradeRecord.getBalance() - tradeRecord.getInitialBalance();
+        return Decimal.subtract(tradeRecord.getBalance(), tradeRecord.getInitialBalance());
     }
 
     /**
      * 获取收益率
      */
-    public double getReturnRate() {
-        if (tradeRecord == null || tradeRecord.getInitialBalance() <= 0) {
-            return 0.0;
+    public BigDecimal getReturnRate() {
+        if (tradeRecord == null || Decimal.le(Decimal.nz(tradeRecord.getInitialBalance()), Decimal.ZERO)) {
+            return Decimal.ZERO;
         }
-        return (getProfitLoss() / tradeRecord.getInitialBalance()) * 100;
+        return Decimal.percent(getProfitLoss(), tradeRecord.getInitialBalance());
     }
 
     /**
      * 是否盈利
      */
     public boolean isProfitable() {
-        return getProfitLoss() > 0;
+        return Decimal.isPositive(getProfitLoss());
     }
 
     /**
@@ -84,11 +86,11 @@ public class ExecutionResult {
 
         if (tradeRecord != null) {
             report.append("=== Financial Results ===\n");
-            report.append(String.format("Initial Balance: %.2f\n", tradeRecord.getInitialBalance()));
-            report.append(String.format("Final Balance: %.2f\n", tradeRecord.getBalance()));
-            report.append(String.format("Profit/Loss: %.2f\n", getProfitLoss()));
-            report.append(String.format("Return Rate: %.2f%%\n", getReturnRate()));
-            report.append(String.format("Total Fees: %.2f\n", tradeRecord.getFeeCount()));
+            report.append(String.format("Initial Balance: %s\n", Decimal.plain(tradeRecord.getInitialBalance())));
+            report.append(String.format("Final Balance: %s\n", Decimal.plain(tradeRecord.getBalance())));
+            report.append(String.format("Profit/Loss: %s\n", Decimal.plain(getProfitLoss())));
+            report.append(String.format("Return Rate: %s%%\n", Decimal.plain(getReturnRate())));
+            report.append(String.format("Total Fees: %s\n", Decimal.plain(tradeRecord.getFeeCount())));
             report.append("\n");
 
             report.append("=== Trading Activity ===\n");
@@ -104,7 +106,8 @@ public class ExecutionResult {
             report.append(String.format("Execution Duration: %dms\n", statistics.getExecutionDuration()));
             report.append(String.format("Time Steps: %d\n", statistics.getTimeSteps()));
             report.append(String.format("Decision Distribution: %s\n", statistics.getDecisionDistribution()));
-            report.append(String.format("Trade Success Rate: %.2f%%\n", statistics.getTradeSuccessRate() * 100));
+            report.append(String.format("Trade Success Rate: %s%%\n",
+                    Decimal.plain(Decimal.multiply(statistics.getTradeSuccessRate(), Decimal.HUNDRED))));
 
             if (statistics.getErrorCount() > 0) {
                 report.append(String.format("Errors Encountered: %d\n", statistics.getErrorCount()));
@@ -116,7 +119,8 @@ public class ExecutionResult {
 
     @Override
     public String toString() {
-        return String.format("ExecutionResult{successful=%s, profit=%.2f, return=%.2f%%, duration=%dms}", successful,
-                getProfitLoss(), getReturnRate(), statistics != null ? statistics.getExecutionDuration() : 0);
+        return String.format("ExecutionResult{successful=%s, profit=%s, return=%s%%, duration=%dms}", successful,
+                Decimal.plain(getProfitLoss()), Decimal.plain(getReturnRate()),
+                statistics != null ? statistics.getExecutionDuration() : 0);
     }
 }

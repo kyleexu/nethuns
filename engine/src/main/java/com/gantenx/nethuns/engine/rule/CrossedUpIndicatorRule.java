@@ -1,5 +1,6 @@
 package com.gantenx.nethuns.engine.rule;
 
+import java.math.BigDecimal;
 import java.util.Objects;
 import com.gantenx.nethuns.engine.indicator.ConstantIndicator;
 import com.gantenx.nethuns.engine.indicator.CrossIndicator;
@@ -22,7 +23,7 @@ public class CrossedUpIndicatorRule extends AbstractRule {
      * @param indicator the indicator
      * @param threshold the threshold
      */
-    public CrossedUpIndicatorRule(Indicator<Double> indicator, Double threshold) {
+    public CrossedUpIndicatorRule(Indicator<BigDecimal> indicator, BigDecimal threshold) {
         this(indicator, new ConstantIndicator<>(indicator.getKlineMap(), threshold));
     }
 
@@ -32,7 +33,7 @@ public class CrossedUpIndicatorRule extends AbstractRule {
      * @param first  the first indicator
      * @param second the second indicator
      */
-    public CrossedUpIndicatorRule(Indicator<Double> first, Indicator<Double> second) {
+    public CrossedUpIndicatorRule(Indicator<BigDecimal> first, Indicator<BigDecimal> second) {
         this.cross = new CrossIndicator(second, first);
     }
 
@@ -57,14 +58,14 @@ public class CrossedUpIndicatorRule extends AbstractRule {
     /**
      * @return the initial lower indicator
      */
-    public Indicator<Double> getLow() {
+    public Indicator<BigDecimal> getLow() {
         return cross.getLow();
     }
 
     /**
      * @return the initial upper indicator
      */
-    public Indicator<Double> getUp() {
+    public Indicator<BigDecimal> getUp() {
         return cross.getUp();
     }
 }

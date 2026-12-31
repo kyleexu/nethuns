@@ -1,5 +1,6 @@
 package com.gantenx.nethuns.source.futu;
 
+import java.math.BigDecimal;
 import java.util.List;
 import com.google.gson.annotations.SerializedName;
 
@@ -68,11 +69,11 @@ public class FutuKlineResponse {
         private Integer date;
         @SerializedName("time_key")
         private Long timeKey;
-        private Double open;
-        private Double high;
-        private Double low;
-        private Double close;
-        private Double volume;
+        private BigDecimal open;
+        private BigDecimal high;
+        private BigDecimal low;
+        private BigDecimal close;
+        private BigDecimal volume;
 
         public Integer getDate() {
             return date;
@@ -82,23 +83,23 @@ public class FutuKlineResponse {
             return timeKey;
         }
 
-        public Double getOpen() {
+        public BigDecimal getOpen() {
             return open;
         }
 
-        public Double getHigh() {
+        public BigDecimal getHigh() {
             return high;
         }
 
-        public Double getLow() {
+        public BigDecimal getLow() {
             return low;
         }
 
-        public Double getClose() {
+        public BigDecimal getClose() {
             return close;
         }
 
-        public Double getVolume() {
+        public BigDecimal getVolume() {
             return volume;
         }
     }

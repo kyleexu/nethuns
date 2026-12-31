@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -24,6 +25,7 @@ import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DateUtils;
+import com.gantenx.nethuns.commons.utils.Decimal;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.when;
@@ -51,7 +53,8 @@ class ApiIntegrationTest {
         mockMvc.perform(get("/api/klines").param("symbol", "QQQUSD").param("start", "20240101").param("end", "20240110"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.candles", hasSize(greaterThan(0))));
         when(marketData.getQuote(Symbol.QQQUSD)).thenReturn(
-                new com.gantenx.nethuns.QuoteSnapshot("QQQUSD", "FUTU", 101.5, 100.0, 102.0, 99.5, 100.5, 1L, false));
+                new com.gantenx.nethuns.QuoteSnapshot("QQQUSD", "FUTU", Decimal.of("101.5"), Decimal.of(100),
+                        Decimal.of(102), Decimal.of("99.5"), Decimal.of("100.5"), 1L, false));
         mockMvc.perform(get("/api/quote").param("symbol", "QQQUSD")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.symbol").value("QQQUSD")).andExpect(jsonPath("$.last").value(101.5))
                 .andExpect(jsonPath("$.source").value("FUTU")).andExpect(jsonPath("$.stale").value(false));
@@ -231,7 +234,7 @@ class ApiIntegrationTest {
     void paperSessionStartsAndStops() throws Exception {
         when(marketData.getKLineMap(any(Symbol.class), any(Period.class), anyLong(), anyLong()))
                 .thenReturn(sampleKlines());
-        when(marketData.getLastPrice(any(Symbol.class))).thenReturn(100.0);
+        when(marketData.getLastPrice(any(Symbol.class))).thenReturn(Decimal.of(100));
 
         mockMvc.perform(post("/api/paper/sessions").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"symbol\":\"QQQUSD\",\"pollSeconds\":60}")).andExpect(status().isBadRequest());
@@ -421,8 +424,9 @@ class ApiIntegrationTest {
         long end = System.currentTimeMillis();
         for (int i = 0; i < 8; i++) {
             long timestamp = end - (7 - i) * 3600_000L;
-            double close = 100.0 + i;
-            klines.put(timestamp, new Candle(timestamp, close, close + 1, close - 1, close, 1000));
+            BigDecimal close = Decimal.of(100 + i);
+            klines.put(timestamp, new Candle(timestamp, close, Decimal.add(close, Decimal.ONE),
+                    Decimal.subtract(close, Decimal.ONE), close, Decimal.of(1000)));
         }
         return klines;
     }
@@ -432,8 +436,9 @@ class ApiIntegrationTest {
         long start = DateUtils.getTimestamp("20240101");
         for (int i = 0; i < 20; i++) {
             long timestamp = start + i * 86_400_000L;
-            double close = 100.0 - i;
-            klines.put(timestamp, new Candle(timestamp, close, close + 1, close - 1, close, 1000));
+            BigDecimal close = Decimal.of(100 - i);
+            klines.put(timestamp, new Candle(timestamp, close, Decimal.add(close, Decimal.ONE),
+                    Decimal.subtract(close, Decimal.ONE), close, Decimal.of(1000)));
         }
         return klines;
     }

@@ -1,16 +1,18 @@
 package com.gantenx.nethuns.engine.indicator;
 
+import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.Map;
+import com.gantenx.nethuns.commons.utils.Decimal;
 import com.gantenx.nethuns.engine.indicator.base.AbstractIndicator;
 import com.gantenx.nethuns.engine.indicator.base.Indicator;
 
 public class CrossIndicator extends AbstractIndicator<Boolean> {
 
-    private final Indicator<Double> up;
-    private final Indicator<Double> low;
+    private final Indicator<BigDecimal> up;
+    private final Indicator<BigDecimal> low;
 
-    public CrossIndicator(Indicator<Double> up, Indicator<Double> low) {
+    public CrossIndicator(Indicator<BigDecimal> up, Indicator<BigDecimal> low) {
         super(up.getKlineMap());
         this.low = low;
         this.up = up;
@@ -32,12 +34,12 @@ public class CrossIndicator extends AbstractIndicator<Boolean> {
         Map<Long, Boolean> resultMap = new HashMap<>();
 
         // 用于跟踪上一个时间点的差值
-        Double previousDelta = null;
+        BigDecimal previousDelta = null;
 
         for (Long timestamp : super.getTimestamps()) {
             // 获取上轨和下轨的值
-            Double upValue = up.getValue(timestamp);
-            Double lowValue = low.getValue(timestamp);
+            BigDecimal upValue = up.getValue(timestamp);
+            BigDecimal lowValue = low.getValue(timestamp);
 
             // 如果值为空，直接标记为 false，并重置状态
             if (upValue == null || lowValue == null) {
@@ -47,14 +49,14 @@ public class CrossIndicator extends AbstractIndicator<Boolean> {
             }
 
             // 当前差值
-            double delta = upValue - lowValue;
+            BigDecimal delta = Decimal.subtract(upValue, lowValue);
 
-            if (delta > 0) {
+            if (Decimal.isPositive(delta)) {
                 // 上轨大于下轨，无交叉
                 resultMap.put(timestamp, false);
             } else {
                 // 检查是否从正变为负，判断是否发生交叉
-                boolean isCrossed = previousDelta == null || previousDelta > 0;
+                boolean isCrossed = previousDelta == null || Decimal.isPositive(previousDelta);
                 resultMap.put(timestamp, isCrossed);
             }
 
@@ -65,11 +67,11 @@ public class CrossIndicator extends AbstractIndicator<Boolean> {
         return resultMap;
     }
 
-    public Indicator<Double> getLow() {
+    public Indicator<BigDecimal> getLow() {
         return low;
     }
 
-    public Indicator<Double> getUp() {
+    public Indicator<BigDecimal> getUp() {
         return up;
     }
 

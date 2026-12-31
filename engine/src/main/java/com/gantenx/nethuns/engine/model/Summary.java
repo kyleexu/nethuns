@@ -1,48 +1,50 @@
 package com.gantenx.nethuns.engine.model;
 
+import java.math.BigDecimal;
+
 public class Summary {
 
-    private double initialBalance;
-    private double finalBalance;
-    private double returnPct;
-    private double fees;
+    private BigDecimal initialBalance;
+    private BigDecimal finalBalance;
+    private BigDecimal returnPct;
+    private BigDecimal fees;
     private int orderCount;
     private int tradeCount;
     private int winCount;
     private int lossCount;
-    private double winRate;
-    private double buyHoldReturnPct;
-    private double maxDrawdownPct;
+    private BigDecimal winRate;
+    private BigDecimal buyHoldReturnPct;
+    private BigDecimal maxDrawdownPct;
 
-    public double getInitialBalance() {
+    public BigDecimal getInitialBalance() {
         return initialBalance;
     }
 
-    public void setInitialBalance(double initialBalance) {
+    public void setInitialBalance(BigDecimal initialBalance) {
         this.initialBalance = initialBalance;
     }
 
-    public double getFinalBalance() {
+    public BigDecimal getFinalBalance() {
         return finalBalance;
     }
 
-    public void setFinalBalance(double finalBalance) {
+    public void setFinalBalance(BigDecimal finalBalance) {
         this.finalBalance = finalBalance;
     }
 
-    public double getReturnPct() {
+    public BigDecimal getReturnPct() {
         return returnPct;
     }
 
-    public void setReturnPct(double returnPct) {
+    public void setReturnPct(BigDecimal returnPct) {
         this.returnPct = returnPct;
     }
 
-    public double getFees() {
+    public BigDecimal getFees() {
         return fees;
     }
 
-    public void setFees(double fees) {
+    public void setFees(BigDecimal fees) {
         this.fees = fees;
     }
 
@@ -78,27 +80,27 @@ public class Summary {
         this.lossCount = lossCount;
     }
 
-    public double getWinRate() {
+    public BigDecimal getWinRate() {
         return winRate;
     }
 
-    public void setWinRate(double winRate) {
+    public void setWinRate(BigDecimal winRate) {
         this.winRate = winRate;
     }
 
-    public double getBuyHoldReturnPct() {
+    public BigDecimal getBuyHoldReturnPct() {
         return buyHoldReturnPct;
     }
 
-    public void setBuyHoldReturnPct(double buyHoldReturnPct) {
+    public void setBuyHoldReturnPct(BigDecimal buyHoldReturnPct) {
         this.buyHoldReturnPct = buyHoldReturnPct;
     }
 
-    public double getMaxDrawdownPct() {
+    public BigDecimal getMaxDrawdownPct() {
         return maxDrawdownPct;
     }
 
-    public void setMaxDrawdownPct(double maxDrawdownPct) {
+    public void setMaxDrawdownPct(BigDecimal maxDrawdownPct) {
         this.maxDrawdownPct = maxDrawdownPct;
     }
 }

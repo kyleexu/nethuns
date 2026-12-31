@@ -1,19 +1,21 @@
 package com.gantenx.nethuns.engine.indicator;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import com.gantenx.nethuns.commons.model.Candle;
+import com.gantenx.nethuns.commons.utils.Decimal;
 
 public final class EmaCalculator {
 
     private EmaCalculator() {}
 
-    public static Map<Long, Double> calculate(Map<Long, ?> data, int period) {
+    public static Map<Long, BigDecimal> calculate(Map<Long, ?> data, int period) {
         IndicatorSupport.requirePeriod(period);
-        Map<Long, Double> emaMap = new TreeMap<Long, Double>();
+        Map<Long, BigDecimal> emaMap = new TreeMap<Long, BigDecimal>();
         if (data == null || data.isEmpty()) {
             return emaMap;
         }
@@ -24,25 +26,29 @@ public final class EmaCalculator {
             return emaMap;
         }
 
-        double sum = 0.0;
+        BigDecimal sum = Decimal.ZERO;
         for (int i = 0; i < period; i++) {
-            sum += numericValue(data.get(timestamps.get(i)));
+            sum = Decimal.add(sum, numericValue(data.get(timestamps.get(i))));
         }
-        double previousEMA = sum / period;
+        BigDecimal previousEMA = Decimal.divide(sum, period);
         emaMap.put(timestamps.get(period - 1), previousEMA);
 
-        double multiplier = 2.0 / (period + 1);
+        BigDecimal multiplier = Decimal.divide(Decimal.TWO, Decimal.of(period + 1));
         for (int i = period; i < timestamps.size(); i++) {
-            double currentValue = numericValue(data.get(timestamps.get(i)));
-            previousEMA = (currentValue - previousEMA) * multiplier + previousEMA;
+            BigDecimal currentValue = numericValue(data.get(timestamps.get(i)));
+            previousEMA = Decimal.add(Decimal.multiply(Decimal.subtract(currentValue, previousEMA), multiplier),
+                    previousEMA);
             emaMap.put(timestamps.get(i), previousEMA);
         }
         return emaMap;
     }
 
-    private static double numericValue(Object obj) {
+    private static BigDecimal numericValue(Object obj) {
+        if (obj instanceof BigDecimal) {
+            return (BigDecimal) obj;
+        }
         if (obj instanceof Number) {
-            return ((Number) obj).doubleValue();
+            return Decimal.of((Number) obj);
         }
         if (obj instanceof Candle) {
             return ((Candle) obj).getClose();

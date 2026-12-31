@@ -6,6 +6,7 @@ import java.util.List;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
+import com.gantenx.nethuns.commons.utils.Decimal;
 import com.google.gson.Gson;
 
 @Repository
@@ -57,10 +58,10 @@ public class StrategyRepository {
                     strategy.setExit(spec.getExit());
                     strategy.setStopLossPct(spec.getStopLossPct());
                     strategy.setTakeProfitPct(spec.getTakeProfitPct());
-                    strategy.setBuyPct(spec.getBuyPct() == null ? 100.0 : spec.getBuyPct());
+                    strategy.setBuyPct(spec.getBuyPct() == null ? Decimal.HUNDRED : spec.getBuyPct());
                     strategy.setAddPct(spec.getAddPct() == null ? strategy.getBuyPct() : spec.getAddPct());
-                    strategy.setSellPct(spec.getSellPct() == null ? 100.0 : spec.getSellPct());
-                    strategy.setMaxPositionPct(spec.getMaxPositionPct() == null ? 100.0 : spec.getMaxPositionPct());
+                    strategy.setSellPct(spec.getSellPct() == null ? Decimal.HUNDRED : spec.getSellPct());
+                    strategy.setMaxPositionPct(spec.getMaxPositionPct() == null ? Decimal.HUNDRED : spec.getMaxPositionPct());
                     strategy.setTrailStopPct(spec.getTrailStopPct());
                 }
                 strategy.setCreatedAt(rs.getLong("created_at"));

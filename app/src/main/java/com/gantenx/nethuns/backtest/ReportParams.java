@@ -1,29 +1,31 @@
 package com.gantenx.nethuns.backtest;
 
+import java.math.BigDecimal;
+
 import java.util.List;
 
 public class ReportParams {
 
     private Integer rsiPeriod;
-    private Double rsiBuy;
-    private Double rsiSell;
-    private Double stopLossPct;
-    private Double takeProfitPct;
-    private Double trailStopPct;
-    private Double buyPct;
-    private Double addPct;
-    private Double sellPct;
-    private Double maxPositionPct;
+    private BigDecimal rsiBuy;
+    private BigDecimal rsiSell;
+    private BigDecimal stopLossPct;
+    private BigDecimal takeProfitPct;
+    private BigDecimal trailStopPct;
+    private BigDecimal buyPct;
+    private BigDecimal addPct;
+    private BigDecimal sellPct;
+    private BigDecimal maxPositionPct;
     private List<IndicatorSpec> indicators;
     private RuleSpec entry;
     private RuleSpec exit;
     private String strategyId;
     private String strategyName;
-    private Double initialBalance;
+    private BigDecimal initialBalance;
     private String feeTemplateId;
     private String feeTemplateName;
     private String feeMode;
-    private Double feeValue;
+    private BigDecimal feeValue;
 
     public Integer getRsiPeriod() {
         return rsiPeriod;
@@ -33,75 +35,75 @@ public class ReportParams {
         this.rsiPeriod = rsiPeriod;
     }
 
-    public Double getRsiBuy() {
+    public BigDecimal getRsiBuy() {
         return rsiBuy;
     }
 
-    public void setRsiBuy(Double rsiBuy) {
+    public void setRsiBuy(BigDecimal rsiBuy) {
         this.rsiBuy = rsiBuy;
     }
 
-    public Double getRsiSell() {
+    public BigDecimal getRsiSell() {
         return rsiSell;
     }
 
-    public void setRsiSell(Double rsiSell) {
+    public void setRsiSell(BigDecimal rsiSell) {
         this.rsiSell = rsiSell;
     }
 
-    public Double getStopLossPct() {
+    public BigDecimal getStopLossPct() {
         return stopLossPct;
     }
 
-    public void setStopLossPct(Double stopLossPct) {
+    public void setStopLossPct(BigDecimal stopLossPct) {
         this.stopLossPct = stopLossPct;
     }
 
-    public Double getTakeProfitPct() {
+    public BigDecimal getTakeProfitPct() {
         return takeProfitPct;
     }
 
-    public void setTakeProfitPct(Double takeProfitPct) {
+    public void setTakeProfitPct(BigDecimal takeProfitPct) {
         this.takeProfitPct = takeProfitPct;
     }
 
-    public Double getTrailStopPct() {
+    public BigDecimal getTrailStopPct() {
         return trailStopPct;
     }
 
-    public void setTrailStopPct(Double trailStopPct) {
+    public void setTrailStopPct(BigDecimal trailStopPct) {
         this.trailStopPct = trailStopPct;
     }
 
-    public Double getBuyPct() {
+    public BigDecimal getBuyPct() {
         return buyPct;
     }
 
-    public void setBuyPct(Double buyPct) {
+    public void setBuyPct(BigDecimal buyPct) {
         this.buyPct = buyPct;
     }
 
-    public Double getAddPct() {
+    public BigDecimal getAddPct() {
         return addPct;
     }
 
-    public void setAddPct(Double addPct) {
+    public void setAddPct(BigDecimal addPct) {
         this.addPct = addPct;
     }
 
-    public Double getSellPct() {
+    public BigDecimal getSellPct() {
         return sellPct;
     }
 
-    public void setSellPct(Double sellPct) {
+    public void setSellPct(BigDecimal sellPct) {
         this.sellPct = sellPct;
     }
 
-    public Double getMaxPositionPct() {
+    public BigDecimal getMaxPositionPct() {
         return maxPositionPct;
     }
 
-    public void setMaxPositionPct(Double maxPositionPct) {
+    public void setMaxPositionPct(BigDecimal maxPositionPct) {
         this.maxPositionPct = maxPositionPct;
     }
 
@@ -145,11 +147,11 @@ public class ReportParams {
         this.strategyName = strategyName;
     }
 
-    public Double getInitialBalance() {
+    public BigDecimal getInitialBalance() {
         return initialBalance;
     }
 
-    public void setInitialBalance(Double initialBalance) {
+    public void setInitialBalance(BigDecimal initialBalance) {
         this.initialBalance = initialBalance;
     }
 
@@ -177,11 +179,11 @@ public class ReportParams {
         this.feeMode = feeMode;
     }
 
-    public Double getFeeValue() {
+    public BigDecimal getFeeValue() {
         return feeValue;
     }
 
-    public void setFeeValue(Double feeValue) {
+    public void setFeeValue(BigDecimal feeValue) {
         this.feeValue = feeValue;
     }
 }

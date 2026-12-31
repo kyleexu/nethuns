@@ -1,5 +1,7 @@
 package com.gantenx.nethuns.engine.manager;
 
+import java.math.BigDecimal;
+import com.gantenx.nethuns.commons.utils.Decimal;
 import com.gantenx.nethuns.engine.exception.InsufficientFundsException;
 
 /**
@@ -8,9 +10,9 @@ import com.gantenx.nethuns.engine.exception.InsufficientFundsException;
  */
 public class BalanceManager {
 
-    private double balance;
-    private final double initialBalance;
-    private final double epsilon;
+    private BigDecimal balance;
+    private final BigDecimal initialBalance;
+    private final BigDecimal epsilon;
 
     /**
      * 构造器
@@ -18,11 +20,11 @@ public class BalanceManager {
      * @param initialBalance 初始余额
      * @param epsilon        精度值
      */
-    public BalanceManager(double initialBalance, double epsilon) {
-        if (initialBalance <= 0) {
+    public BalanceManager(BigDecimal initialBalance, BigDecimal epsilon) {
+        if (initialBalance == null || Decimal.le(initialBalance, Decimal.ZERO)) {
             throw new IllegalArgumentException("Initial balance must be positive");
         }
-        if (epsilon <= 0) {
+        if (epsilon == null || Decimal.le(epsilon, Decimal.ZERO)) {
             throw new IllegalArgumentException("Epsilon must be positive");
         }
 
@@ -37,9 +39,9 @@ public class BalanceManager {
      * @param amount 需要的金额
      * @return true如果余额足够
      */
-    public boolean canAfford(double amount) {
+    public boolean canAfford(BigDecimal amount) {
         validateAmount(amount);
-        return balance + epsilon >= amount;
+        return Decimal.ge(Decimal.add(balance, epsilon), amount);
     }
 
     /**
@@ -48,13 +50,13 @@ public class BalanceManager {
      * @param amount 扣除的金额
      * @throws InsufficientFundsException 如果余额不足
      */
-    public void deduct(double amount) {
+    public void deduct(BigDecimal amount) {
         validateAmount(amount);
         if (!canAfford(amount)) {
-            throw new InsufficientFundsException(
-                    String.format("Insufficient funds. Required: %.2f, Available: %.2f", amount, balance));
+            throw new InsufficientFundsException(String.format("Insufficient funds. Required: %s, Available: %s",
+                    Decimal.plain(amount), Decimal.plain(balance)));
         }
-        balance -= amount;
+        balance = Decimal.subtract(balance, amount);
     }
 
     /**
@@ -62,9 +64,9 @@ public class BalanceManager {
      *
      * @param amount 增加的金额
      */
-    public void add(double amount) {
+    public void add(BigDecimal amount) {
         validateAmount(amount);
-        balance += amount;
+        balance = Decimal.add(balance, amount);
     }
 
     /**
@@ -72,7 +74,7 @@ public class BalanceManager {
      *
      * @return 当前余额
      */
-    public double getBalance() {
+    public BigDecimal getBalance() {
         return balance;
     }
 
@@ -81,7 +83,7 @@ public class BalanceManager {
      *
      * @return 初始余额
      */
-    public double getInitialBalance() {
+    public BigDecimal getInitialBalance() {
         return initialBalance;
     }
 
@@ -90,8 +92,8 @@ public class BalanceManager {
      *
      * @return 当前余额与初始余额的差值
      */
-    public double getProfitLoss() {
-        return balance - initialBalance;
+    public BigDecimal getProfitLoss() {
+        return Decimal.subtract(balance, initialBalance);
     }
 
     /**
@@ -99,25 +101,22 @@ public class BalanceManager {
      *
      * @return 盈亏比例（百分比）
      */
-    public double getProfitLossRate() {
-        return (balance - initialBalance) / initialBalance * 100;
+    public BigDecimal getProfitLossRate() {
+        return Decimal.percent(Decimal.subtract(balance, initialBalance), initialBalance);
     }
 
     /**
      * 验证金额有效性
      */
-    private void validateAmount(double amount) {
-        if (amount < 0) {
+    private void validateAmount(BigDecimal amount) {
+        if (amount == null || Decimal.isNegative(amount)) {
             throw new IllegalArgumentException("Amount cannot be negative: " + amount);
-        }
-        if (Double.isNaN(amount) || Double.isInfinite(amount)) {
-            throw new IllegalArgumentException("Amount must be a valid number: " + amount);
         }
     }
 
     @Override
     public String toString() {
-        return String.format("BalanceManager{balance=%.2f, initial=%.2f, P&L=%.2f(%.2f%%)}", balance, initialBalance,
-                getProfitLoss(), getProfitLossRate());
+        return String.format("BalanceManager{balance=%s, initial=%s, P&L=%s(%s%%)}", Decimal.plain(balance),
+                Decimal.plain(initialBalance), Decimal.plain(getProfitLoss()), Decimal.plain(getProfitLossRate()));
     }
 }

@@ -1,7 +1,9 @@
 package com.gantenx.nethuns.engine.result;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import com.gantenx.nethuns.commons.utils.Decimal;
 import com.gantenx.nethuns.engine.executor.strategy.TradingDecision;
 
 /**
@@ -127,9 +129,10 @@ public class ExecutionStatistics {
     /**
      * 获取交易成功率
      */
-    public double getTradeSuccessRate() {
+    public BigDecimal getTradeSuccessRate() {
         int totalActionDecisions = buyDecisions + sellDecisions;
-        return totalActionDecisions > 0 ? (double) tradeCount / totalActionDecisions : 0.0;
+        return totalActionDecisions > 0 ? Decimal.divide(Decimal.of(tradeCount), Decimal.of(totalActionDecisions))
+                : Decimal.ZERO;
     }
 
     /**
@@ -141,17 +144,18 @@ public class ExecutionStatistics {
             return "No decisions recorded";
         }
 
-        return String.format("Buy: %d (%.1f%%), Sell: %d (%.1f%%), Hold: %d (%.1f%%)", buyDecisions,
-                (buyDecisions * 100.0 / total), sellDecisions, (sellDecisions * 100.0 / total), holdDecisions,
-                (holdDecisions * 100.0 / total));
+        return String.format("Buy: %d (%s%%), Sell: %d (%s%%), Hold: %d (%s%%)", buyDecisions,
+                Decimal.plain(Decimal.percent(Decimal.of(buyDecisions), Decimal.of(total))), sellDecisions,
+                Decimal.plain(Decimal.percent(Decimal.of(sellDecisions), Decimal.of(total))), holdDecisions,
+                Decimal.plain(Decimal.percent(Decimal.of(holdDecisions), Decimal.of(total))));
     }
 
     @Override
     public String toString() {
         return String.format(
                 "ExecutionStatistics{duration=%dms, timeSteps=%d, trades=%d, "
-                        + "decisions=[buy=%d, sell=%d, hold=%d], errors=%d, successRate=%.2f%%}",
+                        + "decisions=[buy=%d, sell=%d, hold=%d], errors=%d, successRate=%s%%}",
                 getExecutionDuration(), timeSteps, tradeCount, buyDecisions, sellDecisions, holdDecisions, errorCount,
-                getTradeSuccessRate() * 100);
+                Decimal.plain(Decimal.multiply(getTradeSuccessRate(), Decimal.HUNDRED)));
     }
 }

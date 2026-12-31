@@ -3,6 +3,7 @@ package com.gantenx.nethuns.report;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -22,6 +23,7 @@ import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DateUtils;
+import com.gantenx.nethuns.commons.utils.Decimal;
 import com.gantenx.nethuns.config.DatabaseConfig;
 import com.gantenx.nethuns.config.ReportProperties;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
@@ -54,8 +56,8 @@ class ReportCatalogTest {
             }
 
             @Override
-            public double getLastPrice(Symbol symbol) {
-                return 100.0;
+            public BigDecimal getLastPrice(Symbol symbol) {
+                return Decimal.of(100);
             }
 
             @Override
@@ -128,11 +130,11 @@ class ReportCatalogTest {
         request.setEndDate("20240120");
         request.setStrategy("RSI");
         request.setRsiPeriod(6);
-        request.setRsiBuy(30.0);
-        request.setRsiSell(70.0);
-        request.setInitialBalance(10000.0);
+        request.setRsiBuy(Decimal.of(30));
+        request.setRsiSell(Decimal.of(70));
+        request.setInitialBalance(Decimal.of(10000));
         request.setFeeMode("RATE");
-        request.setFeeValue(0.001);
+        request.setFeeValue(Decimal.of("0.001"));
         return request;
     }
 
@@ -141,8 +143,9 @@ class ReportCatalogTest {
         long start = DateUtils.getTimestamp("20240101");
         for (int i = 0; i < 20; i++) {
             long timestamp = start + i * 86_400_000L;
-            double close = 100.0 - i;
-            map.put(timestamp, new Candle(timestamp, close, close + 1, close - 1, close, 1000));
+            BigDecimal close = Decimal.of(100 - i);
+            map.put(timestamp, new Candle(timestamp, close, Decimal.add(close, Decimal.ONE),
+                    Decimal.subtract(close, Decimal.ONE), close, Decimal.of(1000)));
         }
         return map;
     }

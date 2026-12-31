@@ -1,12 +1,14 @@
 package com.gantenx.nethuns.fee;
 
+import java.math.BigDecimal;
+
 public class FeeTemplate {
 
     private String id;
     private String name;
     private String market;
     private String feeMode;
-    private Double feeValue;
+    private BigDecimal feeValue;
     private Long createdAt;
     private Long updatedAt;
 
@@ -42,11 +44,11 @@ public class FeeTemplate {
         this.feeMode = feeMode;
     }
 
-    public Double getFeeValue() {
+    public BigDecimal getFeeValue() {
         return feeValue;
     }
 
-    public void setFeeValue(Double feeValue) {
+    public void setFeeValue(BigDecimal feeValue) {
         this.feeValue = feeValue;
     }
 

@@ -58,7 +58,7 @@ public class SimulatedBroker implements Broker {
     }
 
     @Override
-    public double getBalance() {
+    public java.math.BigDecimal getBalance() {
         return engine.getBalance();
     }
 

@@ -1,6 +1,7 @@
 package com.gantenx.nethuns.backtest;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -9,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DateUtils;
+import com.gantenx.nethuns.commons.utils.Decimal;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.executor.PaperResult;
 import com.gantenx.nethuns.engine.executor.PaperRuntime;
@@ -25,8 +27,8 @@ class SavedStrategyPaperConsistencyTest {
         BacktestRequest request = new BacktestRequest();
         request.setStrategy("RULES");
         request.setStrategyName("SMA cross");
-        request.setBuyPct(50.0);
-        request.setSellPct(100.0);
+        request.setBuyPct(Decimal.of(50));
+        request.setSellPct(Decimal.of(100));
         request.setIndicators(smaIndicators());
         request.setEntry(rule("crossUp", "fast", "slow"));
         request.setExit(rule("gt", "fast", 0));
@@ -76,11 +78,11 @@ class SavedStrategyPaperConsistencyTest {
     private static Map<Long, Candle> risingThenFalling() {
         Map<Long, Candle> klines = new LinkedHashMap<Long, Candle>();
         long start = DateUtils.getTimestamp("20240101");
-        double[] closes = {10, 9, 8, 9, 12, 14, 13, 10, 9, 11, 12, 8};
+        int[] closes = {10, 9, 8, 9, 12, 14, 13, 10, 9, 11, 12, 8};
         for (int i = 0; i < closes.length; i++) {
             long timestamp = start + i * 86_400_000L;
-            double close = closes[i];
-            klines.put(timestamp, new Candle(timestamp, close, close, close, close, 1));
+            BigDecimal close = Decimal.of(closes[i]);
+            klines.put(timestamp, new Candle(timestamp, close, close, close, close, Decimal.ONE));
         }
         return klines;
     }

@@ -1,5 +1,6 @@
 package com.gantenx.nethuns.engine.rule;
 
+import java.math.BigDecimal;
 import com.gantenx.nethuns.engine.indicator.base.Indicator;
 
 /**
@@ -7,7 +8,7 @@ import com.gantenx.nethuns.engine.indicator.base.Indicator;
  */
 public class IsFallingRule extends IsRisingRule {
 
-    public IsFallingRule(Indicator<Double> indicator) {
+    public IsFallingRule(Indicator<BigDecimal> indicator) {
         super(indicator);
     }
 

@@ -1,5 +1,6 @@
 package com.gantenx.nethuns.engine.export;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -12,6 +13,7 @@ import com.gantenx.nethuns.commons.model.IndicatorPoint;
 import com.gantenx.nethuns.commons.model.IndicatorSeries;
 import com.gantenx.nethuns.commons.model.SeriesPoint;
 import com.gantenx.nethuns.commons.utils.DateUtils;
+import com.gantenx.nethuns.commons.utils.Decimal;
 import com.gantenx.nethuns.engine.calculator.AssetCalculator;
 import com.gantenx.nethuns.engine.calculator.ProfitCalculator;
 import com.gantenx.nethuns.engine.model.Order;
@@ -31,61 +33,63 @@ public final class ReportPayloadBuilder {
 
     public static Summary buildSummary(Symbol symbol, Map<Long, Candle> klineMap, List<Long> timestamps,
             TradeRecord tradeRecord) {
-        double initial = tradeRecord == null ? 0.0 : tradeRecord.getInitialBalance();
+        BigDecimal initial = tradeRecord == null ? Decimal.ZERO : Decimal.nz(tradeRecord.getInitialBalance());
         return buildSummary(symbol, klineMap, timestamps, tradeRecord,
                 equityMap(symbol, klineMap, timestamps, tradeRecord, initial));
     }
 
     static Summary buildSummary(Symbol symbol, Map<Long, Candle> klineMap, List<Long> timestamps,
-            TradeRecord tradeRecord, Map<Long, Double> equityMap) {
+            TradeRecord tradeRecord, Map<Long, BigDecimal> equityMap) {
         Summary summary = new Summary();
-        double initial = tradeRecord == null ? 0.0 : tradeRecord.getInitialBalance();
-        double balance = tradeRecord == null ? 0.0 : tradeRecord.getBalance();
+        BigDecimal initial = tradeRecord == null ? Decimal.ZERO : Decimal.nz(tradeRecord.getInitialBalance());
+        BigDecimal balance = tradeRecord == null ? Decimal.ZERO : Decimal.nz(tradeRecord.getBalance());
         List<Trade> trades = tradeRecord == null || tradeRecord.getRecords() == null
                 ? Collections.<Trade>emptyList()
                 : tradeRecord.getRecords();
         int winCount = 0;
         int lossCount = 0;
         for (Trade trade : trades) {
-            if (trade.getProfit() > 0) {
+            if (Decimal.isPositive(trade.getProfit())) {
                 winCount++;
-            } else if (trade.getProfit() < 0) {
+            } else if (Decimal.isNegative(trade.getProfit())) {
                 lossCount++;
             }
         }
         summary.setInitialBalance(initial);
         summary.setFinalBalance(balance);
-        summary.setReturnPct(initial == 0.0 ? 0.0 : (balance - initial) / initial * 100);
-        summary.setFees(tradeRecord == null ? 0.0 : tradeRecord.getFeeCount());
+        summary.setReturnPct(Decimal.isZero(initial) ? Decimal.ZERO
+                : Decimal.percent(Decimal.subtract(balance, initial), initial));
+        summary.setFees(tradeRecord == null ? Decimal.ZERO : Decimal.nz(tradeRecord.getFeeCount()));
         summary.setOrderCount(tradeRecord == null || tradeRecord.getOrders() == null ? 0 : tradeRecord.getOrders().size());
         summary.setTradeCount(trades.size());
         summary.setWinCount(winCount);
         summary.setLossCount(lossCount);
-        summary.setWinRate(trades.isEmpty() ? 0.0 : winCount * 100.0 / trades.size());
+        summary.setWinRate(trades.isEmpty() ? Decimal.ZERO
+                : Decimal.percent(Decimal.of(winCount), Decimal.of(trades.size())));
         summary.setBuyHoldReturnPct(buyHoldReturnPct(symbol, klineMap, timestamps));
         summary.setMaxDrawdownPct(maxDrawdownPct(equityMap, initial));
         return summary;
     }
 
-    private static double buyHoldReturnPct(Symbol symbol, Map<Long, Candle> klineMap, List<Long> timestamps) {
+    private static BigDecimal buyHoldReturnPct(Symbol symbol, Map<Long, Candle> klineMap, List<Long> timestamps) {
         if (timestamps == null || timestamps.size() < 2) {
-            return 0.0;
+            return Decimal.ZERO;
         }
         try {
             List<ProfitRate> rates = ProfitCalculator.calculator(timestamps,
                     Collections.singletonMap(symbol, klineMap));
             if (rates.isEmpty()) {
-                return 0.0;
+                return Decimal.ZERO;
             }
-            return (rates.get(0).getRate() - 1.0) * 100.0;
+            return Decimal.multiply(Decimal.subtract(rates.get(0).getRate(), Decimal.ONE), Decimal.HUNDRED);
         } catch (RuntimeException e) {
-            return 0.0;
+            return Decimal.ZERO;
         }
     }
 
-    private static Map<Long, Double> equityMap(Symbol symbol, Map<Long, Candle> klineMap, List<Long> timestamps,
-            TradeRecord tradeRecord, double initial) {
-        if (timestamps == null || timestamps.isEmpty() || initial < 0) {
+    private static Map<Long, BigDecimal> equityMap(Symbol symbol, Map<Long, Candle> klineMap, List<Long> timestamps,
+            TradeRecord tradeRecord, BigDecimal initial) {
+        if (timestamps == null || timestamps.isEmpty() || initial == null || Decimal.isNegative(initial)) {
             return Collections.emptyMap();
         }
         List<Order> orders = tradeRecord == null || tradeRecord.getOrders() == null
@@ -99,42 +103,42 @@ public final class ReportPayloadBuilder {
         }
     }
 
-    private static Map<Long, Double> buyHoldEquityMap(Map<Long, Candle> klineMap, List<Long> timestamps,
-            double initial) {
-        Map<Long, Double> values = new LinkedHashMap<Long, Double>();
-        if (timestamps == null || timestamps.isEmpty() || initial <= 0) {
+    private static Map<Long, BigDecimal> buyHoldEquityMap(Map<Long, Candle> klineMap, List<Long> timestamps,
+            BigDecimal initial) {
+        Map<Long, BigDecimal> values = new LinkedHashMap<Long, BigDecimal>();
+        if (timestamps == null || timestamps.isEmpty() || initial == null || Decimal.le(initial, Decimal.ZERO)) {
             return values;
         }
         Candle first = klineMap.get(timestamps.get(0));
-        if (first == null || first.getClose() == 0.0) {
+        if (first == null || Decimal.isZero(first.getClose())) {
             return values;
         }
-        double startClose = first.getClose();
+        BigDecimal startClose = first.getClose();
         for (Long timestamp : timestamps) {
             Candle candle = klineMap.get(timestamp);
             if (candle == null) {
                 continue;
             }
-            values.put(timestamp, initial * candle.getClose() / startClose);
+            values.put(timestamp, Decimal.divide(Decimal.multiply(initial, candle.getClose()), startClose));
         }
         return values;
     }
 
-    private static double maxDrawdownPct(Map<Long, Double> equityMap, double initial) {
-        if (equityMap == null || equityMap.isEmpty() || initial <= 0) {
-            return 0.0;
+    private static BigDecimal maxDrawdownPct(Map<Long, BigDecimal> equityMap, BigDecimal initial) {
+        if (equityMap == null || equityMap.isEmpty() || initial == null || Decimal.le(initial, Decimal.ZERO)) {
+            return Decimal.ZERO;
         }
-        double peak = initial;
-        double maxDrawdown = 0.0;
-        for (Double value : equityMap.values()) {
+        BigDecimal peak = initial;
+        BigDecimal maxDrawdown = Decimal.ZERO;
+        for (BigDecimal value : equityMap.values()) {
             if (value == null) {
                 continue;
             }
-            if (value > peak) {
+            if (Decimal.gt(value, peak)) {
                 peak = value;
             }
-            if (peak > 0) {
-                maxDrawdown = Math.max(maxDrawdown, (peak - value) / peak * 100.0);
+            if (Decimal.isPositive(peak)) {
+                maxDrawdown = Decimal.max(maxDrawdown, Decimal.percent(Decimal.subtract(peak, value), peak));
             }
         }
         return maxDrawdown;
@@ -194,19 +198,19 @@ public final class ReportPayloadBuilder {
             row.setSellPrice(trade.getSellPrice());
             row.setQuantity(trade.getQuantity());
             row.setProfit(trade.getProfit());
-            row.setProfitRate(trade.getProfitRate() * 100);
+            row.setProfitRate(Decimal.multiply(trade.getProfitRate(), Decimal.HUNDRED));
             row.setHoldDays(trade.getHoldDays());
             trades.add(row);
         }
         return trades;
     }
 
-    public static List<IndicatorSeries> indicatorRows(Map<String, Map<Long, Double>> indicators) {
+    public static List<IndicatorSeries> indicatorRows(Map<String, Map<Long, BigDecimal>> indicators) {
         List<IndicatorSeries> series = new ArrayList<IndicatorSeries>();
         if (indicators == null || indicators.isEmpty()) {
             return series;
         }
-        for (Map.Entry<String, Map<Long, Double>> entry : indicators.entrySet()) {
+        for (Map.Entry<String, Map<Long, BigDecimal>> entry : indicators.entrySet()) {
             IndicatorSeries item = new IndicatorSeries();
             item.setName(entry.getKey());
             item.setValues(indicatorPoints(entry.getValue()));
@@ -216,7 +220,7 @@ public final class ReportPayloadBuilder {
     }
 
     public static List<SeriesPoint> equityRows(Symbol symbol, Map<Long, Candle> klineMap, List<Order> orders,
-            double initial) {
+            BigDecimal initial) {
         List<Long> timestamps = sortedTimestamps(klineMap);
         TradeRecord record = new TradeRecord();
         record.setOrders(orders);
@@ -224,7 +228,7 @@ public final class ReportPayloadBuilder {
         return toSeries(timestamps, equityMap(symbol, klineMap, timestamps, record, initial));
     }
 
-    public static List<SeriesPoint> buyHoldEquityRows(Map<Long, Candle> klineMap, double initial) {
+    public static List<SeriesPoint> buyHoldEquityRows(Map<Long, Candle> klineMap, BigDecimal initial) {
         List<Long> timestamps = sortedTimestamps(klineMap);
         return toSeries(timestamps, buyHoldEquityMap(klineMap, timestamps, initial));
     }
@@ -238,7 +242,7 @@ public final class ReportPayloadBuilder {
         return timestamps;
     }
 
-    private static List<IndicatorPoint> indicatorPoints(Map<Long, Double> values) {
+    private static List<IndicatorPoint> indicatorPoints(Map<Long, BigDecimal> values) {
         List<IndicatorPoint> points = new ArrayList<IndicatorPoint>();
         if (values == null || values.isEmpty()) {
             return points;
@@ -246,7 +250,7 @@ public final class ReportPayloadBuilder {
         List<Long> timestamps = new ArrayList<Long>(values.keySet());
         Collections.sort(timestamps);
         for (Long timestamp : timestamps) {
-            Double value = values.get(timestamp);
+            BigDecimal value = values.get(timestamp);
             if (value == null) {
                 continue;
             }
@@ -258,13 +262,13 @@ public final class ReportPayloadBuilder {
         return points;
     }
 
-    private static List<SeriesPoint> toSeries(List<Long> timestamps, Map<Long, Double> values) {
+    private static List<SeriesPoint> toSeries(List<Long> timestamps, Map<Long, BigDecimal> values) {
         List<SeriesPoint> series = new ArrayList<SeriesPoint>();
         if (timestamps == null || values == null) {
             return series;
         }
         for (Long timestamp : timestamps) {
-            Double value = values.get(timestamp);
+            BigDecimal value = values.get(timestamp);
             if (value == null) {
                 continue;
             }

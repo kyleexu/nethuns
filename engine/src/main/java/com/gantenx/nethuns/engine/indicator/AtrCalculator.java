@@ -1,55 +1,57 @@
 package com.gantenx.nethuns.engine.indicator;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.CollectionUtils;
+import com.gantenx.nethuns.commons.utils.Decimal;
 
 public final class AtrCalculator {
 
     private AtrCalculator() {}
 
-    public static Map<Long, Double> calculate(Map<Long, Candle> klineMap, int period) {
+    public static Map<Long, BigDecimal> calculate(Map<Long, Candle> klineMap, int period) {
         IndicatorSupport.requirePeriod(period);
-        Map<Long, Double> result = new TreeMap<Long, Double>();
+        Map<Long, BigDecimal> result = new TreeMap<Long, BigDecimal>();
         if (klineMap == null || klineMap.size() < period) {
             return result;
         }
 
         List<Long> timestamps = CollectionUtils.getTimestamps(klineMap);
-        double[] trueRanges = new double[timestamps.size()];
+        BigDecimal[] trueRanges = new BigDecimal[timestamps.size()];
         for (int i = 0; i < timestamps.size(); i++) {
             Candle candle = klineMap.get(timestamps.get(i));
             if (candle == null) {
                 return result;
             }
             if (i == 0) {
-                trueRanges[i] = candle.getHigh() - candle.getLow();
+                trueRanges[i] = Decimal.subtract(candle.getHigh(), candle.getLow());
             } else {
                 Candle previous = klineMap.get(timestamps.get(i - 1));
                 trueRanges[i] = trueRange(candle, previous.getClose());
             }
         }
 
-        double sum = 0.0;
+        BigDecimal sum = Decimal.ZERO;
         for (int i = 0; i < period; i++) {
-            sum += trueRanges[i];
+            sum = Decimal.add(sum, trueRanges[i]);
         }
-        double atr = sum / period;
+        BigDecimal atr = Decimal.divide(sum, period);
         result.put(timestamps.get(period - 1), atr);
 
         for (int i = period; i < timestamps.size(); i++) {
-            atr = ((atr * (period - 1)) + trueRanges[i]) / period;
+            atr = Decimal.divide(Decimal.add(Decimal.multiply(atr, Decimal.of(period - 1)), trueRanges[i]), period);
             result.put(timestamps.get(i), atr);
         }
         return result;
     }
 
-    static double trueRange(Candle candle, double previousClose) {
-        double highLow = candle.getHigh() - candle.getLow();
-        double highClose = Math.abs(candle.getHigh() - previousClose);
-        double lowClose = Math.abs(candle.getLow() - previousClose);
-        return Math.max(highLow, Math.max(highClose, lowClose));
+    static BigDecimal trueRange(Candle candle, BigDecimal previousClose) {
+        BigDecimal highLow = Decimal.subtract(candle.getHigh(), candle.getLow());
+        BigDecimal highClose = Decimal.abs(Decimal.subtract(candle.getHigh(), previousClose));
+        BigDecimal lowClose = Decimal.abs(Decimal.subtract(candle.getLow(), previousClose));
+        return Decimal.max(highLow, Decimal.max(highClose, lowClose));
     }
 }

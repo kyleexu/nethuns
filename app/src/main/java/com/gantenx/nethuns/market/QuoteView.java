@@ -1,16 +1,18 @@
 package com.gantenx.nethuns.market;
 
+import java.math.BigDecimal;
+
 public class QuoteView {
 
     private String symbol;
     private String source;
-    private double last;
-    private Double open;
-    private Double high;
-    private Double low;
-    private Double prevClose;
-    private Double change;
-    private Double changePct;
+    private BigDecimal last;
+    private BigDecimal open;
+    private BigDecimal high;
+    private BigDecimal low;
+    private BigDecimal prevClose;
+    private BigDecimal change;
+    private BigDecimal changePct;
     private long ts;
     private boolean stale;
 
@@ -30,59 +32,59 @@ public class QuoteView {
         this.source = source;
     }
 
-    public double getLast() {
+    public BigDecimal getLast() {
         return last;
     }
 
-    public void setLast(double last) {
+    public void setLast(BigDecimal last) {
         this.last = last;
     }
 
-    public Double getOpen() {
+    public BigDecimal getOpen() {
         return open;
     }
 
-    public void setOpen(Double open) {
+    public void setOpen(BigDecimal open) {
         this.open = open;
     }
 
-    public Double getHigh() {
+    public BigDecimal getHigh() {
         return high;
     }
 
-    public void setHigh(Double high) {
+    public void setHigh(BigDecimal high) {
         this.high = high;
     }
 
-    public Double getLow() {
+    public BigDecimal getLow() {
         return low;
     }
 
-    public void setLow(Double low) {
+    public void setLow(BigDecimal low) {
         this.low = low;
     }
 
-    public Double getPrevClose() {
+    public BigDecimal getPrevClose() {
         return prevClose;
     }
 
-    public void setPrevClose(Double prevClose) {
+    public void setPrevClose(BigDecimal prevClose) {
         this.prevClose = prevClose;
     }
 
-    public Double getChange() {
+    public BigDecimal getChange() {
         return change;
     }
 
-    public void setChange(Double change) {
+    public void setChange(BigDecimal change) {
         this.change = change;
     }
 
-    public Double getChangePct() {
+    public BigDecimal getChangePct() {
         return changePct;
     }
 
-    public void setChangePct(Double changePct) {
+    public void setChangePct(BigDecimal changePct) {
         this.changePct = changePct;
     }
 

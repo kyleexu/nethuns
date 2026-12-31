@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
+import com.gantenx.nethuns.commons.utils.Decimal;
 import com.gantenx.nethuns.engine.broker.AccountSnapshot;
 import com.gantenx.nethuns.engine.broker.Broker;
 import com.gantenx.nethuns.engine.broker.SimulatedBroker;
@@ -31,7 +32,7 @@ public class TradeExecutor {
     private final TradingStrategy strategy;
     private final ExecutorConfig config;
 
-    private final Map<String, Map<Long, Double>> chartIndicators = new LinkedHashMap<>();
+    private final Map<String, Map<Long, java.math.BigDecimal>> chartIndicators = new LinkedHashMap<>();
 
     private final Symbol symbol;
     private final Map<Long, Candle> klineMap;
@@ -61,7 +62,7 @@ public class TradeExecutor {
                 broker.getClass().getSimpleName(), config);
     }
 
-    public TradeExecutor addIndicator(String name, Map<Long, Double> values) {
+    public TradeExecutor addIndicator(String name, Map<Long, java.math.BigDecimal> values) {
         if (name != null && values != null) {
             chartIndicators.put(name, values);
         }
@@ -134,7 +135,7 @@ public class TradeExecutor {
 
                 if (config.isVerboseLogging() && !decision.isHold()) {
                     log.debug("Time: {}, Decision: {}, Balance: {}", currentTime, decision,
-                            String.format("%.2f", broker.getBalance()));
+                            Decimal.plain(broker.getBalance()));
                 }
 
             } catch (Exception e) {
@@ -190,10 +191,11 @@ public class TradeExecutor {
 
         return String.format(
                 "Strategy: %s | Symbol: %s | Duration: %dms | Trades: %d | "
-                        + "Initial: %.2f | Final: %.2f | Return: %.2f%%",
+                        + "Initial: %s | Final: %s | Return: %s%%",
                 strategy.getName(), symbol, statistics.getExecutionDuration(), statistics.getTradeCount(),
-                tradeRecord.getInitialBalance(), tradeRecord.getBalance(),
-                ((tradeRecord.getBalance() - tradeRecord.getInitialBalance()) / tradeRecord.getInitialBalance()) * 100);
+                Decimal.plain(tradeRecord.getInitialBalance()), Decimal.plain(tradeRecord.getBalance()),
+                Decimal.plain(Decimal.percent(Decimal.subtract(tradeRecord.getBalance(), tradeRecord.getInitialBalance()),
+                        tradeRecord.getInitialBalance())));
     }
 
     private ExecutionResult createExecutionResult() {
@@ -220,7 +222,7 @@ public class TradeExecutor {
         return executed;
     }
 
-    public Map<String, Map<Long, Double>> getChartIndicators() {
+    public Map<String, Map<Long, java.math.BigDecimal>> getChartIndicators() {
         return chartIndicators;
     }
 

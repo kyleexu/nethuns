@@ -1,12 +1,14 @@
 package com.gantenx.nethuns.paper;
 
+import java.math.BigDecimal;
+
 public class PaperOrder {
 
     private long orderId;
     private long t;
     private String side;
-    private double price;
-    private double quantity;
+    private BigDecimal price;
+    private BigDecimal quantity;
 
     public long getOrderId() {
         return orderId;
@@ -32,19 +34,19 @@ public class PaperOrder {
         this.side = side;
     }
 
-    public double getPrice() {
+    public BigDecimal getPrice() {
         return price;
     }
 
-    public void setPrice(double price) {
+    public void setPrice(BigDecimal price) {
         this.price = price;
     }
 
-    public double getQuantity() {
+    public BigDecimal getQuantity() {
         return quantity;
     }
 
-    public void setQuantity(double quantity) {
+    public void setQuantity(BigDecimal quantity) {
         this.quantity = quantity;
     }
 }

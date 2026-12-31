@@ -1,14 +1,17 @@
 package com.gantenx.nethuns.live;
 
+import java.math.BigDecimal;
 import com.gantenx.nethuns.QuoteSnapshot;
 import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DateUtils;
+import com.gantenx.nethuns.commons.utils.Decimal;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
 
 public final class LiveMarketParser {
 
@@ -21,8 +24,8 @@ public final class LiveMarketParser {
         }
         String path = text(data, "s");
         Symbol symbol = symbolByPath(path);
-        Double last = number(data, "c");
-        if (symbol == null || last == null || last <= 0) {
+        BigDecimal last = number(data, "c");
+        if (symbol == null || last == null || !Decimal.gt(last, Decimal.ZERO)) {
             return null;
         }
         long ts = longValue(data, "E", System.currentTimeMillis());
@@ -43,10 +46,10 @@ public final class LiveMarketParser {
         Symbol symbol = symbolByPath(path);
         Period period = periodFromBinance(text(kline, "i"));
         Long start = longObject(kline, "t");
-        Double open = number(kline, "o");
-        Double high = number(kline, "h");
-        Double low = number(kline, "l");
-        Double close = number(kline, "c");
+        BigDecimal open = number(kline, "o");
+        BigDecimal high = number(kline, "h");
+        BigDecimal low = number(kline, "l");
+        BigDecimal close = number(kline, "c");
         if (symbol == null || period == null || start == null || open == null || close == null) {
             return null;
         }
@@ -62,8 +65,8 @@ public final class LiveMarketParser {
         }
         Symbol symbol = symbolByPath(text(root, "symbol"));
         JsonObject data = root.has("data") && root.get("data").isJsonObject() ? root.getAsJsonObject("data") : null;
-        Double last = data == null ? null : number(data, "last_price");
-        if (symbol == null || last == null || last <= 0) {
+        BigDecimal last = data == null ? null : number(data, "last_price");
+        if (symbol == null || last == null || !Decimal.gt(last, Decimal.ZERO)) {
             return null;
         }
         long ts = data != null && data.has("data_time_ms") ? longValue(data, "data_time_ms", System.currentTimeMillis())
@@ -89,14 +92,14 @@ public final class LiveMarketParser {
         }
         JsonObject bar = list.get(list.size() - 1).getAsJsonObject();
         Long timeMs = longObject(bar, "time_ms");
-        Double open = number(bar, "open_price");
-        Double close = number(bar, "close_price");
+        BigDecimal open = number(bar, "open_price");
+        BigDecimal close = number(bar, "close_price");
         if (timeMs == null || open == null || close == null) {
             return null;
         }
         long timestamp = period == Period.D_1 ? DateUtils.getTimestamp(DateUtils.getDate(timeMs)) : timeMs;
-        Double high = number(bar, "high_price");
-        Double low = number(bar, "low_price");
+        BigDecimal high = number(bar, "high_price");
+        BigDecimal low = number(bar, "low_price");
         Candle candle = new Candle(timestamp, open, high == null ? open : high, low == null ? open : low, close,
                 numberOrZero(bar, "volume"));
         return new CandleEvent(symbol.name(), period.getDesc(), candle);
@@ -190,24 +193,29 @@ public final class LiveMarketParser {
         return object.get(field).getAsString();
     }
 
-    private static Double number(JsonObject object, String field) {
+    private static BigDecimal number(JsonObject object, String field) {
         if (object == null || !object.has(field) || object.get(field).isJsonNull()) {
             return null;
         }
         try {
-            return object.get(field).getAsDouble();
+            JsonElement element = object.get(field);
+            if (element.isJsonPrimitive()) {
+                JsonPrimitive primitive = element.getAsJsonPrimitive();
+                return primitive.getAsBigDecimal();
+            }
+            return new BigDecimal(element.getAsString());
         } catch (RuntimeException e) {
             try {
-                return Double.parseDouble(object.get(field).getAsString());
+                return new BigDecimal(object.get(field).getAsString());
             } catch (RuntimeException ignored) {
                 return null;
             }
         }
     }
 
-    private static double numberOrZero(JsonObject object, String field) {
-        Double value = number(object, field);
-        return value == null ? 0.0 : value;
+    private static BigDecimal numberOrZero(JsonObject object, String field) {
+        BigDecimal value = number(object, field);
+        return value == null ? Decimal.ZERO : value;
     }
 
     private static Long longObject(JsonObject object, String field) {

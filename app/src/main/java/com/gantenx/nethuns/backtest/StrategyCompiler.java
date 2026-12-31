@@ -1,5 +1,6 @@
 package com.gantenx.nethuns.backtest;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -8,6 +9,7 @@ import java.util.Map;
 import com.gantenx.nethuns.commons.constant.Constants;
 import com.gantenx.nethuns.commons.enums.Proportion;
 import com.gantenx.nethuns.commons.model.Candle;
+import com.gantenx.nethuns.commons.utils.Decimal;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.executor.strategy.RuleBasedTradingStrategy;
 import com.gantenx.nethuns.engine.indicator.AtrIndicator;
@@ -70,24 +72,24 @@ public final class StrategyCompiler {
         if (request == null || config == null) {
             return;
         }
-        if (request.getStopLossPct() != null && request.getStopLossPct() > 0) {
+        if (request.getStopLossPct() != null && Decimal.gt(request.getStopLossPct(), Decimal.ZERO)) {
             config.setStopLossPercentage(request.getStopLossPct());
         }
-        if (request.getTakeProfitPct() != null && request.getTakeProfitPct() > 0) {
+        if (request.getTakeProfitPct() != null && Decimal.gt(request.getTakeProfitPct(), Decimal.ZERO)) {
             config.setTakeProfitPercentage(request.getTakeProfitPct());
         }
-        if (request.getTrailStopPct() != null && request.getTrailStopPct() > 0) {
+        if (request.getTrailStopPct() != null && Decimal.gt(request.getTrailStopPct(), Decimal.ZERO)) {
             config.setTrailStopPercentage(request.getTrailStopPct());
         }
         config.setDefaultBuyProportion(proportionOrDefault(request.getBuyPct()));
-        Double addPct = request.getAddPct() != null ? request.getAddPct() : request.getBuyPct();
+        BigDecimal addPct = request.getAddPct() != null ? request.getAddPct() : request.getBuyPct();
         config.setDefaultAddProportion(proportionOrDefault(addPct));
         config.setDefaultSellProportion(proportionOrDefault(request.getSellPct()));
-        config.setMaxPositionPercentage(request.getMaxPositionPct() == null ? 100.0
+        config.setMaxPositionPercentage(request.getMaxPositionPct() == null ? Decimal.HUNDRED
                 : StrategyPercents.sizeOrDefault(request.getMaxPositionPct(), "maxPositionPct"));
     }
 
-    private static Proportion proportionOrDefault(Double pct) {
+    private static Proportion proportionOrDefault(BigDecimal pct) {
         if (pct == null) {
             return Proportion.PROPORTION_OF_100;
         }
@@ -99,9 +101,9 @@ public final class StrategyCompiler {
         params.setStopLossPct(config.getStopLossPercentage());
         params.setTakeProfitPct(config.getTakeProfitPercentage());
         params.setTrailStopPct(config.getTrailStopPercentage());
-        params.setBuyPct((double) config.getDefaultBuyProportion().getValue());
-        params.setAddPct((double) config.getDefaultAddProportion().getValue());
-        params.setSellPct((double) config.getDefaultSellProportion().getValue());
+        params.setBuyPct(Decimal.of(config.getDefaultBuyProportion().getValue()));
+        params.setAddPct(Decimal.of(config.getDefaultAddProportion().getValue()));
+        params.setSellPct(Decimal.of(config.getDefaultSellProportion().getValue()));
         params.setMaxPositionPct(config.getMaxPositionPercentage());
         if (request != null && request.getStrategyId() != null) {
             params.setStrategyId(request.getStrategyId());
@@ -148,14 +150,14 @@ public final class StrategyCompiler {
     private static CompiledStrategy compileDefaultRsi(BacktestRequest request, Map<Long, Candle> klineMap,
             ExecutorConfig config) {
         int period = request != null && request.getRsiPeriod() != null ? request.getRsiPeriod() : Constants.RSI_PERIOD;
-        double buy = request != null && request.getRsiBuy() != null ? request.getRsiBuy() : 30.0;
-        double sell = request != null && request.getRsiSell() != null ? request.getRsiSell() : 70.0;
+        BigDecimal buy = request != null && request.getRsiBuy() != null ? request.getRsiBuy() : Decimal.of(30);
+        BigDecimal sell = request != null && request.getRsiSell() != null ? request.getRsiSell() : Decimal.of(70);
         final RsiIndicator rsi = new RsiIndicator(klineMap, period);
         final Rule entry = edge(new CrossedDownIndicatorRule(rsi, buy), klineMap);
         final Rule exit = edge(new CrossedUpIndicatorRule(rsi, sell), klineMap);
         RuleBasedTradingStrategy strategy = new RuleBasedTradingStrategy("RSI Strategy", entry, exit, config);
 
-        Map<String, Map<Long, Double>> charts = new LinkedHashMap<String, Map<Long, Double>>();
+        Map<String, Map<Long, BigDecimal>> charts = new LinkedHashMap<String, Map<Long, BigDecimal>>();
         charts.put("RSI " + period, rsi.getResultMap());
         ReportParams params = sizeParams(request, config);
         params.setRsiPeriod(period);
@@ -173,7 +175,7 @@ public final class StrategyCompiler {
 
     private static final class IndicatorBook {
         private final Map<Long, Candle> klineMap;
-        private final Map<String, Indicator<Double>> indicators = new LinkedHashMap<String, Indicator<Double>>();
+        private final Map<String, Indicator<BigDecimal>> indicators = new LinkedHashMap<String, Indicator<BigDecimal>>();
         private final Map<String, String> chartNames = new LinkedHashMap<String, String>();
         private final List<MacdIndicator> macds = new ArrayList<MacdIndicator>();
         private final List<BollingerBandsIndicator> bands = new ArrayList<BollingerBandsIndicator>();
@@ -194,7 +196,7 @@ public final class StrategyCompiler {
             for (BollingerBandsIndicator band : bands) {
                 band.refresh();
             }
-            for (Indicator<Double> indicator : indicators.values()) {
+            for (Indicator<BigDecimal> indicator : indicators.values()) {
                 indicator.refresh();
             }
         }
@@ -215,8 +217,8 @@ public final class StrategyCompiler {
             }
             if ("SMA".equals(type) || "EMA".equals(type)) {
                 int period = requirePeriod(spec.getPeriod(), type + " period");
-                Indicator<Double> source = resolveSeries(spec.getSource());
-                Indicator<Double> indicator = "SMA".equals(type) ? new SmaIndicator(source, period)
+                Indicator<BigDecimal> source = resolveSeries(spec.getSource());
+                Indicator<BigDecimal> indicator = "SMA".equals(type) ? new SmaIndicator(source, period)
                         : new EmaIndicator(source, period);
                 register(id, indicator, type + " " + period);
                 return;
@@ -253,7 +255,7 @@ public final class StrategyCompiler {
             }
             if ("BOLL".equals(type) || "BOLLINGER".equals(type)) {
                 int period = spec.getPeriod() == null ? 20 : requirePeriod(spec.getPeriod(), "BOLL period");
-                double multiplier = spec.getMultiplier() == null ? 2.0 : spec.getMultiplier();
+                BigDecimal multiplier = spec.getMultiplier() == null ? Decimal.TWO : spec.getMultiplier();
                 BollingerBandsIndicator boll = new BollingerBandsIndicator(klineMap, period, multiplier);
                 bands.add(boll);
                 String line = spec.getLine() == null ? "" : spec.getLine().trim().toLowerCase(Locale.ROOT);
@@ -284,8 +286,8 @@ public final class StrategyCompiler {
                 final IndicatorBook book = this;
                 FormulaIndicator formula = new FormulaIndicator(klineMap, spec.getFormula(), new FormulaIndicator.Lookup() {
                     @Override
-                    public Indicator<Double> find(String name) {
-                        Indicator<Double> indicator = book.indicators.get(name);
+                    public Indicator<BigDecimal> find(String name) {
+                        Indicator<BigDecimal> indicator = book.indicators.get(name);
                         if (indicator == null) {
                             indicator = book.indicators.get(name.toLowerCase(Locale.ROOT));
                         }
@@ -327,11 +329,11 @@ public final class StrategyCompiler {
             }
             String type = spec.getType() == null ? "" : spec.getType().trim().toLowerCase(Locale.ROOT);
             if ("rising".equals(type) || "falling".equals(type)) {
-                Indicator<Double> left = resolveOperand(spec.getLeft());
+                Indicator<BigDecimal> left = resolveOperand(spec.getLeft());
                 return "rising".equals(type) ? new IsRisingRule(left) : new IsFallingRule(left);
             }
-            Indicator<Double> left = resolveOperand(spec.getLeft());
-            Indicator<Double> right = resolveOperand(spec.getRight());
+            Indicator<BigDecimal> left = resolveOperand(spec.getLeft());
+            Indicator<BigDecimal> right = resolveOperand(spec.getRight());
             if ("crossup".equals(type) || "cross_up".equals(type)) {
                 return new CrossedUpIndicatorRule(left, right);
             }
@@ -353,14 +355,14 @@ public final class StrategyCompiler {
             throw new IllegalArgumentException("unsupported rule type: " + spec.getType());
         }
 
-        Map<String, Map<Long, Double>> chartSeries() {
-            Map<String, Map<Long, Double>> charts = new LinkedHashMap<String, Map<Long, Double>>();
+        Map<String, Map<Long, BigDecimal>> chartSeries() {
+            Map<String, Map<Long, BigDecimal>> charts = new LinkedHashMap<String, Map<Long, BigDecimal>>();
             for (Map.Entry<String, String> entry : chartNames.entrySet()) {
                 String id = entry.getKey();
                 if (isBuiltinPrice(id) || id.endsWith(".middle") || id.endsWith(".histogram")) {
                     continue;
                 }
-                Indicator<Double> indicator = indicators.get(id);
+                Indicator<BigDecimal> indicator = indicators.get(id);
                 charts.put(entry.getValue() + " · " + id, resultMap(indicator));
             }
             return charts;
@@ -370,7 +372,7 @@ public final class StrategyCompiler {
             register(id, new PriceIndicator(klineMap, source), chartName);
         }
 
-        private void register(String id, Indicator<Double> indicator, String chartName) {
+        private void register(String id, Indicator<BigDecimal> indicator, String chartName) {
             if (indicators.containsKey(id)) {
                 throw new IllegalArgumentException("duplicate indicator id: " + id);
             }
@@ -379,37 +381,37 @@ public final class StrategyCompiler {
         }
 
         private void registerAlias(String alias, String target) {
-            Indicator<Double> indicator = indicators.get(target);
+            Indicator<BigDecimal> indicator = indicators.get(target);
             if (indicator == null) {
                 throw new IllegalArgumentException("unknown indicator: " + target);
             }
             indicators.put(alias, indicator);
         }
 
-        private Indicator<Double> resolveSeries(String source) {
+        private Indicator<BigDecimal> resolveSeries(String source) {
             if (source == null || source.trim().isEmpty()) {
                 return indicators.get("close");
             }
             return resolveOperand(source.trim());
         }
 
-        private Indicator<Double> resolveOperand(Object raw) {
+        private Indicator<BigDecimal> resolveOperand(Object raw) {
             if (raw == null) {
                 throw new IllegalArgumentException("rule operand is required");
             }
             if (raw instanceof Number) {
-                return new ConstantIndicator<Double>(klineMap, ((Number) raw).doubleValue());
+                return new ConstantIndicator<BigDecimal>(klineMap, Decimal.of((Number) raw));
             }
             String text = String.valueOf(raw).trim();
             if (text.isEmpty()) {
                 throw new IllegalArgumentException("rule operand is required");
             }
             try {
-                return new ConstantIndicator<Double>(klineMap, Double.valueOf(text));
+                return new ConstantIndicator<BigDecimal>(klineMap, Decimal.of(text));
             } catch (NumberFormatException ignored) {
                 // Continue as an indicator reference.
             }
-            Indicator<Double> indicator = indicators.get(text);
+            Indicator<BigDecimal> indicator = indicators.get(text);
             if (indicator == null) {
                 indicator = indicators.get(text.toLowerCase(Locale.ROOT));
             }
@@ -419,15 +421,15 @@ public final class StrategyCompiler {
             return indicator;
         }
 
-        private static Map<Long, Double> resultMap(Indicator<Double> indicator) {
+        private static Map<Long, BigDecimal> resultMap(Indicator<BigDecimal> indicator) {
             if (indicator instanceof AbstractIndicator) {
                 @SuppressWarnings("unchecked")
-                Map<Long, Double> values = ((AbstractIndicator<Double>) indicator).getResultMap();
-                return values == null ? new LinkedHashMap<Long, Double>() : values;
+                Map<Long, BigDecimal> values = ((AbstractIndicator<BigDecimal>) indicator).getResultMap();
+                return values == null ? new LinkedHashMap<Long, BigDecimal>() : values;
             }
-            Map<Long, Double> values = new LinkedHashMap<Long, Double>();
+            Map<Long, BigDecimal> values = new LinkedHashMap<Long, BigDecimal>();
             for (Long timestamp : indicator.getKlineMap().keySet()) {
-                Double value = indicator.getValue(timestamp);
+                BigDecimal value = indicator.getValue(timestamp);
                 if (value != null) {
                     values.put(timestamp, value);
                 }

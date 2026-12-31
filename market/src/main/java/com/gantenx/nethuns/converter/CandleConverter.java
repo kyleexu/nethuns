@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Objects;
 import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.model.Candle;
+import com.gantenx.nethuns.commons.utils.Decimal;
 
 
 public class CandleConverter {
@@ -35,24 +36,16 @@ public class CandleConverter {
         Candle kline = new Candle(base.getTimestamp());
 
         // 2. 开盘价：A/USD 的开盘价 / B/USD 的开盘价
-        double baseOpen = base.getOpen();
-        double quoteOpen = quote.getOpen();
-        kline.setOpen(baseOpen / quoteOpen);
+        kline.setOpen(Decimal.divide(base.getOpen(), quote.getOpen()));
 
         // 3. 最高价：A/USD 的最高价 / B/USD 的最高价
-        double baseHigh = base.getHigh();
-        double quoteHigh = quote.getHigh();
-        kline.setHigh(baseHigh / quoteHigh);
+        kline.setHigh(Decimal.divide(base.getHigh(), quote.getHigh()));
 
         // 4. 最低价：A/USD 的最低价 / B/USD 的最低价
-        double baseLow = base.getLow();
-        double quoteLow = quote.getLow();
-        kline.setLow(baseLow / quoteLow);
+        kline.setLow(Decimal.divide(base.getLow(), quote.getLow()));
 
         // 5. 收盘价：A/USD 的收盘价 / B/USD 的收盘价
-        double baseClose = base.getClose();
-        double quoteClose = quote.getClose();
-        kline.setClose(baseClose / quoteClose);
+        kline.setClose(Decimal.divide(base.getClose(), quote.getClose()));
 
         // 6. 成交量：可以选择使用 base 或 quote 的成交量，这里我们选择 base 的成交量
         kline.setVolume(base.getVolume());
@@ -64,15 +57,22 @@ public class CandleConverter {
     public static List<Candle> kline(List<List<Object>> klinesData) {
         List<Candle> klines = new ArrayList<>();
         for (List<Object> kline : klinesData) {
-            Candle model = new Candle((long) ((double) kline.get(0)));
-            model.setOpen(Double.parseDouble((String) kline.get(1)));
-            model.setHigh(Double.parseDouble((String) kline.get(2)));
-            model.setLow(Double.parseDouble((String) kline.get(3)));
-            model.setClose(Double.parseDouble((String) kline.get(4)));
-            model.setVolume(Double.parseDouble((String) kline.get(5)));
+            Candle model = new Candle(timestamp(kline.get(0)));
+            model.setOpen(Decimal.of((String) kline.get(1)));
+            model.setHigh(Decimal.of((String) kline.get(2)));
+            model.setLow(Decimal.of((String) kline.get(3)));
+            model.setClose(Decimal.of((String) kline.get(4)));
+            model.setVolume(Decimal.of((String) kline.get(5)));
             klines.add(model);
         }
         return klines;
+    }
+
+    private static long timestamp(Object raw) {
+        if (raw instanceof Number) {
+            return ((Number) raw).longValue();
+        }
+        return Long.parseLong(String.valueOf(raw));
     }
 
     public static <T> T nonOperation(T t) {

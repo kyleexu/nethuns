@@ -1,5 +1,7 @@
 package com.gantenx.nethuns.indicator;
 
+import java.math.BigDecimal;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -14,7 +16,7 @@ public class SavedIndicator {
     private Integer fast;
     private Integer slow;
     private Integer signal;
-    private Double multiplier;
+    private BigDecimal multiplier;
     private String line;
     private String formula;
     private List<IndicatorInput> inputs;
@@ -94,11 +96,11 @@ public class SavedIndicator {
         this.signal = signal;
     }
 
-    public Double getMultiplier() {
+    public BigDecimal getMultiplier() {
         return multiplier;
     }
 
-    public void setMultiplier(Double multiplier) {
+    public void setMultiplier(BigDecimal multiplier) {
         this.multiplier = multiplier;
     }
 

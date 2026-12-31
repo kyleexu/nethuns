@@ -1,8 +1,10 @@
 package com.gantenx.nethuns.engine.indicator;
 
+import java.math.BigDecimal;
 import java.util.Map;
 import java.util.TreeMap;
 import com.gantenx.nethuns.commons.model.Candle;
+import com.gantenx.nethuns.commons.utils.Decimal;
 import com.gantenx.nethuns.engine.indicator.base.AbstractIndicator;
 import com.gantenx.nethuns.engine.indicator.base.Indicator;
 
@@ -15,19 +17,19 @@ public class BollingerBandsIndicator extends AbstractIndicator<BollingerDetail> 
     }
 
     private final int period;
-    private final double multiplier;
-    private final Indicator<Double> middle;
-    private final Indicator<Double> upper;
-    private final Indicator<Double> lower;
+    private final BigDecimal multiplier;
+    private final Indicator<BigDecimal> middle;
+    private final Indicator<BigDecimal> upper;
+    private final Indicator<BigDecimal> lower;
 
     public BollingerBandsIndicator(Map<Long, Candle> klineMap) {
-        this(klineMap, 20, 2.0);
+        this(klineMap, 20, Decimal.TWO);
     }
 
-    public BollingerBandsIndicator(Map<Long, Candle> klineMap, int period, double multiplier) {
+    public BollingerBandsIndicator(Map<Long, Candle> klineMap, int period, BigDecimal multiplier) {
         super(klineMap);
         this.period = IndicatorSupport.requirePeriod(period);
-        if (multiplier <= 0) {
+        if (multiplier == null || Decimal.le(multiplier, Decimal.ZERO)) {
             throw new IllegalArgumentException("multiplier must be > 0");
         }
         this.multiplier = multiplier;
@@ -41,19 +43,19 @@ public class BollingerBandsIndicator extends AbstractIndicator<BollingerDetail> 
         return period;
     }
 
-    public double getMultiplier() {
+    public BigDecimal getMultiplier() {
         return multiplier;
     }
 
-    public Indicator<Double> getMiddle() {
+    public Indicator<BigDecimal> getMiddle() {
         return middle;
     }
 
-    public Indicator<Double> getUpper() {
+    public Indicator<BigDecimal> getUpper() {
         return upper;
     }
 
-    public Indicator<Double> getLower() {
+    public Indicator<BigDecimal> getLower() {
         return lower;
     }
 
@@ -70,7 +72,7 @@ public class BollingerBandsIndicator extends AbstractIndicator<BollingerDetail> 
         return BollingerCalculator.calculate(getKlineMap(), period, multiplier);
     }
 
-    private static class BandIndicator extends AbstractIndicator<Double> {
+    private static class BandIndicator extends AbstractIndicator<BigDecimal> {
         private final BollingerBandsIndicator parent;
         private final Band band;
 
@@ -82,8 +84,8 @@ public class BollingerBandsIndicator extends AbstractIndicator<BollingerDetail> 
         }
 
         @Override
-        protected Map<Long, Double> calculate() {
-            Map<Long, Double> result = new TreeMap<Long, Double>();
+        protected Map<Long, BigDecimal> calculate() {
+            Map<Long, BigDecimal> result = new TreeMap<Long, BigDecimal>();
             Map<Long, BollingerDetail> details = parent.getResultMap();
             if (details == null) {
                 return result;
@@ -93,7 +95,7 @@ public class BollingerBandsIndicator extends AbstractIndicator<BollingerDetail> 
                 if (detail == null) {
                     continue;
                 }
-                Double value = valueOf(detail);
+                BigDecimal value = valueOf(detail);
                 if (value != null) {
                     result.put(entry.getKey(), value);
                 }
@@ -101,7 +103,7 @@ public class BollingerBandsIndicator extends AbstractIndicator<BollingerDetail> 
             return result;
         }
 
-        private Double valueOf(BollingerDetail detail) {
+        private BigDecimal valueOf(BollingerDetail detail) {
             switch (band) {
                 case UPPER:
                     return detail.getUpper();

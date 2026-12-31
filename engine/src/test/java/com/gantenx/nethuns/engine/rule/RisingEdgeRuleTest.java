@@ -2,10 +2,12 @@ package com.gantenx.nethuns.engine.rule;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import com.gantenx.nethuns.commons.model.Candle;
+import com.gantenx.nethuns.commons.utils.Decimal;
 import com.gantenx.nethuns.engine.indicator.ConstantIndicator;
 import com.gantenx.nethuns.engine.indicator.base.AbstractIndicator;
 
@@ -20,12 +22,12 @@ class RisingEdgeRuleTest {
     void firesOnlyWhenConditionTurnsTrue() {
         Map<Long, Candle> klines = klines();
         IndicatorStub rsi = new IndicatorStub(klines);
-        rsi.put(T1, 60.0);
-        rsi.put(T2, 75.0);
-        rsi.put(T3, 80.0);
-        rsi.put(T4, 65.0);
+        rsi.put(T1, Decimal.of(60));
+        rsi.put(T2, Decimal.of(75));
+        rsi.put(T3, Decimal.of(80));
+        rsi.put(T4, Decimal.of(65));
 
-        RisingEdgeRule edge = new RisingEdgeRule(new OverIndicatorRule(rsi, 70.0), klines);
+        RisingEdgeRule edge = new RisingEdgeRule(new OverIndicatorRule(rsi, Decimal.of(70)), klines);
         assertFalse(edge.isSatisfied(T1));
         assertTrue(edge.isSatisfied(T2));
         assertFalse(edge.isSatisfied(T3));
@@ -36,11 +38,11 @@ class RisingEdgeRuleTest {
     void firstBarAlreadyTrueCountsAsEdge() {
         Map<Long, Candle> klines = klines();
         IndicatorStub rsi = new IndicatorStub(klines);
-        rsi.put(T1, 80.0);
-        rsi.put(T2, 82.0);
+        rsi.put(T1, Decimal.of(80));
+        rsi.put(T2, Decimal.of(82));
 
-        RisingEdgeRule edge = new RisingEdgeRule(new OverIndicatorRule(rsi, new ConstantIndicator<Double>(klines, 70.0)),
-                klines);
+        RisingEdgeRule edge = new RisingEdgeRule(
+                new OverIndicatorRule(rsi, new ConstantIndicator<BigDecimal>(klines, Decimal.of(70))), klines);
         assertTrue(edge.isSatisfied(T1));
         assertFalse(edge.isSatisfied(T2));
     }
@@ -54,18 +56,18 @@ class RisingEdgeRuleTest {
         return klines;
     }
 
-    private static class IndicatorStub extends AbstractIndicator<Double> {
+    private static class IndicatorStub extends AbstractIndicator<BigDecimal> {
         IndicatorStub(Map<Long, Candle> klineMap) {
             super(klineMap);
-            this.resultMap = new LinkedHashMap<Long, Double>();
+            this.resultMap = new LinkedHashMap<Long, BigDecimal>();
         }
 
-        void put(long timestamp, double value) {
+        void put(long timestamp, BigDecimal value) {
             resultMap.put(timestamp, value);
         }
 
         @Override
-        protected Map<Long, Double> calculate() {
+        protected Map<Long, BigDecimal> calculate() {
             return resultMap;
         }
     }

@@ -1,15 +1,17 @@
 package com.gantenx.nethuns.paper;
 
+import java.math.BigDecimal;
+
 public class PaperStartRequest {
 
     private String symbol;
     private String strategyId;
     private String period;
     private Long pollSeconds;
-    private Double initialBalance;
+    private BigDecimal initialBalance;
     private String feeTemplateId;
     private String feeMode;
-    private Double feeValue;
+    private BigDecimal feeValue;
 
     public String getSymbol() {
         return symbol;
@@ -43,11 +45,11 @@ public class PaperStartRequest {
         this.pollSeconds = pollSeconds;
     }
 
-    public Double getInitialBalance() {
+    public BigDecimal getInitialBalance() {
         return initialBalance;
     }
 
-    public void setInitialBalance(Double initialBalance) {
+    public void setInitialBalance(BigDecimal initialBalance) {
         this.initialBalance = initialBalance;
     }
 
@@ -67,11 +69,11 @@ public class PaperStartRequest {
         this.feeMode = feeMode;
     }
 
-    public Double getFeeValue() {
+    public BigDecimal getFeeValue() {
         return feeValue;
     }
 
-    public void setFeeValue(Double feeValue) {
+    public void setFeeValue(BigDecimal feeValue) {
         this.feeValue = feeValue;
     }
 }

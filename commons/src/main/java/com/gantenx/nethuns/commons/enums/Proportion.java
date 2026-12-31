@@ -42,9 +42,10 @@ public enum Proportion {
         throw new IllegalArgumentException("No proportion found for value: " + value);
     }
 
-    public static Proportion getProportion(double v) {
+    public static Proportion getProportion(java.math.BigDecimal v) {
+        java.math.BigDecimal value = v == null ? java.math.BigDecimal.ZERO : v;
         for (Proportion p : Proportion.values()) {
-            if (v >= p.getValue()) {
+            if (value.compareTo(java.math.BigDecimal.valueOf(p.getValue())) >= 0) {
                 return p;
             }
         }

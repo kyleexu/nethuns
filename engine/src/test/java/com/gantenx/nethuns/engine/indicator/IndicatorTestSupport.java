@@ -11,21 +11,21 @@ final class IndicatorTestSupport {
 
     private IndicatorTestSupport() {}
 
-    static Map<Long, Candle> closes(double... closes) {
+    static Map<Long, Candle> closes(long... closes) {
         Map<Long, Candle> candles = new LinkedHashMap<Long, Candle>();
         long timestamp = T0;
-        for (double close : closes) {
-            candles.put(timestamp, new Candle(timestamp, close, close, close, close, 1.0));
+        for (long close : closes) {
+            candles.put(timestamp, new Candle(timestamp, close, close, close, close, 1));
             timestamp += DAY;
         }
         return candles;
     }
 
-    static Map<Long, Candle> ohlc(double[][] bars) {
+    static Map<Long, Candle> ohlc(long[][] bars) {
         Map<Long, Candle> candles = new LinkedHashMap<Long, Candle>();
         long timestamp = T0;
-        for (double[] bar : bars) {
-            candles.put(timestamp, new Candle(timestamp, bar[0], bar[1], bar[2], bar[3], bar.length > 4 ? bar[4] : 1.0));
+        for (long[] bar : bars) {
+            candles.put(timestamp, new Candle(timestamp, bar[0], bar[1], bar[2], bar[3], bar.length > 4 ? bar[4] : 1));
             timestamp += DAY;
         }
         return candles;

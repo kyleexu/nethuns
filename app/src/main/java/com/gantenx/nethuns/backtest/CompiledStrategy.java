@@ -1,5 +1,7 @@
 package com.gantenx.nethuns.backtest;
 
+import java.math.BigDecimal;
+
 import java.util.LinkedHashMap;
 import java.util.Map;
 import com.gantenx.nethuns.engine.executor.strategy.RuleBasedTradingStrategy;
@@ -8,20 +10,20 @@ public class CompiledStrategy {
 
     private final String name;
     private final RuleBasedTradingStrategy strategy;
-    private final Map<String, Map<Long, Double>> chartIndicators;
+    private final Map<String, Map<Long, BigDecimal>> chartIndicators;
     private final ReportParams params;
     private final Runnable refresh;
 
     public CompiledStrategy(String name, RuleBasedTradingStrategy strategy,
-            Map<String, Map<Long, Double>> chartIndicators, ReportParams params) {
+            Map<String, Map<Long, BigDecimal>> chartIndicators, ReportParams params) {
         this(name, strategy, chartIndicators, params, null);
     }
 
     public CompiledStrategy(String name, RuleBasedTradingStrategy strategy,
-            Map<String, Map<Long, Double>> chartIndicators, ReportParams params, Runnable refresh) {
+            Map<String, Map<Long, BigDecimal>> chartIndicators, ReportParams params, Runnable refresh) {
         this.name = name;
         this.strategy = strategy;
-        this.chartIndicators = chartIndicators == null ? new LinkedHashMap<String, Map<Long, Double>>()
+        this.chartIndicators = chartIndicators == null ? new LinkedHashMap<String, Map<Long, BigDecimal>>()
                 : chartIndicators;
         this.params = params == null ? new ReportParams() : params;
         this.refresh = refresh == null ? new Runnable() {
@@ -38,7 +40,7 @@ public class CompiledStrategy {
         return strategy;
     }
 
-    public Map<String, Map<Long, Double>> getChartIndicators() {
+    public Map<String, Map<Long, BigDecimal>> getChartIndicators() {
         return chartIndicators;
     }
 

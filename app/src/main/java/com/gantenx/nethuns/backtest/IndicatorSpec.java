@@ -1,5 +1,7 @@
 package com.gantenx.nethuns.backtest;
 
+import java.math.BigDecimal;
+
 public class IndicatorSpec {
 
     private String id;
@@ -9,7 +11,7 @@ public class IndicatorSpec {
     private Integer fast;
     private Integer slow;
     private Integer signal;
-    private Double multiplier;
+    private BigDecimal multiplier;
     private String line;
     private String formula;
     private String name;
@@ -71,11 +73,11 @@ public class IndicatorSpec {
         this.signal = signal;
     }
 
-    public Double getMultiplier() {
+    public BigDecimal getMultiplier() {
         return multiplier;
     }
 
-    public void setMultiplier(Double multiplier) {
+    public void setMultiplier(BigDecimal multiplier) {
         this.multiplier = multiplier;
     }
 

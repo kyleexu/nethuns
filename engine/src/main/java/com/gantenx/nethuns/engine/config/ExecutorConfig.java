@@ -1,6 +1,8 @@
 package com.gantenx.nethuns.engine.config;
 
+import java.math.BigDecimal;
 import com.gantenx.nethuns.commons.enums.Proportion;
+import com.gantenx.nethuns.commons.utils.Decimal;
 
 /**
  * 交易执行器配置
@@ -33,16 +35,16 @@ public class ExecutorConfig {
     private int maxTradeCount = 0;
 
     // 止损比例（0表示不启用止损）
-    private double stopLossPercentage = 0.0;
+    private BigDecimal stopLossPercentage = Decimal.ZERO;
 
     // 止盈比例（0表示不启用止盈）
-    private double takeProfitPercentage = 0.0;
+    private BigDecimal takeProfitPercentage = Decimal.ZERO;
 
     // 仓位上限（持仓市值占权益的百分比）
-    private double maxPositionPercentage = 100.0;
+    private BigDecimal maxPositionPercentage = Decimal.HUNDRED;
 
     // 移动止损比例（0表示不启用）
-    private double trailStopPercentage = 0.0;
+    private BigDecimal trailStopPercentage = Decimal.ZERO;
 
     /**
      * 默认配置构造器
@@ -123,38 +125,38 @@ public class ExecutorConfig {
         return this;
     }
 
-    public double getStopLossPercentage() {
+    public BigDecimal getStopLossPercentage() {
         return stopLossPercentage;
     }
 
-    public ExecutorConfig setStopLossPercentage(double stopLossPercentage) {
+    public ExecutorConfig setStopLossPercentage(BigDecimal stopLossPercentage) {
         this.stopLossPercentage = stopLossPercentage;
         return this;
     }
 
-    public double getTakeProfitPercentage() {
+    public BigDecimal getTakeProfitPercentage() {
         return takeProfitPercentage;
     }
 
-    public ExecutorConfig setTakeProfitPercentage(double takeProfitPercentage) {
+    public ExecutorConfig setTakeProfitPercentage(BigDecimal takeProfitPercentage) {
         this.takeProfitPercentage = takeProfitPercentage;
         return this;
     }
 
-    public double getMaxPositionPercentage() {
+    public BigDecimal getMaxPositionPercentage() {
         return maxPositionPercentage;
     }
 
-    public ExecutorConfig setMaxPositionPercentage(double maxPositionPercentage) {
+    public ExecutorConfig setMaxPositionPercentage(BigDecimal maxPositionPercentage) {
         this.maxPositionPercentage = maxPositionPercentage;
         return this;
     }
 
-    public double getTrailStopPercentage() {
+    public BigDecimal getTrailStopPercentage() {
         return trailStopPercentage;
     }
 
-    public ExecutorConfig setTrailStopPercentage(double trailStopPercentage) {
+    public ExecutorConfig setTrailStopPercentage(BigDecimal trailStopPercentage) {
         this.trailStopPercentage = trailStopPercentage;
         return this;
     }
@@ -170,9 +172,10 @@ public class ExecutorConfig {
     public String toString() {
         return String.format(
                 "ExecutorConfig{buyProportion=%s, sellProportion=%s, autoExport=%s, "
-                        + "generateChart=%s, maxTrades=%d, stopLoss=%.2f%%, takeProfit=%.2f%%, "
-                        + "maxPosition=%.2f%%, trailStop=%.2f%%}",
+                        + "generateChart=%s, maxTrades=%d, stopLoss=%s%%, takeProfit=%s%%, "
+                        + "maxPosition=%s%%, trailStop=%s%%}",
                 defaultBuyProportion, defaultSellProportion, autoExport, generateChart, maxTradeCount,
-                stopLossPercentage, takeProfitPercentage, maxPositionPercentage, trailStopPercentage);
+                Decimal.plain(stopLossPercentage), Decimal.plain(takeProfitPercentage),
+                Decimal.plain(maxPositionPercentage), Decimal.plain(trailStopPercentage));
     }
 }

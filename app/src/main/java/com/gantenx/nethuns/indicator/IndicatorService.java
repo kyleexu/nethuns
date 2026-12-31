@@ -1,5 +1,6 @@
 package com.gantenx.nethuns.indicator;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -23,6 +24,7 @@ import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.model.IndicatorPoint;
 import com.gantenx.nethuns.commons.model.IndicatorSeries;
+import com.gantenx.nethuns.commons.utils.Decimal;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.strategy.SavedStrategy;
 import com.gantenx.nethuns.strategy.StrategyRepository;
@@ -49,9 +51,9 @@ public class IndicatorService {
     public void ensureBuiltins() {
         seed("syssma20", "SMA(20)", "SMA", null, 20, null, null, null, null, null);
         seed("sysema20", "EMA(20)", "EMA", "close", 20, null, null, null, null, null);
-        seed("sysboll20", "BOLL(20,2) 中轨", "BOLL", null, 20, null, null, null, 2.0, "middle");
-        seed("sysbollupper", "BOLL(20,2) 上轨", "BOLL", null, 20, null, null, null, 2.0, "upper");
-        seed("sysbolllower", "BOLL(20,2) 下轨", "BOLL", null, 20, null, null, null, 2.0, "lower");
+        seed("sysboll20", "BOLL(20,2) 中轨", "BOLL", null, 20, null, null, null, Decimal.TWO, "middle");
+        seed("sysbollupper", "BOLL(20,2) 上轨", "BOLL", null, 20, null, null, null, Decimal.TWO, "upper");
+        seed("sysbolllower", "BOLL(20,2) 下轨", "BOLL", null, 20, null, null, null, Decimal.TWO, "lower");
         seed("sysrsi14", "RSI(14)", "RSI", null, 14, null, null, null, null, null);
         seed("sysmacd", "MACD(12,26,9)", "MACD", null, null, 12, 26, 9, null, "macd");
         seed("sysmacdsignal", "MACD(12,26,9) 信号线", "MACD", null, null, 12, 26, 9, null, "signal");
@@ -192,7 +194,7 @@ public class IndicatorService {
     }
 
     private void seed(String id, String name, String type, String source, Integer period, Integer fast, Integer slow,
-            Integer signal, Double multiplier, String line) {
+            Integer signal, BigDecimal multiplier, String line) {
         SavedIndicator existing = indicators.find(id);
         if (existing != null) {
             if (!existing.isBuiltin()) {
@@ -248,7 +250,7 @@ public class IndicatorService {
         CompiledStrategy compiled = StrategyCompiler.compile(request, klines, ExecutorConfig.defaultConfig());
         compiled.refresh();
         List<IndicatorSeries> lines = new ArrayList<IndicatorSeries>();
-        for (Map.Entry<String, Map<Long, Double>> entry : compiled.getChartIndicators().entrySet()) {
+        for (Map.Entry<String, Map<Long, BigDecimal>> entry : compiled.getChartIndicators().entrySet()) {
             String seriesId = seriesId(entry.getKey());
             if (output.getLine() != null && !output.getLine().trim().isEmpty()) {
                 if (!seriesId.equals(output.getId())) {
@@ -303,12 +305,12 @@ public class IndicatorService {
         return false;
     }
 
-    private static List<IndicatorPoint> points(Map<Long, Double> values) {
+    private static List<IndicatorPoint> points(Map<Long, BigDecimal> values) {
         List<IndicatorPoint> points = new ArrayList<IndicatorPoint>();
         if (values == null) {
             return points;
         }
-        for (Map.Entry<Long, Double> entry : values.entrySet()) {
+        for (Map.Entry<Long, BigDecimal> entry : values.entrySet()) {
             if (entry.getValue() == null) {
                 continue;
             }
@@ -565,6 +567,12 @@ public class IndicatorService {
     }
 
     private static boolean same(Object left, Object right) {
+        if (left instanceof BigDecimal || right instanceof BigDecimal) {
+            if (left == null || right == null) {
+                return left == right;
+            }
+            return Decimal.eq((BigDecimal) left, (BigDecimal) right);
+        }
         return left == null ? right == null : left.equals(right);
     }
 
@@ -605,9 +613,16 @@ public class IndicatorService {
         long start = 1_704_067_200_000L;
         for (int i = 0; i < 120; i++) {
             long timestamp = start + i * 86_400_000L;
-            double close = 100.0 + Math.sin(i / 3.0) * 8 + i * 0.2;
-            klines.put(timestamp, new Candle(timestamp, close, close + 1, close - 1, close, 1000 + i));
+            BigDecimal close = dummyClose(i);
+            klines.put(timestamp, new Candle(timestamp, close, Decimal.add(close, Decimal.ONE),
+                    Decimal.subtract(close, Decimal.ONE), close, Decimal.of(1000 + i)));
         }
         return klines;
+    }
+
+    static BigDecimal dummyClose(int i) {
+        BigDecimal wave = Decimal.of(String.valueOf(Math.sin(i / 3.0)));
+        return Decimal.add(Decimal.of(100), Decimal.add(Decimal.multiply(wave, Decimal.of(8)),
+                Decimal.multiply(Decimal.of(i), Decimal.of("0.2"))));
     }
 }

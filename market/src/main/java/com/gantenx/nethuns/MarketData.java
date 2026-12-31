@@ -1,5 +1,6 @@
 package com.gantenx.nethuns;
 
+import java.math.BigDecimal;
 import java.util.Map;
 import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.enums.Symbol;
@@ -12,7 +13,7 @@ public interface MarketData {
 
     Map<Long, Candle> getKLineMap(Symbol symbol, Period period, long startTime, long endTime);
 
-    double getLastPrice(Symbol symbol);
+    BigDecimal getLastPrice(Symbol symbol);
 
     QuoteSnapshot getQuote(Symbol symbol);
 }

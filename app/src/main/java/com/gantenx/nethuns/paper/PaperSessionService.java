@@ -1,5 +1,6 @@
 package com.gantenx.nethuns.paper;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -24,6 +25,7 @@ import com.gantenx.nethuns.commons.model.ChartCandle;
 import com.gantenx.nethuns.commons.model.IndicatorPoint;
 import com.gantenx.nethuns.commons.model.IndicatorSeries;
 import com.gantenx.nethuns.commons.utils.DateUtils;
+import com.gantenx.nethuns.commons.utils.Decimal;
 import com.gantenx.nethuns.controller.IdResponse;
 import com.gantenx.nethuns.engine.broker.AccountSnapshot;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
@@ -76,13 +78,13 @@ public class PaperSessionService {
     }
 
     public synchronized PaperSession start(String rawSymbol, String rawStrategyId, Long rawPollSeconds,
-            Double rawInitialBalance, String rawFeeTemplateId, String rawFeeMode, Double rawFeeValue) {
+            BigDecimal rawInitialBalance, String rawFeeTemplateId, String rawFeeMode, BigDecimal rawFeeValue) {
         return start(rawSymbol, rawStrategyId, rawPollSeconds, rawInitialBalance, rawFeeTemplateId, rawFeeMode, rawFeeValue,
                 null);
     }
 
     public synchronized PaperSession start(String rawSymbol, String rawStrategyId, Long rawPollSeconds,
-            Double rawInitialBalance, String rawFeeTemplateId, String rawFeeMode, Double rawFeeValue, String rawPeriod) {
+            BigDecimal rawInitialBalance, String rawFeeTemplateId, String rawFeeMode, BigDecimal rawFeeValue, String rawPeriod) {
         if (rawStrategyId == null || rawStrategyId.trim().isEmpty()) {
             throw new IllegalArgumentException("strategyId is required");
         }
@@ -94,7 +96,7 @@ public class PaperSessionService {
         long pollSeconds = rawPollSeconds == null || rawPollSeconds <= 0 ? DEFAULT_POLL_SECONDS : rawPollSeconds;
         FeeTemplate template = fees.resolve(listed, rawFeeTemplateId);
         String feeMode = rawFeeMode == null || rawFeeMode.trim().isEmpty() ? template.getFeeMode() : rawFeeMode;
-        Double feeValue = rawFeeValue == null ? template.getFeeValue() : rawFeeValue;
+        BigDecimal feeValue = rawFeeValue == null ? template.getFeeValue() : rawFeeValue;
         TradingConfig trading = fees.tradingConfig(rawInitialBalance, feeMode, feeValue);
         final Map<Long, Candle> liveBars = new TreeMap<Long, Candle>(fetchCompletedBars(symbol, period));
         if (liveBars.isEmpty()) {
@@ -106,7 +108,7 @@ public class PaperSessionService {
         ExecutorConfig config = ExecutorConfig.defaultConfig().setAutoExport(false).setGenerateChart(false)
                 .setVerboseLogging(true);
         StrategyCompiler.applyRiskAndSize(request, config);
-        double addPct = config.getDefaultAddProportion().getValue();
+        BigDecimal addPct = Decimal.of(config.getDefaultAddProportion().getValue());
         final CompiledStrategy compiled = StrategyCompiler.compile(request, liveBars, config);
         PaperBroker broker = (PaperBroker) BrokerFactory.createBarDriven(ExecutionSource.PAPER, trading);
         PaperRuntime runtime = new PaperRuntime(symbol, compiled.getStrategy(), config, broker);
@@ -315,17 +317,18 @@ public class PaperSessionService {
     }
 
     private PaperSession withEquity(PaperSession session) {
-        double balance = session.getBalance() == null ? 0 : session.getBalance();
-        double quantity = session.getQuantity() == null ? 0 : session.getQuantity();
-        double lastPrice = session.getLastPrice() == null ? 0 : session.getLastPrice();
-        double equity = balance + quantity * lastPrice;
-        double initialBalance = session.getInitialBalance() == null ? 0 : session.getInitialBalance();
-        if (initialBalance <= 0) {
+        BigDecimal balance = Decimal.nz(session.getBalance());
+        BigDecimal quantity = Decimal.nz(session.getQuantity());
+        BigDecimal lastPrice = Decimal.nz(session.getLastPrice());
+        BigDecimal equity = Decimal.add(balance, Decimal.multiply(quantity, lastPrice));
+        BigDecimal initialBalance = session.getInitialBalance();
+        if (initialBalance == null || Decimal.le(initialBalance, Decimal.ZERO)) {
             initialBalance = FeeTemplateService.DEFAULT_INITIAL_BALANCE;
         }
         session.setInitialBalance(initialBalance);
         session.setEquity(equity);
-        session.setReturnPct((equity / initialBalance - 1) * 100);
+        session.setReturnPct(Decimal.multiply(Decimal.subtract(Decimal.divide(equity, initialBalance), Decimal.ONE),
+                Decimal.HUNDRED));
         return session;
     }
 
@@ -400,7 +403,7 @@ public class PaperSessionService {
             for (ChartCandle candle : candles) {
                 visible.add(candle.getT());
             }
-            for (Map.Entry<String, Map<Long, Double>> entry : compiled.getChartIndicators().entrySet()) {
+            for (Map.Entry<String, Map<Long, BigDecimal>> entry : compiled.getChartIndicators().entrySet()) {
                 IndicatorSeries series = new IndicatorSeries();
                 series.setName(entry.getKey());
                 List<IndicatorPoint> values = new ArrayList<IndicatorPoint>();
@@ -408,7 +411,7 @@ public class PaperSessionService {
                     List<Long> timestamps = new ArrayList<Long>(entry.getValue().keySet());
                     java.util.Collections.sort(timestamps);
                     for (Long timestamp : timestamps) {
-                        Double value = entry.getValue().get(timestamp);
+                        BigDecimal value = entry.getValue().get(timestamp);
                         if (value == null || !visible.contains(timestamp)) {
                             continue;
                         }
@@ -509,12 +512,12 @@ public class PaperSessionService {
         private Period period;
         private long pollSeconds;
         private long startedAt;
-        private double initialBalance;
+        private BigDecimal initialBalance;
         private String feeTemplateId;
         private String feeTemplateName;
         private String feeMode;
-        private double feeValue;
-        private double addPct;
+        private BigDecimal feeValue;
+        private BigDecimal addPct;
         private volatile boolean running;
         private Thread worker;
         private PaperLiveSession session;

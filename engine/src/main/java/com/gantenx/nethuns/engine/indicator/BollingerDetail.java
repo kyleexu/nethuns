@@ -1,31 +1,33 @@
 package com.gantenx.nethuns.engine.indicator;
 
-public class BollingerDetail {
-    private Double middle;
-    private Double upper;
-    private Double lower;
+import java.math.BigDecimal;
 
-    public Double getMiddle() {
+public class BollingerDetail {
+    private BigDecimal middle;
+    private BigDecimal upper;
+    private BigDecimal lower;
+
+    public BigDecimal getMiddle() {
         return middle;
     }
 
-    public void setMiddle(Double middle) {
+    public void setMiddle(BigDecimal middle) {
         this.middle = middle;
     }
 
-    public Double getUpper() {
+    public BigDecimal getUpper() {
         return upper;
     }
 
-    public void setUpper(Double upper) {
+    public void setUpper(BigDecimal upper) {
         this.upper = upper;
     }
 
-    public Double getLower() {
+    public BigDecimal getLower() {
         return lower;
     }
 
-    public void setLower(Double lower) {
+    public void setLower(BigDecimal lower) {
         this.lower = lower;
     }
 }

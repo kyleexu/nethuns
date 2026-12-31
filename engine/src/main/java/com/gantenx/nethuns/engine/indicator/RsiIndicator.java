@@ -1,11 +1,12 @@
 package com.gantenx.nethuns.engine.indicator;
 
+import java.math.BigDecimal;
 import java.util.Map;
 import com.gantenx.nethuns.commons.constant.Constants;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.engine.indicator.base.AbstractIndicator;
 
-public class RsiIndicator extends AbstractIndicator<Double> {
+public class RsiIndicator extends AbstractIndicator<BigDecimal> {
 
     private final int period;
 
@@ -24,7 +25,7 @@ public class RsiIndicator extends AbstractIndicator<Double> {
     }
 
     @Override
-    protected Map<Long, Double> calculate() {
+    protected Map<Long, BigDecimal> calculate() {
         return RsiCalculator.calculateRSI(super.getKlineMap(), period);
     }
 }

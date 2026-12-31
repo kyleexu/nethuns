@@ -1,16 +1,18 @@
 package com.gantenx.nethuns.engine.model;
 
+import java.math.BigDecimal;
+
 public class ReportTrade {
 
     private Long buyTime;
     private Long sellTime;
     private String buyDate;
     private String sellDate;
-    private double buyPrice;
-    private double sellPrice;
-    private double quantity;
-    private double profit;
-    private double profitRate;
+    private BigDecimal buyPrice;
+    private BigDecimal sellPrice;
+    private BigDecimal quantity;
+    private BigDecimal profit;
+    private BigDecimal profitRate;
     private long holdDays;
 
     public Long getBuyTime() {
@@ -45,43 +47,43 @@ public class ReportTrade {
         this.sellDate = sellDate;
     }
 
-    public double getBuyPrice() {
+    public BigDecimal getBuyPrice() {
         return buyPrice;
     }
 
-    public void setBuyPrice(double buyPrice) {
+    public void setBuyPrice(BigDecimal buyPrice) {
         this.buyPrice = buyPrice;
     }
 
-    public double getSellPrice() {
+    public BigDecimal getSellPrice() {
         return sellPrice;
     }
 
-    public void setSellPrice(double sellPrice) {
+    public void setSellPrice(BigDecimal sellPrice) {
         this.sellPrice = sellPrice;
     }
 
-    public double getQuantity() {
+    public BigDecimal getQuantity() {
         return quantity;
     }
 
-    public void setQuantity(double quantity) {
+    public void setQuantity(BigDecimal quantity) {
         this.quantity = quantity;
     }
 
-    public double getProfit() {
+    public BigDecimal getProfit() {
         return profit;
     }
 
-    public void setProfit(double profit) {
+    public void setProfit(BigDecimal profit) {
         this.profit = profit;
     }
 
-    public double getProfitRate() {
+    public BigDecimal getProfitRate() {
         return profitRate;
     }
 
-    public void setProfitRate(double profitRate) {
+    public void setProfitRate(BigDecimal profitRate) {
         this.profitRate = profitRate;
     }
 

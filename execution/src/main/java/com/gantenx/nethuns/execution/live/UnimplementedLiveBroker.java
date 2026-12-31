@@ -1,5 +1,6 @@
 package com.gantenx.nethuns.execution.live;
 
+import java.math.BigDecimal;
 import com.gantenx.nethuns.commons.enums.Proportion;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
@@ -49,7 +50,7 @@ public abstract class UnimplementedLiveBroker implements Broker {
     }
 
     @Override
-    public double getBalance() {
+    public BigDecimal getBalance() {
         throw unimplemented();
     }
 

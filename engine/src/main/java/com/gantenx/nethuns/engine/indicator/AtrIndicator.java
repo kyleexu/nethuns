@@ -1,10 +1,11 @@
 package com.gantenx.nethuns.engine.indicator;
 
+import java.math.BigDecimal;
 import java.util.Map;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.engine.indicator.base.AbstractIndicator;
 
-public class AtrIndicator extends AbstractIndicator<Double> {
+public class AtrIndicator extends AbstractIndicator<BigDecimal> {
 
     private final int period;
 
@@ -23,7 +24,7 @@ public class AtrIndicator extends AbstractIndicator<Double> {
     }
 
     @Override
-    protected Map<Long, Double> calculate() {
+    protected Map<Long, BigDecimal> calculate() {
         return AtrCalculator.calculate(super.getKlineMap(), period);
     }
 }

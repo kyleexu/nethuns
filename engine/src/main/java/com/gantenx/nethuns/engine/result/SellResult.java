@@ -1,8 +1,10 @@
 package com.gantenx.nethuns.engine.result;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import com.gantenx.nethuns.commons.utils.Decimal;
 import com.gantenx.nethuns.engine.model.Trade;
 
 /**
@@ -12,7 +14,7 @@ import com.gantenx.nethuns.engine.model.Trade;
 public class SellResult {
 
     private final List<Trade> trades;
-    private final double soldQuantity;
+    private final BigDecimal soldQuantity;
 
     /**
      * 构造器
@@ -20,7 +22,7 @@ public class SellResult {
      * @param trades       交易记录列表
      * @param soldQuantity 实际卖出数量
      */
-    public SellResult(List<Trade> trades, double soldQuantity) {
+    public SellResult(List<Trade> trades, BigDecimal soldQuantity) {
         this.trades = trades != null ? new ArrayList<>(trades) : new ArrayList<>();
         this.soldQuantity = soldQuantity;
     }
@@ -31,7 +33,7 @@ public class SellResult {
      * @return 空的卖出结果
      */
     public static SellResult empty() {
-        return new SellResult(Collections.emptyList(), 0.0);
+        return new SellResult(Collections.emptyList(), Decimal.ZERO);
     }
 
     /**
@@ -48,7 +50,7 @@ public class SellResult {
      *
      * @return 实际卖出数量
      */
-    public double getSoldQuantity() {
+    public BigDecimal getSoldQuantity() {
         return soldQuantity;
     }
 
@@ -67,7 +69,7 @@ public class SellResult {
      * @return true如果没有任何交易
      */
     public boolean isEmpty() {
-        return trades.isEmpty() && soldQuantity == 0.0;
+        return trades.isEmpty() && Decimal.isZero(soldQuantity);
     }
 
     /**
@@ -75,8 +77,12 @@ public class SellResult {
      *
      * @return 所有交易的总收入
      */
-    public double getTotalRevenue() {
-        return trades.stream().mapToDouble(Trade::getRevenue).sum();
+    public BigDecimal getTotalRevenue() {
+        BigDecimal total = Decimal.ZERO;
+        for (Trade trade : trades) {
+            total = Decimal.add(total, trade.getRevenue());
+        }
+        return total;
     }
 
     /**
@@ -84,13 +90,17 @@ public class SellResult {
      *
      * @return 所有交易的总利润
      */
-    public double getTotalProfit() {
-        return trades.stream().mapToDouble(Trade::getProfit).sum();
+    public BigDecimal getTotalProfit() {
+        BigDecimal total = Decimal.ZERO;
+        for (Trade trade : trades) {
+            total = Decimal.add(total, trade.getProfit());
+        }
+        return total;
     }
 
     @Override
     public String toString() {
-        return String.format("SellResult{trades=%d, soldQuantity=%.6f, totalRevenue=%.2f, totalProfit=%.2f}",
-                trades.size(), soldQuantity, getTotalRevenue(), getTotalProfit());
+        return String.format("SellResult{trades=%d, soldQuantity=%s, totalRevenue=%s, totalProfit=%s}", trades.size(),
+                Decimal.plain(soldQuantity), Decimal.plain(getTotalRevenue()), Decimal.plain(getTotalProfit()));
     }
 }

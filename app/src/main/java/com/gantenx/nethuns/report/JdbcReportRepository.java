@@ -1,5 +1,6 @@
 package com.gantenx.nethuns.report;
 
+import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
@@ -70,20 +71,20 @@ public class JdbcReportRepository implements ReportRepository {
             summary.setPeriod(rs.getString("period"));
             summary.setStartDate(rs.getString("start_date"));
             summary.setEndDate(rs.getString("end_date"));
-            summary.setInitialBalance(getDouble(rs, "initial_balance"));
-            summary.setFinalBalance(getDouble(rs, "final_balance"));
-            summary.setReturnPct(getDouble(rs, "return_pct"));
-            summary.setBuyHoldReturnPct(getDouble(rs, "buy_hold_return_pct"));
+            summary.setInitialBalance(getDecimal(rs, "initial_balance"));
+            summary.setFinalBalance(getDecimal(rs, "final_balance"));
+            summary.setReturnPct(getDecimal(rs, "return_pct"));
+            summary.setBuyHoldReturnPct(getDecimal(rs, "buy_hold_return_pct"));
             summary.setTradeCount(getInt(rs, "trade_count"));
             summary.setOrderCount(getInt(rs, "order_count"));
             summary.setExportedAt(rs.getString("exported_at"));
             summary.setModifiedAt(rs.getLong("modified_at"));
             summary.setParamsJson(rs.getString("params_json"));
-            summary.setFees(getDouble(rs, "fees"));
+            summary.setFees(getDecimal(rs, "fees"));
             summary.setWinCount(getInt(rs, "win_count"));
             summary.setLossCount(getInt(rs, "loss_count"));
-            summary.setWinRate(getDouble(rs, "win_rate"));
-            summary.setMaxDrawdownPct(getDouble(rs, "max_drawdown_pct"));
+            summary.setWinRate(getDecimal(rs, "win_rate"));
+            summary.setMaxDrawdownPct(getDecimal(rs, "max_drawdown_pct"));
             return summary;
         }
     };
@@ -237,8 +238,8 @@ public class JdbcReportRepository implements ReportRepository {
                         row.setT(rs.getLong("timestamp"));
                         row.setDate(rs.getString("trade_date"));
                         row.setSide(rs.getString("side"));
-                        row.setPrice(rs.getDouble("price"));
-                        row.setQuantity(rs.getDouble("quantity"));
+                        row.setPrice(getDecimal(rs, "price"));
+                        row.setQuantity(getDecimal(rs, "quantity"));
                         return row;
                     }
                 }, reportId);
@@ -254,19 +255,19 @@ public class JdbcReportRepository implements ReportRepository {
                         ReportTrade row = new ReportTrade();
                         row.setBuyDate(rs.getString("buy_date"));
                         row.setSellDate(rs.getString("sell_date"));
-                        row.setBuyPrice(rs.getDouble("buy_price"));
-                        row.setSellPrice(rs.getDouble("sell_price"));
-                        row.setQuantity(rs.getDouble("quantity"));
-                        row.setProfit(rs.getDouble("profit"));
-                        row.setProfitRate(rs.getDouble("profit_rate"));
+                        row.setBuyPrice(getDecimal(rs, "buy_price"));
+                        row.setSellPrice(getDecimal(rs, "sell_price"));
+                        row.setQuantity(getDecimal(rs, "quantity"));
+                        row.setProfit(getDecimal(rs, "profit"));
+                        row.setProfitRate(getDecimal(rs, "profit_rate"));
                         row.setHoldDays(rs.getLong("hold_days"));
                         return row;
                     }
                 }, reportId);
     }
 
-    private static Double getDouble(ResultSet rs, String column) throws SQLException {
-        double value = rs.getDouble(column);
+    private static BigDecimal getDecimal(ResultSet rs, String column) throws SQLException {
+        BigDecimal value = rs.getBigDecimal(column);
         return rs.wasNull() ? null : value;
     }
 

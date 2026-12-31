@@ -1,20 +1,21 @@
 package com.gantenx.nethuns.engine.indicator;
 
+import java.math.BigDecimal;
 import java.util.Map;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.engine.indicator.base.AbstractIndicator;
 import com.gantenx.nethuns.engine.indicator.base.Indicator;
 
-public class EmaIndicator extends AbstractIndicator<Double> {
+public class EmaIndicator extends AbstractIndicator<BigDecimal> {
 
-    private final Indicator<Double> source;
+    private final Indicator<BigDecimal> source;
     private final int period;
 
     public EmaIndicator(Map<Long, Candle> klineMap, int period) {
         this(new PriceIndicator(klineMap, PriceSource.CLOSE), period);
     }
 
-    public EmaIndicator(Indicator<Double> source, int period) {
+    public EmaIndicator(Indicator<BigDecimal> source, int period) {
         super(source.getKlineMap());
         this.source = source;
         this.period = IndicatorSupport.requirePeriod(period);
@@ -25,7 +26,7 @@ public class EmaIndicator extends AbstractIndicator<Double> {
         return period;
     }
 
-    public Indicator<Double> getSource() {
+    public Indicator<BigDecimal> getSource() {
         return source;
     }
 
@@ -36,7 +37,7 @@ public class EmaIndicator extends AbstractIndicator<Double> {
     }
 
     @Override
-    protected Map<Long, Double> calculate() {
+    protected Map<Long, BigDecimal> calculate() {
         return EmaCalculator.calculate(IndicatorSupport.valuesOf(source), period);
     }
 }

@@ -1,6 +1,7 @@
 package com.gantenx.nethuns.engine.model;
 
 
+import java.math.BigDecimal;
 import com.gantenx.nethuns.commons.enums.Side;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Time;
@@ -8,11 +9,11 @@ import com.gantenx.nethuns.commons.model.Time;
 public class Order extends Time {
     private final Symbol symbol; // 标的符号
     private final Side type; // "buy" or "sell"
-    private final double price; // 价格
-    private final double quantity; // 数量
+    private final BigDecimal price; // 价格
+    private final BigDecimal quantity; // 数量
     private long orderId;
 
-    public Order(long orderId, Symbol symbol, Side side, double price, double quantity, long timestamp) {
+    public Order(long orderId, Symbol symbol, Side side, BigDecimal price, BigDecimal quantity, long timestamp) {
         super(timestamp);
         this.orderId = orderId;
         this.symbol = symbol;
@@ -25,11 +26,11 @@ public class Order extends Time {
         return type;
     }
 
-    public double getPrice() {
+    public BigDecimal getPrice() {
         return price;
     }
 
-    public double getQuantity() {
+    public BigDecimal getQuantity() {
         return quantity;
     }
 

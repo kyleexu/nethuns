@@ -1,39 +1,41 @@
 package com.gantenx.nethuns.engine.indicator;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.CollectionUtils;
+import com.gantenx.nethuns.commons.utils.Decimal;
 
 public final class SmaCalculator {
 
     private SmaCalculator() {}
 
-    public static Map<Long, Double> calculate(Map<Long, Candle> klineMap, int period) {
+    public static Map<Long, BigDecimal> calculate(Map<Long, Candle> klineMap, int period) {
         return calculate(IndicatorSupport.closeSeries(klineMap), CollectionUtils.getTimestamps(klineMap), period);
     }
 
-    static Map<Long, Double> calculate(Map<Long, Double> series, List<Long> timestamps, int period) {
+    static Map<Long, BigDecimal> calculate(Map<Long, BigDecimal> series, List<Long> timestamps, int period) {
         IndicatorSupport.requirePeriod(period);
-        Map<Long, Double> result = new TreeMap<Long, Double>();
+        Map<Long, BigDecimal> result = new TreeMap<Long, BigDecimal>();
         if (series == null || timestamps == null || timestamps.size() < period) {
             return result;
         }
 
         for (int i = period - 1; i < timestamps.size(); i++) {
-            double sum = 0.0;
+            BigDecimal sum = Decimal.ZERO;
             boolean complete = true;
             for (int j = i - period + 1; j <= i; j++) {
-                Double value = series.get(timestamps.get(j));
+                BigDecimal value = series.get(timestamps.get(j));
                 if (value == null) {
                     complete = false;
                     break;
                 }
-                sum += value;
+                sum = Decimal.add(sum, value);
             }
             if (complete) {
-                result.put(timestamps.get(i), sum / period);
+                result.put(timestamps.get(i), Decimal.divide(sum, period));
             }
         }
         return result;

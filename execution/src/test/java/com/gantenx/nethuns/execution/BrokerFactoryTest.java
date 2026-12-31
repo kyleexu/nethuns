@@ -22,7 +22,7 @@ class BrokerFactoryTest {
     @Test
     void createsConfiguredExecutionSources() {
         Map<Long, Candle> klines = new LinkedHashMap<>();
-        klines.put(T1, new Candle(T1, 10.0, 10.0, 10.0, 10.0, 1.0));
+        klines.put(T1, new Candle(T1, 10L, 10L, 10L, 10L, 1L));
 
         assertTrue(BrokerFactory.createBacktest(Symbol.QQQUSD, klines) instanceof SimulatedBroker);
         assertTrue(BrokerFactory.createBarDriven(ExecutionSource.PAPER) instanceof PaperBroker);
@@ -35,7 +35,7 @@ class BrokerFactoryTest {
     void liveBrokersRefuseOrdersUntilImplemented() {
         Broker binance = BrokerFactory.createBarDriven(ExecutionSource.BINANCE);
         Broker futu = BrokerFactory.createBarDriven(ExecutionSource.FUTU);
-        Candle candle = new Candle(T1, 10.0, 10.0, 10.0, 10.0, 1.0);
+        Candle candle = new Candle(T1, 10L, 10L, 10L, 10L, 1L);
 
         UnsupportedOperationException binanceError = assertThrows(UnsupportedOperationException.class,
                 () -> binance.advance(Symbol.BTCUSDT, candle));

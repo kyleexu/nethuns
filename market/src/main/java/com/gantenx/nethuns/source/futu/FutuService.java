@@ -1,5 +1,6 @@
 package com.gantenx.nethuns.source.futu;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -10,6 +11,7 @@ import java.util.Map;
 import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DateUtils;
+import com.gantenx.nethuns.commons.utils.Decimal;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -79,9 +81,10 @@ public class FutuService {
         return filtered;
     }
 
-    public static double getLastPrice(String symbol) {
+    public static BigDecimal getLastPrice(String symbol) {
         FutuSnapshotResponse.Snapshot snapshot = getSnapshot(symbol);
-        if (snapshot != null && snapshot.getLastPrice() != null && snapshot.getLastPrice() > 0) {
+        if (snapshot != null && snapshot.getLastPrice() != null
+                && Decimal.gt(snapshot.getLastPrice(), Decimal.ZERO)) {
             log.info("Fetched Futu last price for {}: {}", symbol, snapshot.getLastPrice());
             return snapshot.getLastPrice();
         }
@@ -104,7 +107,7 @@ public class FutuService {
         return null;
     }
 
-    private static double latestDailyClose(String symbol) {
+    private static BigDecimal latestDailyClose(String symbol) {
         long end = System.currentTimeMillis();
         long start = end - 15L * 24 * 3600 * 1000;
         List<Candle> candles = getKline(symbol, Period.D_1, start, end);

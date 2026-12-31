@@ -1,12 +1,13 @@
 package com.gantenx.nethuns.engine.indicator;
 
+import java.math.BigDecimal;
 import java.util.Map;
 import java.util.TreeMap;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.CollectionUtils;
 import com.gantenx.nethuns.engine.indicator.base.AbstractIndicator;
 
-public class PriceIndicator extends AbstractIndicator<Double> {
+public class PriceIndicator extends AbstractIndicator<BigDecimal> {
 
     private final PriceSource source;
 
@@ -28,8 +29,8 @@ public class PriceIndicator extends AbstractIndicator<Double> {
     }
 
     @Override
-    protected Map<Long, Double> calculate() {
-        Map<Long, Double> result = new TreeMap<Long, Double>();
+    protected Map<Long, BigDecimal> calculate() {
+        Map<Long, BigDecimal> result = new TreeMap<Long, BigDecimal>();
         Map<Long, Candle> klineMap = getKlineMap();
         for (Long timestamp : CollectionUtils.getTimestamps(klineMap)) {
             Candle candle = klineMap.get(timestamp);
@@ -40,7 +41,7 @@ public class PriceIndicator extends AbstractIndicator<Double> {
         return result;
     }
 
-    private double valueOf(Candle candle) {
+    private BigDecimal valueOf(Candle candle) {
         switch (source) {
             case OPEN:
                 return candle.getOpen();

@@ -1,5 +1,6 @@
 package com.gantenx.nethuns.engine.indicator;
 
+import java.math.BigDecimal;
 import java.util.Map;
 import java.util.TreeMap;
 import com.gantenx.nethuns.commons.model.Candle;
@@ -17,8 +18,8 @@ final class IndicatorSupport {
         return period;
     }
 
-    static Map<Long, Double> closeSeries(Map<Long, Candle> klineMap) {
-        Map<Long, Double> series = new TreeMap<Long, Double>();
+    static Map<Long, BigDecimal> closeSeries(Map<Long, Candle> klineMap) {
+        Map<Long, BigDecimal> series = new TreeMap<Long, BigDecimal>();
         if (klineMap == null) {
             return series;
         }
@@ -31,13 +32,13 @@ final class IndicatorSupport {
         return series;
     }
 
-    static Map<Long, Double> valuesOf(Indicator<Double> indicator) {
-        Map<Long, Double> series = new TreeMap<Long, Double>();
+    static Map<Long, BigDecimal> valuesOf(Indicator<BigDecimal> indicator) {
+        Map<Long, BigDecimal> series = new TreeMap<Long, BigDecimal>();
         if (indicator == null || indicator.getKlineMap() == null) {
             return series;
         }
         for (Long timestamp : CollectionUtils.getTimestamps(indicator.getKlineMap())) {
-            Double value = indicator.getValue(timestamp);
+            BigDecimal value = indicator.getValue(timestamp);
             if (value != null) {
                 series.put(timestamp, value);
             }

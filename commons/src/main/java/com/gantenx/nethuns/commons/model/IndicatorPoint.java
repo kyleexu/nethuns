@@ -1,9 +1,11 @@
 package com.gantenx.nethuns.commons.model;
 
+import java.math.BigDecimal;
+
 public class IndicatorPoint {
 
     private long t;
-    private double v;
+    private BigDecimal v;
 
     public long getT() {
         return t;
@@ -13,11 +15,11 @@ public class IndicatorPoint {
         this.t = t;
     }
 
-    public double getV() {
+    public BigDecimal getV() {
         return v;
     }
 
-    public void setV(double v) {
+    public void setV(BigDecimal v) {
         this.v = v;
     }
 }

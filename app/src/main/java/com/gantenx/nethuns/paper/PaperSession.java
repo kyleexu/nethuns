@@ -1,5 +1,7 @@
 package com.gantenx.nethuns.paper;
 
+import java.math.BigDecimal;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -12,20 +14,20 @@ public class PaperSession {
     private String strategyName;
     private String period;
     private Long pollSeconds;
-    private Double balance;
-    private Double quantity;
-    private Double lastPrice;
+    private BigDecimal balance;
+    private BigDecimal quantity;
+    private BigDecimal lastPrice;
     private Long lastTimestamp;
     private Long startedAt;
     private Long updatedAt;
-    private Double initialBalance;
-    private Double equity;
-    private Double returnPct;
+    private BigDecimal initialBalance;
+    private BigDecimal equity;
+    private BigDecimal returnPct;
     private String feeTemplateId;
     private String feeTemplateName;
     private String feeMode;
-    private Double feeValue;
-    private Double addPct;
+    private BigDecimal feeValue;
+    private BigDecimal addPct;
     private List<PaperOrder> orders = new ArrayList<PaperOrder>();
     private List<PaperPosition> positions = new ArrayList<PaperPosition>();
 
@@ -85,27 +87,27 @@ public class PaperSession {
         this.pollSeconds = pollSeconds;
     }
 
-    public Double getBalance() {
+    public BigDecimal getBalance() {
         return balance;
     }
 
-    public void setBalance(Double balance) {
+    public void setBalance(BigDecimal balance) {
         this.balance = balance;
     }
 
-    public Double getQuantity() {
+    public BigDecimal getQuantity() {
         return quantity;
     }
 
-    public void setQuantity(Double quantity) {
+    public void setQuantity(BigDecimal quantity) {
         this.quantity = quantity;
     }
 
-    public Double getLastPrice() {
+    public BigDecimal getLastPrice() {
         return lastPrice;
     }
 
-    public void setLastPrice(Double lastPrice) {
+    public void setLastPrice(BigDecimal lastPrice) {
         this.lastPrice = lastPrice;
     }
 
@@ -133,27 +135,27 @@ public class PaperSession {
         this.updatedAt = updatedAt;
     }
 
-    public Double getInitialBalance() {
+    public BigDecimal getInitialBalance() {
         return initialBalance;
     }
 
-    public void setInitialBalance(Double initialBalance) {
+    public void setInitialBalance(BigDecimal initialBalance) {
         this.initialBalance = initialBalance;
     }
 
-    public Double getEquity() {
+    public BigDecimal getEquity() {
         return equity;
     }
 
-    public void setEquity(Double equity) {
+    public void setEquity(BigDecimal equity) {
         this.equity = equity;
     }
 
-    public Double getReturnPct() {
+    public BigDecimal getReturnPct() {
         return returnPct;
     }
 
-    public void setReturnPct(Double returnPct) {
+    public void setReturnPct(BigDecimal returnPct) {
         this.returnPct = returnPct;
     }
 
@@ -181,19 +183,19 @@ public class PaperSession {
         this.feeMode = feeMode;
     }
 
-    public Double getFeeValue() {
+    public BigDecimal getFeeValue() {
         return feeValue;
     }
 
-    public void setFeeValue(Double feeValue) {
+    public void setFeeValue(BigDecimal feeValue) {
         this.feeValue = feeValue;
     }
 
-    public Double getAddPct() {
+    public BigDecimal getAddPct() {
         return addPct;
     }
 
-    public void setAddPct(Double addPct) {
+    public void setAddPct(BigDecimal addPct) {
         this.addPct = addPct;
     }
 

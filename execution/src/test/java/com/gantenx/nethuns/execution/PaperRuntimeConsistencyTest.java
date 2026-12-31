@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import com.gantenx.nethuns.commons.enums.Proportion;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
+import com.gantenx.nethuns.commons.utils.Decimal;
 import com.gantenx.nethuns.engine.broker.AccountSnapshot;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.config.TradingConfig;
@@ -31,9 +32,9 @@ class PaperRuntimeConsistencyTest {
     @Test
     void paperReplayMatchesBacktestSignalsAndFills() {
         Map<Long, Candle> klines = new LinkedHashMap<>();
-        klines.put(T1, new Candle(T1, 10.0, 10.0, 10.0, 10.0, 1.0));
-        klines.put(T2, new Candle(T2, 11.0, 20.0, 11.0, 20.0, 1.0));
-        klines.put(T3, new Candle(T3, 30.0, 30.0, 30.0, 30.0, 1.0));
+        klines.put(T1, candle(T1, 10, 10, 10, 10, 1));
+        klines.put(T2, candle(T2, 11, 20, 11, 20, 1));
+        klines.put(T3, candle(T3, 30, 30, 30, 30, 1));
 
         TradeExecutor backtest = new TradeExecutor(klines, Symbol.QQQUSD, breakoutStrategy(klines),
                 quietConfig(), BrokerFactory.createBacktest(Symbol.QQQUSD, klines));
@@ -50,8 +51,12 @@ class PaperRuntimeConsistencyTest {
         TradeRecord record = paperResult.getTradeRecord();
         Order buyOrder = record.getOrders().get(0);
         assertEquals(T3, buyOrder.getTimestamp());
-        assertEquals(30.0, buyOrder.getPrice(), 1e-9);
-        assertEquals(backtest.getTradeRecord().getBalance(), record.getBalance(), 1e-9);
+        assertTrue(Decimal.eq(Decimal.of(30), buyOrder.getPrice()));
+        assertTrue(Decimal.eq(backtest.getTradeRecord().getBalance(), record.getBalance()));
+    }
+
+    private static Candle candle(long timestamp, long open, long high, long low, long close, long volume) {
+        return new Candle(timestamp, open, high, low, close, volume);
     }
 
     private static ExecutorConfig quietConfig() {
@@ -68,7 +73,7 @@ class PaperRuntimeConsistencyTest {
             @Override
             public TradingDecision decide(AccountSnapshot account, Symbol symbol, long timestamp) {
                 Candle candle = klines.get(timestamp);
-                if (candle.getClose() > 15.0 && account.getQuantity(symbol) <= 0) {
+                if (Decimal.gt(candle.getClose(), Decimal.of(15)) && Decimal.le(account.getQuantity(symbol), Decimal.ZERO)) {
                     return TradingDecision.buy(Proportion.PROPORTION_OF_100, "close breakout");
                 }
                 return TradingDecision.hold("wait");

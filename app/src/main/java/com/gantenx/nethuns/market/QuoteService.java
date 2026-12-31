@@ -1,10 +1,12 @@
 package com.gantenx.nethuns.market;
 
+import java.math.BigDecimal;
 import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.stereotype.Service;
 import com.gantenx.nethuns.MarketData;
 import com.gantenx.nethuns.QuoteSnapshot;
 import com.gantenx.nethuns.commons.enums.Symbol;
+import com.gantenx.nethuns.commons.utils.Decimal;
 import com.gantenx.nethuns.live.LiveMarketHub;
 import com.gantenx.nethuns.symbol.SymbolCatalog;
 
@@ -54,10 +56,10 @@ public class QuoteService {
         body.setHigh(quote.getHigh());
         body.setLow(quote.getLow());
         body.setPrevClose(quote.getPrevClose());
-        if (quote.getPrevClose() != null && quote.getPrevClose() != 0) {
-            double change = quote.getLast() - quote.getPrevClose();
+        if (quote.getPrevClose() != null && !Decimal.isZero(quote.getPrevClose())) {
+            BigDecimal change = Decimal.subtract(quote.getLast(), quote.getPrevClose());
             body.setChange(change);
-            body.setChangePct(change / quote.getPrevClose() * 100.0);
+            body.setChangePct(Decimal.percent(change, quote.getPrevClose()));
         }
         body.setTs(quote.getTs());
         body.setStale(quote.isStale());

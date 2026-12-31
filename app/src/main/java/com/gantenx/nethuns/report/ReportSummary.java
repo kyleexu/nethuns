@@ -1,5 +1,7 @@
 package com.gantenx.nethuns.report;
 
+import java.math.BigDecimal;
+
 public class ReportSummary {
     private String id;
     private String strategy;
@@ -10,20 +12,20 @@ public class ReportSummary {
     private String symbol;
     private String startDate;
     private String endDate;
-    private Double initialBalance;
-    private Double finalBalance;
-    private Double returnPct;
-    private Double buyHoldReturnPct;
+    private BigDecimal initialBalance;
+    private BigDecimal finalBalance;
+    private BigDecimal returnPct;
+    private BigDecimal buyHoldReturnPct;
     private Integer tradeCount;
     private Integer orderCount;
     private String exportedAt;
     private long modifiedAt;
     private String paramsJson;
-    private Double fees;
+    private BigDecimal fees;
     private Integer winCount;
     private Integer lossCount;
-    private Double winRate;
-    private Double maxDrawdownPct;
+    private BigDecimal winRate;
+    private BigDecimal maxDrawdownPct;
 
     public String getId() {
         return id;
@@ -73,27 +75,27 @@ public class ReportSummary {
         this.endDate = endDate;
     }
 
-    public Double getInitialBalance() {
+    public BigDecimal getInitialBalance() {
         return initialBalance;
     }
 
-    public void setInitialBalance(Double initialBalance) {
+    public void setInitialBalance(BigDecimal initialBalance) {
         this.initialBalance = initialBalance;
     }
 
-    public Double getFinalBalance() {
+    public BigDecimal getFinalBalance() {
         return finalBalance;
     }
 
-    public void setFinalBalance(Double finalBalance) {
+    public void setFinalBalance(BigDecimal finalBalance) {
         this.finalBalance = finalBalance;
     }
 
-    public Double getReturnPct() {
+    public BigDecimal getReturnPct() {
         return returnPct;
     }
 
-    public void setReturnPct(Double returnPct) {
+    public void setReturnPct(BigDecimal returnPct) {
         this.returnPct = returnPct;
     }
 
@@ -153,11 +155,11 @@ public class ReportSummary {
         this.period = period;
     }
 
-    public Double getBuyHoldReturnPct() {
+    public BigDecimal getBuyHoldReturnPct() {
         return buyHoldReturnPct;
     }
 
-    public void setBuyHoldReturnPct(Double buyHoldReturnPct) {
+    public void setBuyHoldReturnPct(BigDecimal buyHoldReturnPct) {
         this.buyHoldReturnPct = buyHoldReturnPct;
     }
 
@@ -169,11 +171,11 @@ public class ReportSummary {
         this.paramsJson = paramsJson;
     }
 
-    public Double getFees() {
+    public BigDecimal getFees() {
         return fees;
     }
 
-    public void setFees(Double fees) {
+    public void setFees(BigDecimal fees) {
         this.fees = fees;
     }
 
@@ -193,19 +195,19 @@ public class ReportSummary {
         this.lossCount = lossCount;
     }
 
-    public Double getWinRate() {
+    public BigDecimal getWinRate() {
         return winRate;
     }
 
-    public void setWinRate(Double winRate) {
+    public void setWinRate(BigDecimal winRate) {
         this.winRate = winRate;
     }
 
-    public Double getMaxDrawdownPct() {
+    public BigDecimal getMaxDrawdownPct() {
         return maxDrawdownPct;
     }
 
-    public void setMaxDrawdownPct(Double maxDrawdownPct) {
+    public void setMaxDrawdownPct(BigDecimal maxDrawdownPct) {
         this.maxDrawdownPct = maxDrawdownPct;
     }
 }

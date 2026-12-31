@@ -1,5 +1,7 @@
 package com.gantenx.nethuns.engine.rule;
 
+import java.math.BigDecimal;
+import com.gantenx.nethuns.commons.utils.Decimal;
 import com.gantenx.nethuns.engine.indicator.base.Indicator;
 
 /**
@@ -7,16 +9,16 @@ import com.gantenx.nethuns.engine.indicator.base.Indicator;
  */
 public class OverOrEqualIndicatorRule extends ComparedIndicatorRule {
 
-    public OverOrEqualIndicatorRule(Indicator<Double> indicator, Double threshold) {
+    public OverOrEqualIndicatorRule(Indicator<BigDecimal> indicator, BigDecimal threshold) {
         super(indicator, threshold);
     }
 
-    public OverOrEqualIndicatorRule(Indicator<Double> first, Indicator<Double> second) {
+    public OverOrEqualIndicatorRule(Indicator<BigDecimal> first, Indicator<BigDecimal> second) {
         super(first, second);
     }
 
     @Override
-    boolean compare(double left, double right) {
-        return left >= right;
+    boolean compare(BigDecimal left, BigDecimal right) {
+        return Decimal.ge(left, right);
     }
 }

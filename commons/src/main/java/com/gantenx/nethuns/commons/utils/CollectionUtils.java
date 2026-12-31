@@ -2,8 +2,10 @@ package com.gantenx.nethuns.commons.utils;
 
 import com.gantenx.nethuns.commons.model.Time;
 
+import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
+import com.gantenx.nethuns.commons.utils.Decimal;
 
 
 public class CollectionUtils {
@@ -17,9 +19,9 @@ public class CollectionUtils {
                                                             Collectors.mapping(t -> t, Collectors.toList())));
     }
 
-    public static double getMaxValue(Map<Long, Double> map) {
+    public static BigDecimal getMaxValue(Map<Long, BigDecimal> map) {
         if (map.isEmpty()) {
-            return 100.0;
+            return Decimal.HUNDRED;
         }
         return Collections.max(map.values());
     }
@@ -32,9 +34,9 @@ public class CollectionUtils {
         return null;
     }
 
-    public static double getMinValue(Map<Long, Double> map) {
+    public static BigDecimal getMinValue(Map<Long, BigDecimal> map) {
         if (map.isEmpty()) {
-            return 0.0;
+            return Decimal.ZERO;
         }
         return Collections.min(map.values());
     }

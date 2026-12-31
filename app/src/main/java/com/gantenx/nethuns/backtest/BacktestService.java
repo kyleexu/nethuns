@@ -1,5 +1,6 @@
 package com.gantenx.nethuns.backtest;
 
+import java.math.BigDecimal;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
@@ -12,6 +13,7 @@ import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DateUtils;
+import com.gantenx.nethuns.commons.utils.Decimal;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.config.FeeMode;
 import com.gantenx.nethuns.engine.config.TradingConfig;
@@ -152,10 +154,10 @@ public class BacktestService {
             throw new IllegalArgumentException("unsupported strategy: " + request.getStrategy());
         }
         if (request.getRsiBuy() == null) {
-            request.setRsiBuy(30.0);
+            request.setRsiBuy(Decimal.of(30));
         }
         if (request.getRsiSell() == null) {
-            request.setRsiSell(70.0);
+            request.setRsiSell(Decimal.of(70));
         }
         if (request.getRsiPeriod() == null) {
             request.setRsiPeriod(Constants.RSI_PERIOD);
@@ -171,7 +173,7 @@ public class BacktestService {
         parseDate(request.getEndDate());
         if (request.getInitialBalance() == null) {
             request.setInitialBalance(FeeTemplateService.DEFAULT_INITIAL_BALANCE);
-        } else if (request.getInitialBalance() <= 0) {
+        } else if (Decimal.le(request.getInitialBalance(), Decimal.ZERO)) {
             throw new IllegalArgumentException("initialBalance must be positive");
         }
         FeeTemplate template = fees.resolve(listed, request.getFeeTemplateId());
@@ -190,10 +192,10 @@ public class BacktestService {
     }
 
     private TradingConfig tradingConfig(BacktestRequest request) {
-        double balance = request.getInitialBalance() == null ? FeeTemplateService.DEFAULT_INITIAL_BALANCE
+        BigDecimal balance = request.getInitialBalance() == null ? FeeTemplateService.DEFAULT_INITIAL_BALANCE
                 : request.getInitialBalance();
         return new TradingConfig(balance, FeeMode.from(request.getFeeMode()),
-                request.getFeeValue() == null ? 0.001 : request.getFeeValue(), 1e-6);
+                request.getFeeValue() == null ? Decimal.of("0.001") : request.getFeeValue(), Decimal.EPSILON);
     }
 
     static ReportParams reportMeta(BacktestRequest request, Period period, CompiledStrategy compiled) {

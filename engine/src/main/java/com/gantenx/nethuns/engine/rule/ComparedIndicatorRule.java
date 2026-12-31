@@ -1,18 +1,19 @@
 package com.gantenx.nethuns.engine.rule;
 
+import java.math.BigDecimal;
 import com.gantenx.nethuns.engine.indicator.ConstantIndicator;
 import com.gantenx.nethuns.engine.indicator.base.Indicator;
 
 abstract class ComparedIndicatorRule extends AbstractRule {
 
-    private final Indicator<Double> first;
-    private final Indicator<Double> second;
+    private final Indicator<BigDecimal> first;
+    private final Indicator<BigDecimal> second;
 
-    ComparedIndicatorRule(Indicator<Double> indicator, Double threshold) {
-        this(indicator, new ConstantIndicator<Double>(indicator.getKlineMap(), threshold));
+    ComparedIndicatorRule(Indicator<BigDecimal> indicator, BigDecimal threshold) {
+        this(indicator, new ConstantIndicator<BigDecimal>(indicator.getKlineMap(), threshold));
     }
 
-    ComparedIndicatorRule(Indicator<Double> first, Indicator<Double> second) {
+    ComparedIndicatorRule(Indicator<BigDecimal> first, Indicator<BigDecimal> second) {
         this.first = first;
         this.second = second;
     }
@@ -25,20 +26,20 @@ abstract class ComparedIndicatorRule extends AbstractRule {
 
     @Override
     public boolean isSatisfied(long timestamp) {
-        Double left = first.getValue(timestamp);
-        Double right = second.getValue(timestamp);
+        BigDecimal left = first.getValue(timestamp);
+        BigDecimal right = second.getValue(timestamp);
         boolean satisfied = left != null && right != null && compare(left, right);
         traceIsSatisfied(timestamp, satisfied);
         return satisfied;
     }
 
-    public Indicator<Double> getFirst() {
+    public Indicator<BigDecimal> getFirst() {
         return first;
     }
 
-    public Indicator<Double> getSecond() {
+    public Indicator<BigDecimal> getSecond() {
         return second;
     }
 
-    abstract boolean compare(double left, double right);
+    abstract boolean compare(BigDecimal left, BigDecimal right);
 }

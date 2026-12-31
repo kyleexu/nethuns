@@ -1,11 +1,13 @@
 package com.gantenx.nethuns.source.binance.restful;
 
 import static com.gantenx.nethuns.utils.FutureUtils.NO_OP_CONSUMER;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DateUtils;
+import com.gantenx.nethuns.commons.utils.Decimal;
 import com.gantenx.nethuns.converter.CandleConverter;
 import com.gantenx.nethuns.converter.OrderListResponse;
 import com.gantenx.nethuns.source.binance.model.AccountInfo;
@@ -52,12 +54,12 @@ public class BinanceService {
         return candles;
     }
 
-    public static double getLastPrice(String symbol) {
+    public static BigDecimal getLastPrice(String symbol) {
         TickerPrice ticker = FutureUtils.get(quoteApi.getTickerPrice(symbol));
         if (ticker == null || ticker.getPrice() == null) {
             throw new IllegalStateException("Binance ticker price missing for " + symbol);
         }
-        return Double.parseDouble(ticker.getPrice());
+        return Decimal.of(ticker.getPrice());
     }
 
     public static TickerPrice getTicker24hr(String symbol) {

@@ -1,5 +1,6 @@
 package com.gantenx.nethuns.execution.paper;
 
+import java.math.BigDecimal;
 import java.util.List;
 import com.gantenx.nethuns.commons.enums.Proportion;
 import com.gantenx.nethuns.commons.enums.Symbol;
@@ -58,20 +59,20 @@ public class PaperBroker implements Broker {
 
     @Override
     public void buy(Symbol symbol, Proportion proportion) {
-        double before = engine.getQuantity(symbol);
+        BigDecimal before = engine.getQuantity(symbol);
         engine.buy(symbol, proportion);
         logFill("BUY", symbol, before);
     }
 
     @Override
     public void sell(Symbol symbol, Proportion proportion) {
-        double before = engine.getQuantity(symbol);
+        BigDecimal before = engine.getQuantity(symbol);
         engine.sell(symbol, proportion);
         logFill("SELL", symbol, before);
     }
 
     @Override
-    public double getBalance() {
+    public BigDecimal getBalance() {
         return engine.getBalance();
     }
 
@@ -92,11 +93,11 @@ public class PaperBroker implements Broker {
         return engine.getPositions(symbol);
     }
 
-    public double currentQuantity(Symbol symbol) {
+    public BigDecimal currentQuantity(Symbol symbol) {
         return engine.getQuantity(symbol);
     }
 
-    private void logFill(String side, Symbol symbol, double quantityBefore) {
+    private void logFill(String side, Symbol symbol, BigDecimal quantityBefore) {
         log.info("PAPER fill side={} symbol={} qtyBefore={} qtyNow={} price={} balance={}", side, symbol, quantityBefore,
                 engine.getQuantity(symbol), engine.getCurrentPrice(symbol), engine.getBalance());
     }

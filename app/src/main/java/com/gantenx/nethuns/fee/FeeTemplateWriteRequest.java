@@ -1,11 +1,13 @@
 package com.gantenx.nethuns.fee;
 
+import java.math.BigDecimal;
+
 public class FeeTemplateWriteRequest {
 
     private String name;
     private String market;
     private String feeMode;
-    private Double feeValue;
+    private BigDecimal feeValue;
 
     public String getName() {
         return name;
@@ -31,11 +33,11 @@ public class FeeTemplateWriteRequest {
         this.feeMode = feeMode;
     }
 
-    public Double getFeeValue() {
+    public BigDecimal getFeeValue() {
         return feeValue;
     }
 
-    public void setFeeValue(Double feeValue) {
+    public void setFeeValue(BigDecimal feeValue) {
         this.feeValue = feeValue;
     }
 }

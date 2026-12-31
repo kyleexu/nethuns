@@ -27,7 +27,7 @@ public class KlinePriceProvider implements PriceProvider {
     }
 
     @Override
-    public double getPrice(Symbol symbol, long timestamp) {
+    public java.math.BigDecimal getPrice(Symbol symbol, long timestamp) {
         if (symbol == null) {
             throw new IllegalArgumentException("Symbol cannot be null");
         }

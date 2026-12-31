@@ -1,5 +1,6 @@
 package com.gantenx.nethuns.fee;
 
+import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
@@ -57,11 +58,16 @@ public class FeeTemplateRepository {
                 template.setName(rs.getString("name"));
                 template.setMarket(rs.getString("market"));
                 template.setFeeMode(rs.getString("fee_mode"));
-                template.setFeeValue(rs.getDouble("fee_value"));
+                template.setFeeValue(getDecimal(rs, "fee_value"));
                 template.setCreatedAt(rs.getLong("created_at"));
                 template.setUpdatedAt(rs.getLong("updated_at"));
                 return template;
             }
         };
+    }
+
+    private static BigDecimal getDecimal(ResultSet rs, String column) throws SQLException {
+        BigDecimal value = rs.getBigDecimal(column);
+        return rs.wasNull() ? null : value;
     }
 }

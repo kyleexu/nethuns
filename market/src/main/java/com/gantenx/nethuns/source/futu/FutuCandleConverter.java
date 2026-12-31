@@ -1,10 +1,12 @@
 package com.gantenx.nethuns.source.futu;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DateUtils;
+import com.gantenx.nethuns.commons.utils.Decimal;
 
 public final class FutuCandleConverter {
 
@@ -15,7 +17,7 @@ public final class FutuCandleConverter {
         if (bars == null) {
             return candles;
         }
-        double volumeDivisor = Math.pow(10, Math.max(volumePrecision, 0));
+        BigDecimal volumeDivisor = BigDecimal.TEN.pow(Math.max(volumePrecision, 0));
         for (FutuKlineResponse.Bar bar : bars) {
             if (bar == null || bar.getOpen() == null || bar.getClose() == null) {
                 continue;
@@ -26,7 +28,7 @@ public final class FutuCandleConverter {
             candle.setHigh(bar.getHigh() == null ? bar.getOpen() : bar.getHigh());
             candle.setLow(bar.getLow() == null ? bar.getOpen() : bar.getLow());
             candle.setClose(bar.getClose());
-            candle.setVolume(bar.getVolume() == null ? 0.0 : bar.getVolume() / volumeDivisor);
+            candle.setVolume(bar.getVolume() == null ? Decimal.ZERO : Decimal.divide(bar.getVolume(), volumeDivisor));
             candles.add(candle);
         }
         return candles;

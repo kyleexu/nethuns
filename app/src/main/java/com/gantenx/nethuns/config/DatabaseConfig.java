@@ -34,14 +34,60 @@ public class DatabaseConfig {
         ResourceDatabasePopulator populator = new ResourceDatabasePopulator(new ClassPathResource("schema.sql"));
         populator.execute(dataSource);
         addMissingColumns(dataSource, "report", "TEXT", "strategy", "strategy_id", "period", "params_json");
-        addMissingColumns(dataSource, "report", "DOUBLE PRECISION", "buy_hold_return_pct", "fees", "win_rate",
+        addMissingColumns(dataSource, "report", "NUMERIC", "buy_hold_return_pct", "fees", "win_rate",
                 "max_drawdown_pct");
         addMissingColumns(dataSource, "report", "BIGINT", "win_count", "loss_count");
         addMissingColumns(dataSource, "paper_session", "TEXT", "strategy_id", "period", "fee_template_id", "fee_template_name",
                 "fee_mode");
-        addMissingColumns(dataSource, "paper_session", "DOUBLE PRECISION", "initial_balance", "fee_value", "add_pct");
+        addMissingColumns(dataSource, "paper_session", "NUMERIC", "initial_balance", "fee_value", "add_pct");
         addMissingColumns(dataSource, "indicator", "INTEGER", "builtin");
+        migrateNumericColumns(dataSource);
         return dataSource;
+    }
+
+    /**
+     * Existing PostgreSQL tables may still have floating-point columns from older schemas.
+     * SQLite stores NUMERIC as an affinity and does not support ALTER COLUMN TYPE.
+     */
+    static void migrateNumericColumns(DataSource dataSource) {
+        if (!isPostgres(dataSource)) {
+            return;
+        }
+        alterNumeric(dataSource, "report", "initial_balance", "final_balance", "return_pct", "buy_hold_return_pct", "fees",
+                "win_rate", "max_drawdown_pct");
+        alterNumeric(dataSource, "paper_session", "balance", "quantity", "last_price", "initial_balance", "fee_value",
+                "add_pct");
+        alterNumeric(dataSource, "backtest_order", "price", "quantity");
+        alterNumeric(dataSource, "backtest_trade", "buy_price", "sell_price", "quantity", "profit", "profit_rate");
+        alterNumeric(dataSource, "paper_order", "price", "quantity");
+        alterNumeric(dataSource, "paper_position", "price", "quantity", "buy_fee");
+        alterNumeric(dataSource, "fee_template", "fee_value");
+    }
+
+    private static void alterNumeric(DataSource dataSource, String table, String... columns) {
+        JdbcTemplate jdbc = new JdbcTemplate(dataSource);
+        for (String column : columns) {
+            jdbc.execute("ALTER TABLE " + table + " ALTER COLUMN " + column + " TYPE NUMERIC USING " + column + "::numeric");
+        }
+    }
+
+    private static boolean isPostgres(DataSource dataSource) {
+        java.sql.Connection connection = null;
+        try {
+            connection = dataSource.getConnection();
+            String product = connection.getMetaData().getDatabaseProductName();
+            return product != null && product.toLowerCase(Locale.ROOT).contains("postgresql");
+        } catch (java.sql.SQLException e) {
+            return false;
+        } finally {
+            if (connection != null) {
+                try {
+                    connection.close();
+                } catch (java.sql.SQLException ignored) {
+                    // Ignore close failures after the product-name check.
+                }
+            }
+        }
     }
 
     /** CREATE TABLE IF NOT EXISTS leaves older tables untouched, so add columns introduced later. */

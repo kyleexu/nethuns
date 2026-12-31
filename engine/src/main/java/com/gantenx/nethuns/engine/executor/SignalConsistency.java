@@ -2,6 +2,7 @@ package com.gantenx.nethuns.engine.executor;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.gantenx.nethuns.commons.utils.Decimal;
 import com.gantenx.nethuns.engine.executor.strategy.TradingDecision;
 import com.gantenx.nethuns.engine.model.Order;
 import com.gantenx.nethuns.engine.model.TradeRecord;
@@ -42,15 +43,16 @@ public final class SignalConsistency {
             Order left = backtestOrders.get(i);
             Order right = paperOrders.get(i);
             if (left.getTimestamp() != right.getTimestamp() || left.getType() != right.getType()
-                    || Math.abs(left.getPrice() - right.getPrice()) > 1e-9
-                    || Math.abs(left.getQuantity() - right.getQuantity()) > 1e-9) {
+                    || !Decimal.near(left.getPrice(), right.getPrice(), Decimal.EPSILON)
+                    || !Decimal.near(left.getQuantity(), right.getQuantity(), Decimal.EPSILON)) {
                 mismatches.add(String.format("order[%d] backtest=%s paper=%s", i, left, right));
             }
         }
 
-        if (Math.abs(backtestRecord.getBalance() - paperResult.getTradeRecord().getBalance()) > 1e-6) {
-            mismatches.add(String.format("final balance backtest=%.6f paper=%.6f", backtestRecord.getBalance(),
-                    paperResult.getTradeRecord().getBalance()));
+        if (!Decimal.near(backtestRecord.getBalance(), paperResult.getTradeRecord().getBalance(), Decimal.EPSILON)) {
+            mismatches.add(String.format("final balance backtest=%s paper=%s",
+                    Decimal.plain(backtestRecord.getBalance()),
+                    Decimal.plain(paperResult.getTradeRecord().getBalance())));
         }
         return new Report(mismatches);
     }

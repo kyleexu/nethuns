@@ -1,5 +1,7 @@
 package com.gantenx.nethuns.strategy;
 
+import java.math.BigDecimal;
+
 import java.util.List;
 import com.gantenx.nethuns.backtest.IndicatorSpec;
 import com.gantenx.nethuns.backtest.RuleSpec;
@@ -11,13 +13,13 @@ public class SavedStrategy {
     private List<IndicatorSpec> indicators;
     private RuleSpec entry;
     private RuleSpec exit;
-    private Double stopLossPct;
-    private Double takeProfitPct;
-    private Double buyPct;
-    private Double addPct;
-    private Double sellPct;
-    private Double maxPositionPct;
-    private Double trailStopPct;
+    private BigDecimal stopLossPct;
+    private BigDecimal takeProfitPct;
+    private BigDecimal buyPct;
+    private BigDecimal addPct;
+    private BigDecimal sellPct;
+    private BigDecimal maxPositionPct;
+    private BigDecimal trailStopPct;
     private long createdAt;
     private long updatedAt;
 
@@ -61,59 +63,59 @@ public class SavedStrategy {
         this.exit = exit;
     }
 
-    public Double getStopLossPct() {
+    public BigDecimal getStopLossPct() {
         return stopLossPct;
     }
 
-    public void setStopLossPct(Double stopLossPct) {
+    public void setStopLossPct(BigDecimal stopLossPct) {
         this.stopLossPct = stopLossPct;
     }
 
-    public Double getTakeProfitPct() {
+    public BigDecimal getTakeProfitPct() {
         return takeProfitPct;
     }
 
-    public void setTakeProfitPct(Double takeProfitPct) {
+    public void setTakeProfitPct(BigDecimal takeProfitPct) {
         this.takeProfitPct = takeProfitPct;
     }
 
-    public Double getBuyPct() {
+    public BigDecimal getBuyPct() {
         return buyPct;
     }
 
-    public void setBuyPct(Double buyPct) {
+    public void setBuyPct(BigDecimal buyPct) {
         this.buyPct = buyPct;
     }
 
-    public Double getAddPct() {
+    public BigDecimal getAddPct() {
         return addPct;
     }
 
-    public void setAddPct(Double addPct) {
+    public void setAddPct(BigDecimal addPct) {
         this.addPct = addPct;
     }
 
-    public Double getSellPct() {
+    public BigDecimal getSellPct() {
         return sellPct;
     }
 
-    public void setSellPct(Double sellPct) {
+    public void setSellPct(BigDecimal sellPct) {
         this.sellPct = sellPct;
     }
 
-    public Double getMaxPositionPct() {
+    public BigDecimal getMaxPositionPct() {
         return maxPositionPct;
     }
 
-    public void setMaxPositionPct(Double maxPositionPct) {
+    public void setMaxPositionPct(BigDecimal maxPositionPct) {
         this.maxPositionPct = maxPositionPct;
     }
 
-    public Double getTrailStopPct() {
+    public BigDecimal getTrailStopPct() {
         return trailStopPct;
     }
 
-    public void setTrailStopPct(Double trailStopPct) {
+    public void setTrailStopPct(BigDecimal trailStopPct) {
         this.trailStopPct = trailStopPct;
     }
 

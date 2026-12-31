@@ -2,10 +2,12 @@ package com.gantenx.nethuns.engine.rule;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import com.gantenx.nethuns.commons.model.Candle;
+import com.gantenx.nethuns.commons.utils.Decimal;
 import com.gantenx.nethuns.engine.indicator.ConstantIndicator;
 import com.gantenx.nethuns.engine.indicator.PriceIndicator;
 import com.gantenx.nethuns.engine.indicator.SmaIndicator;
@@ -21,25 +23,25 @@ class CompareRuleTest {
     void compareRulesRespectThresholdAndMissingValues() {
         Map<Long, Candle> klines = klines();
         IndicatorStub rsi = new IndicatorStub(klines);
-        rsi.put(T1, 40.0);
-        rsi.put(T2, 30.0);
-        rsi.put(T3, 20.0);
+        rsi.put(T1, Decimal.of(40));
+        rsi.put(T2, Decimal.of(30));
+        rsi.put(T3, Decimal.of(20));
 
-        assertTrue(new OverIndicatorRule(rsi, 30.0).isSatisfied(T1));
-        assertFalse(new OverIndicatorRule(rsi, 30.0).isSatisfied(T2));
-        assertTrue(new OverOrEqualIndicatorRule(rsi, 30.0).isSatisfied(T2));
-        assertTrue(new UnderIndicatorRule(rsi, 30.0).isSatisfied(T3));
-        assertTrue(new UnderOrEqualIndicatorRule(rsi, 30.0).isSatisfied(T2));
-        assertFalse(new OverIndicatorRule(rsi, 30.0).isSatisfied(T1 + 1));
+        assertTrue(new OverIndicatorRule(rsi, Decimal.of(30)).isSatisfied(T1));
+        assertFalse(new OverIndicatorRule(rsi, Decimal.of(30)).isSatisfied(T2));
+        assertTrue(new OverOrEqualIndicatorRule(rsi, Decimal.of(30)).isSatisfied(T2));
+        assertTrue(new UnderIndicatorRule(rsi, Decimal.of(30)).isSatisfied(T3));
+        assertTrue(new UnderOrEqualIndicatorRule(rsi, Decimal.of(30)).isSatisfied(T2));
+        assertFalse(new OverIndicatorRule(rsi, Decimal.of(30)).isSatisfied(T1 + 1));
     }
 
     @Test
     void risingAndFallingUsePreviousBar() {
         Map<Long, Candle> klines = klines();
         IndicatorStub rsi = new IndicatorStub(klines);
-        rsi.put(T1, 20.0);
-        rsi.put(T2, 25.0);
-        rsi.put(T3, 22.0);
+        rsi.put(T1, Decimal.of(20));
+        rsi.put(T2, Decimal.of(25));
+        rsi.put(T3, Decimal.of(22));
 
         IsRisingRule rising = new IsRisingRule(rsi);
         IsFallingRule falling = new IsFallingRule(rsi);
@@ -52,18 +54,19 @@ class CompareRuleTest {
     @Test
     void smaCrossAndFilterCanBeCombined() {
         Map<Long, Candle> klines = new LinkedHashMap<Long, Candle>();
-        double[] closes = {10, 9, 8, 9, 12, 14, 13, 10};
+        long[] closes = {10, 9, 8, 9, 12, 14, 13, 10};
         long timestamp = T1;
-        for (double close : closes) {
-            klines.put(timestamp, new Candle(timestamp, close, close, close, close, 1.0));
+        for (long close : closes) {
+            klines.put(timestamp, new Candle(timestamp, close, close, close, close, 1));
             timestamp += 86_400_000L;
         }
 
         PriceIndicator close = new PriceIndicator(klines);
         SmaIndicator fast = new SmaIndicator(close, 2);
         SmaIndicator slow = new SmaIndicator(close, 3);
-        Rule entry = new CrossedUpIndicatorRule(fast, slow).and(new OverIndicatorRule(close, 11.0));
-        Rule exit = new CrossedDownIndicatorRule(fast, slow).or(new UnderIndicatorRule(close, new ConstantIndicator<Double>(klines, 12.0)));
+        Rule entry = new CrossedUpIndicatorRule(fast, slow).and(new OverIndicatorRule(close, Decimal.of(11)));
+        Rule exit = new CrossedDownIndicatorRule(fast, slow)
+                .or(new UnderIndicatorRule(close, new ConstantIndicator<BigDecimal>(klines, Decimal.of(12))));
 
         long crossUp = T1 + 4 * 86_400_000L;
         long laterDrop = T1 + 7 * 86_400_000L;
@@ -79,18 +82,18 @@ class CompareRuleTest {
         return klines;
     }
 
-    private static class IndicatorStub extends AbstractIndicator<Double> {
+    private static class IndicatorStub extends AbstractIndicator<BigDecimal> {
         IndicatorStub(Map<Long, Candle> klineMap) {
             super(klineMap);
-            this.resultMap = new LinkedHashMap<Long, Double>();
+            this.resultMap = new LinkedHashMap<Long, BigDecimal>();
         }
 
-        void put(long timestamp, double value) {
+        void put(long timestamp, BigDecimal value) {
             resultMap.put(timestamp, value);
         }
 
         @Override
-        protected Map<Long, Double> calculate() {
+        protected Map<Long, BigDecimal> calculate() {
             return resultMap;
         }
     }

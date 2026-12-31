@@ -25,7 +25,7 @@ public interface Broker {
 
     void sell(Symbol symbol, Proportion proportion);
 
-    double getBalance();
+    java.math.BigDecimal getBalance();
 
     TradeRecord exit();
 }

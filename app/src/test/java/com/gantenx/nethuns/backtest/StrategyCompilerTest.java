@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -13,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DateUtils;
+import com.gantenx.nethuns.commons.utils.Decimal;
 import com.gantenx.nethuns.engine.broker.AccountSnapshot;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.executor.strategy.TradingDecision;
@@ -46,10 +48,10 @@ class StrategyCompilerTest {
 
         CompiledStrategy compiled = StrategyCompiler.compile(request, oscillatingKlines(), ExecutorConfig.defaultConfig());
         assertTrue(compiled.getChartIndicators().containsKey("score · score"));
-        Map<Long, Double> values = compiled.getChartIndicators().get("score · score");
+        Map<Long, BigDecimal> values = compiled.getChartIndicators().get("score · score");
         assertFalse(values.isEmpty());
-        for (Double value : values.values()) {
-            assertTrue(value >= 0 && value <= 100);
+        for (BigDecimal value : values.values()) {
+            assertTrue(Decimal.ge(value, Decimal.ZERO) && Decimal.le(value, Decimal.HUNDRED));
         }
     }
 
@@ -82,9 +84,10 @@ class StrategyCompilerTest {
         boolean[] shouldBuy = {false, true, false, false, false};
 
         for (int i = 0; i < times.length; i++) {
-            double close = klines.get(times[i]).getClose();
+            BigDecimal close = klines.get(times[i]).getClose();
             TradingDecision decision = compiled.getStrategy().decide(
-                    new AccountSnapshot(10000, Symbol.QQQUSD, 0, close, Collections.<Position>emptyList()),
+                    new AccountSnapshot(Decimal.of(10000), Symbol.QQQUSD, Decimal.ZERO, close,
+                            Collections.<Position>emptyList()),
                     Symbol.QQQUSD, times[i]);
             if (shouldBuy[i]) {
                 assertTrue(decision.isBuy());
@@ -146,13 +149,13 @@ class StrategyCompilerTest {
         return spec;
     }
 
-    private static Map<Long, Candle> steppedCloses(double... closes) {
+    private static Map<Long, Candle> steppedCloses(int... closes) {
         Map<Long, Candle> klines = new LinkedHashMap<Long, Candle>();
         long start = DateUtils.getTimestamp("20240101");
         for (int i = 0; i < closes.length; i++) {
             long timestamp = start + i * 86_400_000L;
-            double close = closes[i];
-            klines.put(timestamp, new Candle(timestamp, close, close, close, close, 1));
+            BigDecimal close = Decimal.of(closes[i]);
+            klines.put(timestamp, new Candle(timestamp, close, close, close, close, Decimal.ONE));
         }
         return klines;
     }
@@ -162,8 +165,9 @@ class StrategyCompilerTest {
         long start = DateUtils.getTimestamp("20240101");
         for (int i = 0; i < 20; i++) {
             long timestamp = start + i * 86_400_000L;
-            double close = 100.0 - i;
-            klines.put(timestamp, new Candle(timestamp, close, close + 1, close - 1, close, 1000));
+            BigDecimal close = Decimal.of(100 - i);
+            klines.put(timestamp, new Candle(timestamp, close, Decimal.add(close, Decimal.ONE),
+                    Decimal.subtract(close, Decimal.ONE), close, Decimal.of(1000)));
         }
         return klines;
     }
@@ -173,8 +177,11 @@ class StrategyCompilerTest {
         long start = DateUtils.getTimestamp("20240101");
         for (int i = 0; i < 40; i++) {
             long timestamp = start + i * 86_400_000L;
-            double close = 100.0 + Math.sin(i / 3.0) * 8 + i * 0.2;
-            klines.put(timestamp, new Candle(timestamp, close, close + 1, close - 1, close, 1000 + i));
+            BigDecimal wave = Decimal.of(String.valueOf(Math.sin(i / 3.0)));
+            BigDecimal close = Decimal.add(Decimal.of(100), Decimal.add(Decimal.multiply(wave, Decimal.of(8)),
+                    Decimal.multiply(Decimal.of(i), Decimal.of("0.2"))));
+            klines.put(timestamp, new Candle(timestamp, close, Decimal.add(close, Decimal.ONE),
+                    Decimal.subtract(close, Decimal.ONE), close, Decimal.of(1000 + i)));
         }
         return klines;
     }
@@ -182,11 +189,11 @@ class StrategyCompilerTest {
     private static Map<Long, Candle> risingThenFalling() {
         Map<Long, Candle> klines = new LinkedHashMap<Long, Candle>();
         long start = DateUtils.getTimestamp("20240101");
-        double[] closes = {10, 9, 8, 9, 12, 14, 13, 10, 9, 11};
+        int[] closes = {10, 9, 8, 9, 12, 14, 13, 10, 9, 11};
         for (int i = 0; i < closes.length; i++) {
             long timestamp = start + i * 86_400_000L;
-            double close = closes[i];
-            klines.put(timestamp, new Candle(timestamp, close, close, close, close, 1));
+            BigDecimal close = Decimal.of(closes[i]);
+            klines.put(timestamp, new Candle(timestamp, close, close, close, close, Decimal.ONE));
         }
         return klines;
     }

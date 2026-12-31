@@ -1,5 +1,7 @@
 package com.gantenx.nethuns.engine.manager;
 
+import java.math.BigDecimal;
+import com.gantenx.nethuns.commons.utils.Decimal;
 import com.gantenx.nethuns.engine.config.FeeMode;
 import com.gantenx.nethuns.engine.config.TradingConfig;
 
@@ -10,21 +12,21 @@ import com.gantenx.nethuns.engine.config.TradingConfig;
 public class FeeCalculator {
 
     private final FeeMode feeMode;
-    private final double feeValue;
-    private double totalFees = 0.0;
+    private final BigDecimal feeValue;
+    private BigDecimal totalFees = Decimal.ZERO;
 
     public FeeCalculator(TradingConfig config) {
         this(config.getFeeMode(), config.getFeeValue());
     }
 
-    public FeeCalculator(FeeMode feeMode, double feeValue) {
+    public FeeCalculator(FeeMode feeMode, BigDecimal feeValue) {
         if (feeMode == null) {
             throw new IllegalArgumentException("Fee mode is required");
         }
-        if (feeValue < 0 || Double.isNaN(feeValue) || Double.isInfinite(feeValue)) {
+        if (feeValue == null || Decimal.isNegative(feeValue)) {
             throw new IllegalArgumentException("Fee value must be a non-negative valid number: " + feeValue);
         }
-        if (feeMode == FeeMode.RATE && feeValue > 1) {
+        if (feeMode == FeeMode.RATE && Decimal.gt(feeValue, Decimal.ONE)) {
             throw new IllegalArgumentException("Fee rate must be between 0 and 1");
         }
         this.feeMode = feeMode;
@@ -34,37 +36,37 @@ public class FeeCalculator {
     /**
      * 根据可用资金计算可买入的最大数量
      */
-    public double calculateMaxQuantity(double availableAmount, double price) {
+    public BigDecimal calculateMaxQuantity(BigDecimal availableAmount, BigDecimal price) {
         validateQuantityAndPrice(availableAmount, price);
         if (feeMode == FeeMode.FIXED) {
-            double spendable = availableAmount - feeValue;
-            return spendable <= 0 ? 0 : spendable / price;
+            BigDecimal spendable = Decimal.subtract(availableAmount, feeValue);
+            return Decimal.le(spendable, Decimal.ZERO) ? Decimal.ZERO : Decimal.divide(spendable, price);
         }
-        return availableAmount / (price * (1 + feeValue));
+        return Decimal.divide(availableAmount, Decimal.multiply(price, Decimal.add(Decimal.ONE, feeValue)));
     }
 
     /**
      * 计算单笔交易的手续费
      */
-    public double calculateFee(double quantity, double price) {
+    public BigDecimal calculateFee(BigDecimal quantity, BigDecimal price) {
         validateQuantityAndPrice(quantity, price);
         if (feeMode == FeeMode.FIXED) {
             return feeValue;
         }
-        return quantity * price * feeValue;
+        return Decimal.multiply(Decimal.multiply(quantity, price), feeValue);
     }
 
     /**
      * 累计一笔已成交手续费
      */
-    public void addFee(double fee) {
-        if (fee < 0 || Double.isNaN(fee) || Double.isInfinite(fee)) {
+    public void addFee(BigDecimal fee) {
+        if (fee == null || Decimal.isNegative(fee)) {
             throw new IllegalArgumentException("Fee must be a non-negative valid number: " + fee);
         }
-        totalFees += fee;
+        totalFees = Decimal.add(totalFees, fee);
     }
 
-    public double getTotalFees() {
+    public BigDecimal getTotalFees() {
         return totalFees;
     }
 
@@ -72,31 +74,26 @@ public class FeeCalculator {
         return feeMode;
     }
 
-    public double getFeeValue() {
+    public BigDecimal getFeeValue() {
         return feeValue;
     }
 
-    public double getFeeRate() {
-        return feeMode == FeeMode.RATE ? feeValue : 0;
+    public BigDecimal getFeeRate() {
+        return feeMode == FeeMode.RATE ? feeValue : Decimal.ZERO;
     }
 
-    private void validateQuantityAndPrice(double quantity, double price) {
-        if (quantity < 0) {
+    private void validateQuantityAndPrice(BigDecimal quantity, BigDecimal price) {
+        if (quantity == null || Decimal.isNegative(quantity)) {
             throw new IllegalArgumentException("Quantity cannot be negative: " + quantity);
         }
-        if (price <= 0) {
+        if (price == null || Decimal.le(price, Decimal.ZERO)) {
             throw new IllegalArgumentException("Price must be positive: " + price);
-        }
-        if (Double.isNaN(quantity) || Double.isInfinite(quantity)) {
-            throw new IllegalArgumentException("Quantity must be a valid number: " + quantity);
-        }
-        if (Double.isNaN(price) || Double.isInfinite(price)) {
-            throw new IllegalArgumentException("Price must be a valid number: " + price);
         }
     }
 
     @Override
     public String toString() {
-        return String.format("FeeCalculator{feeMode=%s, feeValue=%.6f, totalFees=%.2f}", feeMode, feeValue, totalFees);
+        return String.format("FeeCalculator{feeMode=%s, feeValue=%s, totalFees=%s}", feeMode, Decimal.plain(feeValue),
+                Decimal.plain(totalFees));
     }
 }

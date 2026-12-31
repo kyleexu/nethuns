@@ -1,17 +1,20 @@
 package com.gantenx.nethuns.commons.model;
 
+import java.math.BigDecimal;
+import com.gantenx.nethuns.commons.utils.Decimal;
+
 public class Candle extends Time {
-    private double open;
-    private double high;
-    private double low;
-    private double close;
-    private double volume;
+    private BigDecimal open;
+    private BigDecimal high;
+    private BigDecimal low;
+    private BigDecimal close;
+    private BigDecimal volume;
 
     public Candle(long timestamp) {
         super(timestamp);
     }
 
-    public Candle(long timestamp, double open, double high, double low, double close, double volume) {
+    public Candle(long timestamp, BigDecimal open, BigDecimal high, BigDecimal low, BigDecimal close, BigDecimal volume) {
         super(timestamp);
         this.open = open;
         this.high = high;
@@ -20,43 +23,47 @@ public class Candle extends Time {
         this.volume = volume;
     }
 
-    public double getOpen() {
+    public Candle(long timestamp, long open, long high, long low, long close, long volume) {
+        this(timestamp, Decimal.of(open), Decimal.of(high), Decimal.of(low), Decimal.of(close), Decimal.of(volume));
+    }
+
+    public BigDecimal getOpen() {
         return open;
     }
 
-    public void setOpen(double open) {
+    public void setOpen(BigDecimal open) {
         this.open = open;
     }
 
-    public double getHigh() {
+    public BigDecimal getHigh() {
         return high;
     }
 
-    public void setHigh(double high) {
+    public void setHigh(BigDecimal high) {
         this.high = high;
     }
 
-    public double getLow() {
+    public BigDecimal getLow() {
         return low;
     }
 
-    public void setLow(double low) {
+    public void setLow(BigDecimal low) {
         this.low = low;
     }
 
-    public double getClose() {
+    public BigDecimal getClose() {
         return close;
     }
 
-    public void setClose(double close) {
+    public void setClose(BigDecimal close) {
         this.close = close;
     }
 
-    public double getVolume() {
+    public BigDecimal getVolume() {
         return volume;
     }
 
-    public void setVolume(double volume) {
+    public void setVolume(BigDecimal volume) {
         this.volume = volume;
     }
 }

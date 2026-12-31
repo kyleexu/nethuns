@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DateUtils;
+import com.gantenx.nethuns.commons.utils.Decimal;
 import com.google.gson.Gson;
 
 class FutuCandleConverterTest {
@@ -19,9 +20,9 @@ class FutuCandleConverterTest {
         Candle candle = FutuCandleConverter.toCandles(Collections.singletonList(bar), Period.D_1, 0).get(0);
 
         assertEquals(DateUtils.getTimestamp("20240102"), candle.getTimestamp());
-        assertEquals(405.84, candle.getOpen(), 1e-9);
-        assertEquals(402.59, candle.getClose(), 1e-9);
-        assertEquals(58026946.0, candle.getVolume(), 1e-9);
+        assertEquals(0, Decimal.of("405.84").compareTo(candle.getOpen()));
+        assertEquals(0, Decimal.of("402.59").compareTo(candle.getClose()));
+        assertEquals(0, Decimal.of("58026946").compareTo(candle.getVolume()));
     }
 
     @Test

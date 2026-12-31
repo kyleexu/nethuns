@@ -29,7 +29,7 @@ public class MutableKlinePriceProvider implements PriceProvider {
     }
 
     @Override
-    public double getPrice(Symbol symbol, long timestamp) {
+    public java.math.BigDecimal getPrice(Symbol symbol, long timestamp) {
         if (symbol == null) {
             throw new IllegalArgumentException("Symbol cannot be null");
         }
