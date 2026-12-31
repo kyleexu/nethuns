@@ -25,14 +25,6 @@ public final class ExecutionConfig {
         return ExecutionSource.from(raw);
     }
 
-    public static ExecutionSource requireBarDriven(ExecutionSource fallback) {
-        ExecutionSource source = resolve(fallback);
-        if (!source.isBarDriven()) {
-            throw new IllegalStateException("This run needs a bar-driven execution source, got " + source);
-        }
-        return source;
-    }
-
     private static String readDotenv(String key) {
         Path parent = Paths.get("").toAbsolutePath().getParent();
         Path[] candidates = new Path[] {Paths.get(".env"), parent == null ? null : parent.resolve(".env")};

@@ -30,7 +30,8 @@ class SavedStrategyPaperConsistencyTest {
         request.setIndicators(smaIndicators());
         request.setEntry(rule("crossUp", "fast", "slow"));
         request.setExit(rule("gt", "fast", 0));
-        ExecutorConfig config = ExecutorConfig.testConfig();
+        ExecutorConfig config = ExecutorConfig.defaultConfig().setAutoExport(false).setGenerateChart(false)
+                .setVerboseLogging(true);
         StrategyCompiler.applyRiskAndSize(request, config);
 
         CompiledStrategy backtestCompiled = StrategyCompiler.compile(request, klines, config);

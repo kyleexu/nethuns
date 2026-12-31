@@ -33,7 +33,8 @@ class PaperLiveSessionTest {
         RsiIndicator rsi = new RsiIndicator(liveBars);
         CrossedDownIndicatorRule buyRule = new CrossedDownIndicatorRule(rsi, 30.0d);
         CrossedUpIndicatorRule sellRule = new CrossedUpIndicatorRule(rsi, 70.0d);
-        ExecutorConfig config = ExecutorConfig.testConfig();
+        ExecutorConfig config = ExecutorConfig.defaultConfig().setAutoExport(false).setGenerateChart(false)
+                .setVerboseLogging(true);
         RuleBasedTradingStrategy strategy = new RuleBasedTradingStrategy("rsi-live", buyRule, sellRule, config);
         PaperRuntime runtime =
                 new PaperRuntime(Symbol.QQQUSD, strategy, config, BrokerFactory.createBarDriven(ExecutionSource.PAPER));

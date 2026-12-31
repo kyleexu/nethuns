@@ -36,10 +36,10 @@ class PaperRuntimeConsistencyTest {
         klines.put(T3, new Candle(T3, 30.0, 30.0, 30.0, 30.0, 1.0));
 
         TradeExecutor backtest = new TradeExecutor(klines, Symbol.QQQUSD, breakoutStrategy(klines),
-                ExecutorConfig.testConfig(), BrokerFactory.createBacktest(Symbol.QQQUSD, klines));
+                quietConfig(), BrokerFactory.createBacktest(Symbol.QQQUSD, klines));
         backtest.execute();
 
-        PaperRuntime paper = new PaperRuntime(Symbol.QQQUSD, breakoutStrategy(klines), ExecutorConfig.testConfig(),
+        PaperRuntime paper = new PaperRuntime(Symbol.QQQUSD, breakoutStrategy(klines), quietConfig(),
                 new PaperBroker(new TradingConfig()));
         PaperResult paperResult = paper.replay(klines);
 
@@ -52,6 +52,10 @@ class PaperRuntimeConsistencyTest {
         assertEquals(T3, buyOrder.getTimestamp());
         assertEquals(30.0, buyOrder.getPrice(), 1e-9);
         assertEquals(backtest.getTradeRecord().getBalance(), record.getBalance(), 1e-9);
+    }
+
+    private static ExecutorConfig quietConfig() {
+        return ExecutorConfig.defaultConfig().setAutoExport(false).setGenerateChart(false).setVerboseLogging(true);
     }
 
     private static TradingStrategy breakoutStrategy(Map<Long, Candle> klines) {

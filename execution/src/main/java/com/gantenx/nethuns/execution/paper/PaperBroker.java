@@ -20,7 +20,6 @@ import lombok.extern.slf4j.Slf4j;
 public class PaperBroker implements Broker {
 
     private final TradeEngine engine;
-    private boolean started;
 
     public PaperBroker(TradingConfig config) {
         this.engine = new TradeEngine(config);
@@ -29,13 +28,8 @@ public class PaperBroker implements Broker {
     @Override
     public long advance(Symbol symbol, Candle candle) {
         long timestamp = engine.advance(symbol, candle);
-        started = true;
         log.info("PAPER bar symbol={} time={} open={} close={}", symbol, timestamp, candle.getOpen(), candle.getClose());
         return timestamp;
-    }
-
-    public boolean isStarted() {
-        return started;
     }
 
     @Override

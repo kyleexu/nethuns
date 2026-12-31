@@ -65,14 +65,6 @@ public class CrossIndicator extends AbstractIndicator<Boolean> {
         return resultMap;
     }
 
-    public Indicator<Double> getLow() {
-        return low;
-    }
-
-    public Indicator<Double> getUp() {
-        return up;
-    }
-
     @Override
     public String toString() {
         return super.getClass().getSimpleName() + " " + low + " " + up;

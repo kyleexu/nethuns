@@ -1,74 +1,52 @@
 #!/bin/bash
 
-# Nethuns 启动脚本
-# 此脚本帮助您安全地启动应用程序，使用环境变量来管理敏感信息
+# Nethuns VPS 部署脚本
+# 生产环境由 systemd 的 nethuns.service 运行 jar，本机不要启动后端。
 
-echo "=== Nethuns 自动交易系统启动脚本 ==="
+set -euo pipefail
 
-# 检查是否存在 .env 文件
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+cd "$ROOT"
+
+echo "=== Nethuns 后端部署 ==="
+
 if [ -f ".env" ]; then
-    echo "✅ 检测到 .env 文件，正在加载环境变量..."
-    while IFS= read -r line || [ -n "$line" ]; do
-        case "$line" in
-            ''|\#*) continue ;;
-        esac
-        export "$line"
-    done < .env
-    echo "   📋 配置流程: .env文件 → 环境变量 → Spring Boot"
+    echo "已检测到 .env"
 else
-    echo "⚠️  警告：未找到 .env 文件"
-    echo "   配置步骤："
+    echo "警告：未找到 .env"
     echo "   1. cp .env.example .env"
-    echo "   2. 编辑 .env 文件，填入真实的 API 密钥"
-    echo "   3. 重新运行 ./start.sh"
-    echo ""
+    echo "   2. 填入 FUTU_APP_KEY 和 FUTU_PRIVATE_KEY_FILE"
+    echo "   公共行情可以不配 Binance 签名密钥"
 fi
 
-# 检查必要的环境变量
-if [ -z "$FUTU_APP_KEY" ] || [ -z "$FUTU_PRIVATE_KEY_FILE" ]; then
-    echo "⚠️  Futu API 配置状态检查："
-    echo "   FUTU_APP_KEY: ${FUTU_APP_KEY:-❌ 未设置}"
-    echo "   FUTU_PRIVATE_KEY_FILE: ${FUTU_PRIVATE_KEY_FILE:-❌ 未设置}"
-    echo "   美股 ETF 回测需要 Futu AppKey 和 Ed25519 私钥"
-    echo ""
-fi
-
-if [ -z "$BINANCE_API_KEY" ] || [ -z "$BINANCE_API_SECRET" ]; then
-    echo "⚠️  Binance API 配置状态检查："
-    echo "   BINANCE_API_KEY: ${BINANCE_API_KEY:-❌ 未设置}"
-    echo "   BINANCE_API_SECRET: ${BINANCE_API_SECRET:-❌ 未设置}"
-    echo ""
-    echo "💡 配置说明："
-    echo "   - .env 文件中的变量会自动设置为环境变量"
-    echo "   - 公共行情接口不需要 API 密钥"
-    echo "   - 签名接口需要 BINANCE_API_KEY 和 BINANCE_API_SECRET"
-    echo ""
-    echo "如果您只进行回测，可以忽略此警告"
-    echo "如果需要访问账户或签名接口，请设置环境变量或创建 .env 文件"
-    echo ""
-
-    read -p "是否继续启动？(y/N): " -n 1 -r
-    echo
-    if [[ ! $REPLY =~ ^[Yy]$ ]]; then
-        echo "启动已取消"
-        exit 1
+if [ -z "${FUTU_APP_KEY:-}" ] || [ -z "${FUTU_PRIVATE_KEY_FILE:-}" ]; then
+    if [ -f ".env" ]; then
+        echo "Futu 配置以 systemd EnvironmentFile 和 .env 为准"
     fi
-else
-    echo "✅ Binance API 配置已加载："
-    echo "   BINANCE_API_KEY: ${BINANCE_API_KEY:0:8}***${BINANCE_API_KEY: -4} (已隐藏中间部分)"
-    echo "   BINANCE_API_SECRET: ${BINANCE_API_SECRET:0:8}***${BINANCE_API_SECRET: -4} (已隐藏中间部分)"
 fi
 
-echo ""
-echo "正在启动应用程序..."
-echo "端口: ${SERVER_PORT:-8080}"
-echo "Java 选项: ${JAVA_OPTS:--Djava.awt.headless=true -Xmx1g}"
-echo ""
+if ! command -v systemctl >/dev/null 2>&1 || ! systemctl cat nethuns.service >/dev/null 2>&1; then
+    echo "当前机器没有 nethuns.service。"
+    echo "本机不启动后端，前端继续连 VPS。"
+    echo "如需只打包：mvn -pl app -am -DskipTests package"
+    exit 1
+fi
 
-# 进入 app 目录并启动应用
-cd app
+echo "正在打包 app/target/app-1.0-SNAPSHOT.jar ..."
+mvn -q -pl app -am -DskipTests package
 
-# 使用 Maven 启动 Spring Boot 应用
-mvn spring-boot:run \
-    -Dspring-boot.run.jvmArguments="${JAVA_OPTS:--Djava.awt.headless=true -Xmx1g}" \
-    -Dspring-boot.run.arguments="--server.port=${SERVER_PORT:-8080}"
+echo "正在重启 nethuns.service ..."
+sudo systemctl restart nethuns
+
+for i in 1 2 3 4 5 6 7 8 9 10; do
+    if curl -fsS http://127.0.0.1:8080/actuator/health; then
+        echo
+        echo "部署完成"
+        exit 0
+    fi
+    sleep 2
+done
+
+echo "健康检查失败"
+sudo systemctl status nethuns --no-pager -l | tail -40
+exit 1

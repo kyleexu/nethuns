@@ -46,7 +46,7 @@ class TradeExecutorLookaheadTest {
         };
 
         TradeExecutor executor =
-                new TradeExecutor(klines, Symbol.QQQUSD, strategy, ExecutorConfig.testConfig());
+                new TradeExecutor(klines, Symbol.QQQUSD, strategy, quietConfig());
         executor.execute();
         TradeRecord record = executor.getTradeRecord();
 
@@ -54,5 +54,9 @@ class TradeExecutorLookaheadTest {
         Order buyOrder = record.getOrders().get(0);
         assertEquals(T3, buyOrder.getTimestamp());
         assertEquals(30.0, buyOrder.getPrice(), 1e-9);
+    }
+
+    private static ExecutorConfig quietConfig() {
+        return ExecutorConfig.defaultConfig().setAutoExport(false).setGenerateChart(false).setVerboseLogging(true);
     }
 }

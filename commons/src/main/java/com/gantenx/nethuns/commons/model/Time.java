@@ -12,8 +12,4 @@ public class Time {
     public long getTimestamp() {
         return timestamp;
     }
-
-    public void setTimestamp(long timestamp) {
-        this.timestamp = timestamp;
-    }
 }

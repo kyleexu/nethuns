@@ -76,13 +76,4 @@ public enum Symbol {
     public String getPath() {
         return path;
     }
-
-    public static Symbol toSymbol(Currency base, Currency quote) {
-        for (Symbol value : Symbol.values()) {
-            if (value.getBase().equals(base) && value.getQuote().equals(quote)) {
-                return value;
-            }
-        }
-        throw new RuntimeException("symbol not found: " + base + "-" + quote);
-    }
 }

@@ -14,10 +14,6 @@ public final class SmaCalculator {
         return calculate(IndicatorSupport.closeSeries(klineMap), CollectionUtils.getTimestamps(klineMap), period);
     }
 
-    public static Map<Long, Double> calculateSeries(Map<Long, Double> series, int period) {
-        return calculate(series, CollectionUtils.getTimestamps(series), period);
-    }
-
     static Map<Long, Double> calculate(Map<Long, Double> series, List<Long> timestamps, int period) {
         IndicatorSupport.requirePeriod(period);
         Map<Long, Double> result = new TreeMap<Long, Double>();

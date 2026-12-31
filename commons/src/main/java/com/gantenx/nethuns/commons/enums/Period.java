@@ -1,7 +1,6 @@
 package com.gantenx.nethuns.commons.enums;
 
 public enum Period {
-    // public static final String ONE_DAY = "1d";
     CSV("csv", 1000L * 3600 * 24),
     D_1("1d", 1000L * 3600 * 24),
     H_4("4h", 1000L * 3600 * 4),
@@ -24,15 +23,6 @@ public enum Period {
 
     public long getMillisecond() {
         return millisecond;
-    }
-
-    public static Period getPeriod(long time) {
-        for (Period value : Period.values()) {
-            if (value.getMillisecond() == time) {
-                return value;
-            }
-        }
-        throw new RuntimeException();
     }
 
     public static Period fromDesc(String raw) {

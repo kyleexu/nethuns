@@ -68,10 +68,6 @@ public class TradeExecutor {
                 broker.getClass().getSimpleName(), config);
     }
 
-    public TradeExecutor(Map<Long, Candle> klineMap, Symbol symbol, TradingStrategy strategy) {
-        this(klineMap, symbol, strategy, ExecutorConfig.defaultConfig());
-    }
-
     public TradeExecutor addIndicator(String name, Map<Long, Double> values) {
         if (name != null && values != null) {
             chartIndicators.put(name, values);
@@ -240,14 +236,6 @@ public class TradeExecutor {
 
     private ExecutionResult createExecutionResult() {
         return new ExecutionResult(tradeRecord, statistics);
-    }
-
-    public Symbol getSymbol() {
-        return symbol;
-    }
-
-    public TradingStrategy getStrategy() {
-        return strategy;
     }
 
     public List<PaperDecision> getDecisions() {

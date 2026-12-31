@@ -49,14 +49,6 @@ public class ExecutorConfig {
      */
     public ExecutorConfig() {}
 
-    /**
-     * 自定义配置构造器
-     */
-    public ExecutorConfig(Proportion buyProportion, Proportion sellProportion) {
-        this.defaultBuyProportion = buyProportion;
-        this.defaultSellProportion = sellProportion;
-    }
-
     // Getters and Setters
 
     public Proportion getDefaultBuyProportion() {
@@ -167,13 +159,6 @@ public class ExecutorConfig {
      */
     public static ExecutorConfig defaultConfig() {
         return new ExecutorConfig();
-    }
-
-    /**
-     * 创建测试配置（无导出）
-     */
-    public static ExecutorConfig testConfig() {
-        return new ExecutorConfig().setAutoExport(false).setGenerateChart(false).setVerboseLogging(true);
     }
 
     @Override
