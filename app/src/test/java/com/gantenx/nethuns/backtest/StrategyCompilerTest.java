@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DateUtils;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
+import com.gantenx.nethuns.engine.rule.Rule;
 
 class StrategyCompilerTest {
 
@@ -36,6 +37,27 @@ class StrategyCompilerTest {
         assertEquals("RULES", compiled.getName());
         assertTrue(compiled.getChartIndicators().containsKey("SMA 2 · fast"));
         assertTrue(compiled.getChartIndicators().containsKey("SMA 3 · slow"));
+    }
+
+    @Test
+    void wholeExpressionFiresOnlyWhenItTurnsTrue() {
+        BacktestRequest request = new BacktestRequest();
+        request.setStrategy("RULES");
+        request.setIndicators(new ArrayList<IndicatorSpec>());
+        request.setEntry(allOf(anyOf(rule("gt", "close", 100), rule("gt", "close", 115)), rule("lt", "close", 130)));
+        request.setExit(rule("lt", "close", 1));
+
+        Map<Long, Candle> klines = steppedCloses(90, 105, 106, 120, 140);
+        CompiledStrategy compiled = StrategyCompiler.compile(request, klines, ExecutorConfig.defaultConfig());
+        Rule entry = compiled.getStrategy().getEntryRule();
+        Long[] times = klines.keySet().toArray(new Long[0]);
+        java.util.Arrays.sort(times);
+
+        assertFalse(entry.isSatisfied(times[0]));
+        assertTrue(entry.isSatisfied(times[1]));
+        assertFalse(entry.isSatisfied(times[2]));
+        assertFalse(entry.isSatisfied(times[3]));
+        assertFalse(entry.isSatisfied(times[4]));
     }
 
     @Test
@@ -74,6 +96,31 @@ class StrategyCompilerTest {
         spec.setLeft(left);
         spec.setRight(right);
         return spec;
+    }
+
+    private static RuleSpec anyOf(RuleSpec... rules) {
+        RuleSpec spec = new RuleSpec();
+        spec.setOp("any");
+        spec.setRules(java.util.Arrays.asList(rules));
+        return spec;
+    }
+
+    private static RuleSpec allOf(RuleSpec... rules) {
+        RuleSpec spec = new RuleSpec();
+        spec.setOp("all");
+        spec.setRules(java.util.Arrays.asList(rules));
+        return spec;
+    }
+
+    private static Map<Long, Candle> steppedCloses(double... closes) {
+        Map<Long, Candle> klines = new LinkedHashMap<Long, Candle>();
+        long start = DateUtils.getTimestamp("20240101");
+        for (int i = 0; i < closes.length; i++) {
+            long timestamp = start + i * 86_400_000L;
+            double close = closes[i];
+            klines.put(timestamp, new Candle(timestamp, close, close, close, close, 1));
+        }
+        return klines;
     }
 
     private static Map<Long, Candle> fallingKlines() {

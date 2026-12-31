@@ -53,8 +53,8 @@ public final class StrategyCompiler {
             book.add(spec);
         }
 
-        Rule entry = edge(book.compileRule(request.getEntry()), klineMap);
-        Rule exit = edge(book.compileRule(request.getExit()), klineMap);
+        Rule entry = compileSignal(book, request.getEntry(), klineMap);
+        Rule exit = compileSignal(book, request.getExit(), klineMap);
         String name = compiledName(request);
         RuleBasedTradingStrategy strategy = new RuleBasedTradingStrategy(name, entry, exit, config);
 
@@ -110,6 +110,14 @@ public final class StrategyCompiler {
 
     private static Rule edge(Rule rule, Map<Long, Candle> klineMap) {
         return new RisingEdgeRule(rule, klineMap);
+    }
+
+    /**
+     * The whole entry or exit expression is edged together.
+     * Nested {@code all}/{@code any} groups and legacy single-level rules use the same edge.
+     */
+    private static Rule compileSignal(IndicatorBook book, RuleSpec spec, Map<Long, Candle> klineMap) {
+        return edge(book.compileRule(spec), klineMap);
     }
 
     private static Runnable refreshRules(final IndicatorBook book, final Rule entry, final Rule exit) {
