@@ -95,7 +95,7 @@ public class RuleBasedTradingStrategy implements TradingStrategy {
             return TradingDecision.hold("Position cap reached");
         }
 
-        Proportion wanted = config.getDefaultBuyProportion();
+        Proportion wanted = holding ? config.getDefaultAddProportion() : config.getDefaultBuyProportion();
         double intended = cash * wanted.getValue() / 100.0;
         double spend = Math.min(intended, room);
         int pct = (int) Math.floor(spend / cash * 100.0);

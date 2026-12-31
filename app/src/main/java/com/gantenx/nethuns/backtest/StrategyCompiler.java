@@ -79,6 +79,8 @@ public final class StrategyCompiler {
             config.setTrailStopPercentage(request.getTrailStopPct());
         }
         config.setDefaultBuyProportion(proportionOrDefault(request.getBuyPct()));
+        Double addPct = request.getAddPct() != null ? request.getAddPct() : request.getBuyPct();
+        config.setDefaultAddProportion(proportionOrDefault(addPct));
         config.setDefaultSellProportion(proportionOrDefault(request.getSellPct()));
         config.setMaxPositionPercentage(request.getMaxPositionPct() == null ? 100.0
                 : StrategyPercents.sizeOrDefault(request.getMaxPositionPct(), "maxPositionPct"));
@@ -97,6 +99,7 @@ public final class StrategyCompiler {
         params.put("takeProfitPct", config.getTakeProfitPercentage());
         params.put("trailStopPct", config.getTrailStopPercentage());
         params.put("buyPct", config.getDefaultBuyProportion().getValue());
+        params.put("addPct", config.getDefaultAddProportion().getValue());
         params.put("sellPct", config.getDefaultSellProportion().getValue());
         params.put("maxPositionPct", config.getMaxPositionPercentage());
         if (request != null && request.getStrategyId() != null) {

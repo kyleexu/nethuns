@@ -77,6 +77,13 @@ public class PaperSessionService {
 
     public synchronized Map<String, Object> start(String rawSymbol, String rawStrategyId, Long rawPollSeconds,
             Double rawInitialBalance, String rawFeeTemplateId, String rawFeeMode, Double rawFeeValue, String rawPeriod) {
+        return start(rawSymbol, rawStrategyId, rawPollSeconds, rawInitialBalance, rawFeeTemplateId, rawFeeMode, rawFeeValue,
+                rawPeriod, null);
+    }
+
+    public synchronized Map<String, Object> start(String rawSymbol, String rawStrategyId, Long rawPollSeconds,
+            Double rawInitialBalance, String rawFeeTemplateId, String rawFeeMode, Double rawFeeValue, String rawPeriod,
+            Double rawAddPct) {
         if (rawStrategyId == null || rawStrategyId.trim().isEmpty()) {
             throw new IllegalArgumentException("strategyId is required");
         }
@@ -97,9 +104,13 @@ public class PaperSessionService {
         BacktestRequest request = new BacktestRequest();
         request.setStrategyId(saved.getId());
         strategies.applyTo(request);
+        if (rawAddPct != null) {
+            request.setAddPct(rawAddPct);
+        }
         ExecutorConfig config = ExecutorConfig.defaultConfig().setAutoExport(false).setGenerateChart(false)
                 .setVerboseLogging(true);
         StrategyCompiler.applyRiskAndSize(request, config);
+        double addPct = config.getDefaultAddProportion().getValue();
         final CompiledStrategy compiled = StrategyCompiler.compile(request, liveBars, config);
         PaperBroker broker = (PaperBroker) BrokerFactory.createBarDriven(ExecutionSource.PAPER, trading);
         PaperRuntime runtime = new PaperRuntime(symbol, compiled.getStrategy(), config, broker);
@@ -123,6 +134,7 @@ public class PaperSessionService {
         paper.feeTemplateName = template.getName();
         paper.feeMode = trading.getFeeMode().name();
         paper.feeValue = trading.getFeeValue();
+        paper.addPct = addPct;
         paper.broker = broker;
         paper.session = session;
         paper.running = true;
@@ -271,7 +283,7 @@ public class PaperSessionService {
                 paper.period == null ? "1d" : paper.period.getDesc(), paper.pollSeconds, paper.broker.getBalance(),
                 paper.broker.currentQuantity(paper.symbol), snapshot.getCurrentPrice(paper.symbol),
                 paper.session.getLastTimestamp(), paper.startedAt, paper.initialBalance, paper.feeTemplateId,
-                paper.feeTemplateName, paper.feeMode, paper.feeValue, paper.broker.currentOrders(),
+                paper.feeTemplateName, paper.feeMode, paper.feeValue, paper.addPct, paper.broker.currentOrders(),
                 paper.broker.currentPositions(paper.symbol));
     }
 
@@ -296,6 +308,7 @@ public class PaperSessionService {
         body.put("feeTemplateName", paper.feeTemplateName);
         body.put("feeMode", paper.feeMode);
         body.put("feeValue", paper.feeValue);
+        body.put("addPct", paper.addPct);
         body.put("orders", orderRows(paper.broker.currentOrders()));
         body.put("positions", positionRows(paper.broker.currentPositions(paper.symbol)));
         return body;
@@ -524,6 +537,7 @@ public class PaperSessionService {
         private String feeTemplateName;
         private String feeMode;
         private double feeValue;
+        private double addPct;
         private volatile boolean running;
         private Thread worker;
         private PaperLiveSession session;

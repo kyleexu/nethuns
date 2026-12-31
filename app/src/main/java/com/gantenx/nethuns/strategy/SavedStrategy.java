@@ -14,6 +14,7 @@ public class SavedStrategy {
     private Double stopLossPct;
     private Double takeProfitPct;
     private Double buyPct;
+    private Double addPct;
     private Double sellPct;
     private Double maxPositionPct;
     private Double trailStopPct;
@@ -84,6 +85,14 @@ public class SavedStrategy {
         this.buyPct = buyPct;
     }
 
+    public Double getAddPct() {
+        return addPct;
+    }
+
+    public void setAddPct(Double addPct) {
+        this.addPct = addPct;
+    }
+
     public Double getSellPct() {
         return sellPct;
     }
@@ -132,6 +141,7 @@ public class SavedStrategy {
         spec.setStopLossPct(stopLossPct);
         spec.setTakeProfitPct(takeProfitPct);
         spec.setBuyPct(buyPct);
+        spec.setAddPct(addPct);
         spec.setSellPct(sellPct);
         spec.setMaxPositionPct(maxPositionPct);
         spec.setTrailStopPct(trailStopPct);

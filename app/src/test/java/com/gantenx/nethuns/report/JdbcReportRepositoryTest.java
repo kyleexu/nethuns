@@ -117,11 +117,11 @@ class JdbcReportRepositoryTest {
         List<Order> otherOrders = Collections.singletonList(new Order(1L, Symbol.QQQUSD, Side.SELL, 440.0, 1.0, NOW));
         List<Position> positions = Collections.singletonList(new Position(Symbol.QQQUSD, 1L, 436.78, 2.5, 0.1, NOW));
         repository.saveSnapshot("p1", "RUNNING", Symbol.QQQUSD, "s1", "1d", 60, 10000, 0, 436.78, NOW, NOW, 10000, "us-default",
-                "美股默认", "RATE", 0.001, orders, positions);
+                "美股默认", "RATE", 0.001, 50, orders, positions);
         repository.saveSnapshot("p1", "RUNNING", Symbol.QQQUSD, "s1", "1h", 60, 9000.5, 2.5, 436.78, NOW, NOW, 10000,
-                "us-default", "美股默认", "RATE", 0.001, orders, positions);
+                "us-default", "美股默认", "RATE", 0.001, 25, orders, positions);
         repository.saveSnapshot("p2", "RUNNING", Symbol.QQQUSD, "s2", "1d", 60, 8000, 1, 436.78, NOW, NOW, 20000, "us-default",
-                "美股默认", "RATE", 0.001, otherOrders, positions);
+                "美股默认", "RATE", 0.001, 100, otherOrders, positions);
         repository.markStopped();
 
         Map<String, Object> session = repository.load("p1");
@@ -131,6 +131,7 @@ class JdbcReportRepositoryTest {
         assertEquals(2, repository.list().size());
         assertNull(session.get("strategyName"));
         assertEquals(9000.5, session.get("balance"));
+        assertEquals(25.0, session.get("addPct"));
         assertEquals(NOW, session.get("lastTimestamp"));
         assertEquals(1, ((List<?>) session.get("orders")).size());
         assertEquals("BUY", ((Map<?, ?>) ((List<?>) session.get("orders")).get(0)).get("side"));

@@ -58,6 +58,7 @@ public class StrategyRepository {
                     strategy.setStopLossPct(spec.getStopLossPct());
                     strategy.setTakeProfitPct(spec.getTakeProfitPct());
                     strategy.setBuyPct(spec.getBuyPct() == null ? 100.0 : spec.getBuyPct());
+                    strategy.setAddPct(spec.getAddPct() == null ? strategy.getBuyPct() : spec.getAddPct());
                     strategy.setSellPct(spec.getSellPct() == null ? 100.0 : spec.getSellPct());
                     strategy.setMaxPositionPct(spec.getMaxPositionPct() == null ? 100.0 : spec.getMaxPositionPct());
                     strategy.setTrailStopPct(spec.getTrailStopPct());

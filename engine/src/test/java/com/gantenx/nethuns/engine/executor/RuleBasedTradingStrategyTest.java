@@ -41,6 +41,20 @@ class RuleBasedTradingStrategyTest {
     }
 
     @Test
+    void addOnUsesAddProportionWhenConfigured() {
+        ExecutorConfig config = ExecutorConfig.defaultConfig().setDefaultBuyProportion(Proportion.PROPORTION_OF_50)
+                .setDefaultAddProportion(Proportion.PROPORTION_OF_25).setMaxPositionPercentage(100);
+        RuleBasedTradingStrategy strategy = new RuleBasedTradingStrategy(always(true), always(false), config);
+        TradingDecision first = strategy.decide(flat(10000, 100), Symbol.QQQUSD, 1L);
+        assertTrue(first.isBuy());
+        assertEquals(Proportion.PROPORTION_OF_50, first.getProportion());
+
+        TradingDecision second = strategy.decide(holding(50, 100, 5000), Symbol.QQQUSD, 2L);
+        assertTrue(second.isBuy());
+        assertEquals(Proportion.PROPORTION_OF_25, second.getProportion());
+    }
+
+    @Test
     void trailingStopSellsAllAfterDrawdownFromPeak() {
         ExecutorConfig config = ExecutorConfig.defaultConfig().setTrailStopPercentage(10);
         RuleBasedTradingStrategy strategy = new RuleBasedTradingStrategy(always(false), always(false), config);

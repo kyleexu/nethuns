@@ -12,6 +12,7 @@ public class StrategySpec {
     private Double stopLossPct;
     private Double takeProfitPct;
     private Double buyPct;
+    private Double addPct;
     private Double sellPct;
     private Double maxPositionPct;
     private Double trailStopPct;
@@ -62,6 +63,14 @@ public class StrategySpec {
 
     public void setBuyPct(Double buyPct) {
         this.buyPct = buyPct;
+    }
+
+    public Double getAddPct() {
+        return addPct;
+    }
+
+    public void setAddPct(Double addPct) {
+        this.addPct = addPct;
     }
 
     public Double getSellPct() {

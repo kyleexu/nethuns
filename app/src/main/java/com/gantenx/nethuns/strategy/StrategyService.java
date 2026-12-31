@@ -70,6 +70,7 @@ public class StrategyService {
         request.setStopLossPct(saved.getStopLossPct());
         request.setTakeProfitPct(saved.getTakeProfitPct());
         request.setBuyPct(saved.getBuyPct());
+        request.setAddPct(saved.getAddPct() == null ? saved.getBuyPct() : saved.getAddPct());
         request.setSellPct(saved.getSellPct());
         request.setMaxPositionPct(saved.getMaxPositionPct());
         request.setTrailStopPct(saved.getTrailStopPct());
@@ -100,6 +101,8 @@ public class StrategyService {
         strategy.setStopLossPct(StrategyPercents.positiveOrNull(request.getStopLossPct()));
         strategy.setTakeProfitPct(StrategyPercents.positiveOrNull(request.getTakeProfitPct()));
         strategy.setBuyPct(StrategyPercents.sizeOrDefault(request.getBuyPct(), "buyPct"));
+        Double addPct = request.getAddPct() == null ? strategy.getBuyPct() : request.getAddPct();
+        strategy.setAddPct(StrategyPercents.sizeOrDefault(addPct, "addPct"));
         strategy.setSellPct(StrategyPercents.sizeOrDefault(request.getSellPct(), "sellPct"));
         strategy.setMaxPositionPct(StrategyPercents.sizeOrDefault(request.getMaxPositionPct(), "maxPositionPct"));
         strategy.setTrailStopPct(StrategyPercents.positiveOrNull(request.getTrailStopPct()));
@@ -124,6 +127,8 @@ public class StrategyService {
             config.setTrailStopPercentage(strategy.getTrailStopPct());
         }
         config.setDefaultBuyProportion(StrategyPercents.proportion(strategy.getBuyPct()));
+        config.setDefaultAddProportion(StrategyPercents.proportion(
+                strategy.getAddPct() == null ? strategy.getBuyPct() : strategy.getAddPct()));
         config.setDefaultSellProportion(StrategyPercents.proportion(strategy.getSellPct()));
         config.setMaxPositionPercentage(StrategyPercents.sizeOrDefault(strategy.getMaxPositionPct(), "maxPositionPct"));
         StrategyCompiler.compile(request, dummyKlines(), config);

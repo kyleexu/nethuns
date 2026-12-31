@@ -192,6 +192,7 @@ class ApiIntegrationTest {
         mockMvc.perform(get("/api/strategies/" + strategyId)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.entry.type").value("crossUp"))
                 .andExpect(jsonPath("$.buyPct").value(100.0))
+                .andExpect(jsonPath("$.addPct").value(100.0))
                 .andExpect(jsonPath("$.sellPct").value(100.0))
                 .andExpect(jsonPath("$.maxPositionPct").value(100.0));
         mockMvc.perform(put("/api/strategies/" + strategyId).contentType(MediaType.APPLICATION_JSON)

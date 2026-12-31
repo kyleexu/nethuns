@@ -52,7 +52,8 @@ CREATE TABLE IF NOT EXISTS paper_session (
   fee_template_id TEXT,
   fee_template_name TEXT,
   fee_mode TEXT,
-  fee_value DOUBLE PRECISION
+  fee_value DOUBLE PRECISION,
+  add_pct DOUBLE PRECISION
 );
 
 CREATE TABLE IF NOT EXISTS backtest_order (

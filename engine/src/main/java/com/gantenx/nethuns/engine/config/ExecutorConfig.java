@@ -11,6 +11,9 @@ public class ExecutorConfig {
     // 默认买入比例
     private Proportion defaultBuyProportion = Proportion.PROPORTION_OF_100;
 
+    // 加仓比例。为空时沿用买入比例
+    private Proportion defaultAddProportion;
+
     // 默认卖出比例
     private Proportion defaultSellProportion = Proportion.PROPORTION_OF_100;
 
@@ -62,6 +65,15 @@ public class ExecutorConfig {
 
     public ExecutorConfig setDefaultBuyProportion(Proportion defaultBuyProportion) {
         this.defaultBuyProportion = defaultBuyProportion;
+        return this;
+    }
+
+    public Proportion getDefaultAddProportion() {
+        return defaultAddProportion == null ? defaultBuyProportion : defaultAddProportion;
+    }
+
+    public ExecutorConfig setDefaultAddProportion(Proportion defaultAddProportion) {
+        this.defaultAddProportion = defaultAddProportion;
         return this;
     }
 
