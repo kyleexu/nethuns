@@ -27,8 +27,12 @@ public class PaperSessionRepository {
             double lastPrice, long lastTimestamp, long startedAt, List<Order> orders, List<Position> positions) {
         long now = System.currentTimeMillis();
         jdbc.update(
-                "INSERT OR REPLACE INTO paper_session (id, status, symbol, poll_seconds, balance, quantity, last_price, "
-                        + "last_timestamp, started_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                "INSERT INTO paper_session (id, status, symbol, poll_seconds, balance, quantity, last_price, "
+                        + "last_timestamp, started_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT (id) DO UPDATE SET "
+                        + "status=excluded.status, symbol=excluded.symbol, poll_seconds=excluded.poll_seconds, "
+                        + "balance=excluded.balance, quantity=excluded.quantity, last_price=excluded.last_price, "
+                        + "last_timestamp=excluded.last_timestamp, started_at=excluded.started_at, "
+                        + "updated_at=excluded.updated_at",
                 DEFAULT_ID, status, symbol == null ? null : symbol.name(), pollSeconds, balance, quantity, lastPrice,
                 lastTimestamp, startedAt, now);
         jdbc.update("DELETE FROM paper_order WHERE session_id = ?", DEFAULT_ID);

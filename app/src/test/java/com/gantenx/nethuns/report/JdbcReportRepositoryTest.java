@@ -1,0 +1,115 @@
+package com.gantenx.nethuns.report;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import java.nio.file.Path;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import javax.sql.DataSource;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.jdbc.core.JdbcTemplate;
+import com.gantenx.nethuns.commons.enums.Side;
+import com.gantenx.nethuns.commons.enums.Symbol;
+import com.gantenx.nethuns.config.DatabaseConfig;
+import com.gantenx.nethuns.config.ReportProperties;
+import com.gantenx.nethuns.engine.model.Order;
+import com.gantenx.nethuns.engine.model.Position;
+import com.gantenx.nethuns.paper.PaperSessionRepository;
+
+class JdbcReportRepositoryTest {
+
+    private static final long NOW = 1_798_680_000_000L;
+
+    @TempDir
+    Path tempDir;
+
+    private DataSource dataSource;
+    private JdbcTemplate jdbc;
+
+    @BeforeEach
+    void openDatabase() throws Exception {
+        ReportProperties properties = new ReportProperties();
+        properties.setDbPath(tempDir.resolve("nethuns.db").toString());
+        properties.getPostgres().setUrl(env("NETHUNS_TEST_DB_URL"));
+        properties.getPostgres().setUsername(env("NETHUNS_TEST_DB_USER"));
+        properties.getPostgres().setPassword(env("NETHUNS_TEST_DB_PASSWORD"));
+        dataSource = new DatabaseConfig().dataSource(properties);
+        jdbc = new JdbcTemplate(dataSource);
+        clean();
+    }
+
+    @AfterEach
+    void closeDatabase() throws Exception {
+        clean();
+        if (dataSource instanceof AutoCloseable) {
+            ((AutoCloseable) dataSource).close();
+        }
+    }
+
+    @Test
+    void storesAndLoadsReportPayload() {
+        JdbcReportRepository repository = new JdbcReportRepository(jdbc);
+
+        ReportSummary summary = new ReportSummary();
+        summary.setId("abc");
+        summary.setFileName("demo.json");
+        summary.setRelativePath("demo.json");
+        summary.setSymbol("QQQUSD");
+        summary.setStartDate("20240102");
+        summary.setEndDate("20241001");
+        summary.setInitialBalance(10000d);
+        summary.setFinalBalance(10579d);
+        summary.setReturnPct(5.79);
+        summary.setTradeCount(3);
+        summary.setOrderCount(6);
+        summary.setExportedAt("2026-12-30 18:49");
+        summary.setModifiedAt(NOW);
+        repository.upsert(summary, "{\"symbol\":\"QQQUSD\",\"summary\":{\"returnPct\":5.79}}");
+
+        assertEquals(1, repository.list().size());
+        assertEquals(NOW, repository.list().get(0).getModifiedAt());
+        Map<String, Object> payload = repository.load("abc");
+        assertEquals("QQQUSD", payload.get("symbol"));
+
+        summary.setReturnPct(null);
+        summary.setTradeCount(null);
+        repository.upsert(summary, "{\"symbol\":\"BTCUSDT\"}");
+        assertEquals(1, repository.list().size());
+        assertNull(repository.list().get(0).getReturnPct());
+        assertNull(repository.list().get(0).getTradeCount());
+        assertEquals("BTCUSDT", repository.load("abc").get("symbol"));
+    }
+
+    @Test
+    void overwritesPaperSnapshot() {
+        PaperSessionRepository repository = new PaperSessionRepository(jdbc);
+        List<Order> orders = Collections.singletonList(new Order(1L, Symbol.QQQUSD, Side.BUY, 436.78, 2.5, NOW));
+        List<Position> positions = Collections.singletonList(new Position(Symbol.QQQUSD, 1L, 436.78, 2.5, 0.1, NOW));
+        repository.saveSnapshot("RUNNING", Symbol.QQQUSD, 60, 10000, 0, 436.78, NOW, NOW, orders, positions);
+        repository.saveSnapshot("RUNNING", Symbol.QQQUSD, 60, 9000.5, 2.5, 436.78, NOW, NOW, orders, positions);
+        repository.markStopped();
+
+        Map<String, Object> session = repository.load();
+        assertEquals("STOPPED", session.get("status"));
+        assertEquals(9000.5, session.get("balance"));
+        assertEquals(NOW, session.get("lastTimestamp"));
+        assertEquals(1, ((List<?>) session.get("orders")).size());
+        assertEquals(1, ((List<?>) session.get("positions")).size());
+    }
+
+    private void clean() {
+        jdbc.update("DELETE FROM report");
+        jdbc.update("DELETE FROM paper_session");
+        jdbc.update("DELETE FROM paper_order");
+        jdbc.update("DELETE FROM paper_position");
+    }
+
+    private static String env(String key) {
+        String value = System.getenv(key);
+        return value == null ? "" : value;
+    }
+}

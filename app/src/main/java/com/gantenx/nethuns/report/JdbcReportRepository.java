@@ -9,20 +9,26 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public class SqliteReportRepository implements ReportRepository {
+public class JdbcReportRepository implements ReportRepository {
 
     private final JdbcTemplate jdbc;
 
-    public SqliteReportRepository(JdbcTemplate jdbc) {
+    public JdbcReportRepository(JdbcTemplate jdbc) {
         this.jdbc = jdbc;
     }
 
     @Override
     public void upsert(ReportSummary summary, String payloadJson) {
         jdbc.update(
-                "INSERT OR REPLACE INTO report (id, file_name, relative_path, symbol, start_date, end_date, "
+                "INSERT INTO report (id, file_name, relative_path, symbol, start_date, end_date, "
                         + "initial_balance, final_balance, return_pct, trade_count, order_count, exported_at, "
-                        + "modified_at, payload_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                        + "modified_at, payload_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT (id) DO UPDATE SET "
+                        + "file_name=excluded.file_name, relative_path=excluded.relative_path, "
+                        + "symbol=excluded.symbol, start_date=excluded.start_date, end_date=excluded.end_date, "
+                        + "initial_balance=excluded.initial_balance, final_balance=excluded.final_balance, "
+                        + "return_pct=excluded.return_pct, trade_count=excluded.trade_count, "
+                        + "order_count=excluded.order_count, exported_at=excluded.exported_at, "
+                        + "modified_at=excluded.modified_at, payload_json=excluded.payload_json",
                 summary.getId(), summary.getFileName(), summary.getRelativePath(), summary.getSymbol(),
                 summary.getStartDate(), summary.getEndDate(), summary.getInitialBalance(), summary.getFinalBalance(),
                 summary.getReturnPct(), summary.getTradeCount(), summary.getOrderCount(), summary.getExportedAt(),

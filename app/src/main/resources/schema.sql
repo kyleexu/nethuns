@@ -1,3 +1,4 @@
+-- Shared by PostgreSQL and SQLite.
 CREATE TABLE IF NOT EXISTS report (
   id TEXT PRIMARY KEY,
   file_name TEXT,
@@ -5,13 +6,13 @@ CREATE TABLE IF NOT EXISTS report (
   symbol TEXT,
   start_date TEXT,
   end_date TEXT,
-  initial_balance REAL,
-  final_balance REAL,
-  return_pct REAL,
-  trade_count INTEGER,
-  order_count INTEGER,
+  initial_balance DOUBLE PRECISION,
+  final_balance DOUBLE PRECISION,
+  return_pct DOUBLE PRECISION,
+  trade_count BIGINT,
+  order_count BIGINT,
   exported_at TEXT,
-  modified_at INTEGER,
+  modified_at BIGINT,
   payload_json TEXT NOT NULL
 );
 
@@ -26,40 +27,40 @@ CREATE TABLE IF NOT EXISTS backtest_job (
   params_json TEXT,
   report_id TEXT,
   error TEXT,
-  created_at INTEGER,
-  updated_at INTEGER
+  created_at BIGINT,
+  updated_at BIGINT
 );
 
 CREATE TABLE IF NOT EXISTS paper_session (
   id TEXT PRIMARY KEY,
   status TEXT NOT NULL,
   symbol TEXT,
-  poll_seconds INTEGER,
-  balance REAL,
-  quantity REAL,
-  last_price REAL,
-  last_timestamp INTEGER,
-  started_at INTEGER,
-  updated_at INTEGER
+  poll_seconds BIGINT,
+  balance DOUBLE PRECISION,
+  quantity DOUBLE PRECISION,
+  last_price DOUBLE PRECISION,
+  last_timestamp BIGINT,
+  started_at BIGINT,
+  updated_at BIGINT
 );
 
 CREATE TABLE IF NOT EXISTS paper_order (
   session_id TEXT NOT NULL,
-  order_id INTEGER NOT NULL,
-  timestamp INTEGER,
+  order_id BIGINT NOT NULL,
+  timestamp BIGINT,
   side TEXT,
-  price REAL,
-  quantity REAL,
+  price DOUBLE PRECISION,
+  quantity DOUBLE PRECISION,
   PRIMARY KEY (session_id, order_id)
 );
 
 CREATE TABLE IF NOT EXISTS paper_position (
   session_id TEXT NOT NULL,
-  order_id INTEGER NOT NULL,
-  price REAL,
-  quantity REAL,
-  buy_fee REAL,
-  timestamp INTEGER,
+  order_id BIGINT NOT NULL,
+  price DOUBLE PRECISION,
+  quantity DOUBLE PRECISION,
+  buy_fee DOUBLE PRECISION,
+  timestamp BIGINT,
   PRIMARY KEY (session_id, order_id)
 );
 
@@ -67,6 +68,6 @@ CREATE TABLE IF NOT EXISTS strategy (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
   spec_json TEXT NOT NULL,
-  created_at INTEGER,
-  updated_at INTEGER
+  created_at BIGINT,
+  updated_at BIGINT
 );
