@@ -103,6 +103,10 @@ class ApiIntegrationTest {
         MvcResult job = mockMvc.perform(get("/api/backtests/" + id)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.reportId").isString()).andReturn();
         String reportId = job.getResponse().getContentAsString().replaceAll(".*\"reportId\":\"([^\"]+)\".*", "$1");
+        mockMvc.perform(get("/api/reports").param("strategy", "RSI")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id=='" + reportId + "')].period").value("1d"));
+        mockMvc.perform(get("/api/reports").param("strategy", "no-such-strategy")).andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
         mockMvc.perform(get("/api/reports/" + reportId)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.period").value("1d"))
                 .andExpect(jsonPath("$.strategy").value("RSI"))

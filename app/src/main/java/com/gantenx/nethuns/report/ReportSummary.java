@@ -2,6 +2,9 @@ package com.gantenx.nethuns.report;
 
 public class ReportSummary {
     private String id;
+    private String strategy;
+    private String strategyId;
+    private String period;
     private String fileName;
     private String relativePath;
     private String symbol;
@@ -117,5 +120,29 @@ public class ReportSummary {
 
     public void setModifiedAt(long modifiedAt) {
         this.modifiedAt = modifiedAt;
+    }
+
+    public String getStrategy() {
+        return strategy;
+    }
+
+    public void setStrategy(String strategy) {
+        this.strategy = strategy;
+    }
+
+    public String getStrategyId() {
+        return strategyId;
+    }
+
+    public void setStrategyId(String strategyId) {
+        this.strategyId = strategyId;
+    }
+
+    public String getPeriod() {
+        return period;
+    }
+
+    public void setPeriod(String period) {
+        this.period = period;
     }
 }
