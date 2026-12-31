@@ -118,11 +118,11 @@ public class PositionManager {
      * @param sellPrice     卖出价格
      * @param sellOrderId   卖出订单ID
      * @param timestamp     卖出时间戳
-     * @param feeRate       卖出手续费率
+     * @param sellFee       本笔卖出手续费
      * @return 卖出结果
      */
     public SellResult sellQuantity(Symbol symbol, double sellQuantity, double sellPrice, long sellOrderId,
-            long timestamp, double feeRate) {
+            long timestamp, double sellFee) {
         if (symbol == null) {
             throw new IllegalArgumentException("Symbol cannot be null");
         }
@@ -132,8 +132,8 @@ public class PositionManager {
         if (sellPrice <= 0) {
             throw new IllegalArgumentException("Sell price must be positive");
         }
-        if (feeRate < 0 || feeRate > 1) {
-            throw new IllegalArgumentException("Fee rate must be between 0 and 1");
+        if (sellFee < 0 || Double.isNaN(sellFee) || Double.isInfinite(sellFee)) {
+            throw new IllegalArgumentException("Sell fee must be a non-negative valid number");
         }
 
         List<Position> symbolPositions = positions.get(symbol);
@@ -141,7 +141,7 @@ public class PositionManager {
             return SellResult.empty();
         }
 
-        return executeSell(symbolPositions, sellQuantity, sellPrice, sellOrderId, timestamp, feeRate);
+        return executeSell(symbolPositions, sellQuantity, sellPrice, sellOrderId, timestamp, sellFee);
     }
 
     /**
@@ -180,7 +180,7 @@ public class PositionManager {
      * 执行卖出操作
      */
     private SellResult executeSell(List<Position> positions, double sellQuantity, double sellPrice, long sellOrderId,
-            long timestamp, double feeRate) {
+            long timestamp, double sellFee) {
         List<Trade> trades = new ArrayList<>();
         double remainingQuantity = sellQuantity;
         Iterator<Position> iterator = positions.iterator();
@@ -198,8 +198,9 @@ public class PositionManager {
             double allocatedBuyFee = allocateBuyFee(position, quantityToSell);
 
             // 创建交易记录
+            double sliceFee = sellQuantity <= epsilon ? 0.0 : sellFee * (quantityToSell / sellQuantity);
             Trade trade = createTrade(position, quantityToSell, sellPrice, sellOrderId, timestamp, allocatedBuyFee,
-                    feeRate);
+                    sliceFee);
             trades.add(trade);
 
             // 更新仓位数量和剩余买入手续费
@@ -231,7 +232,7 @@ public class PositionManager {
      * 创建交易记录
      */
     private Trade createTrade(Position position, double sellQuantity, double sellPrice, long sellOrderId,
-            long timestamp, double allocatedBuyFee, double feeRate) {
+            long timestamp, double allocatedBuyFee, double sellFee) {
         Trade trade = new Trade();
         trade.setId(++recordIdCounter);
         trade.setSymbol(position.getSymbol());
@@ -246,8 +247,7 @@ public class PositionManager {
 
         double cost = sellQuantity * position.getPrice() + allocatedBuyFee;
         double grossRevenue = sellQuantity * sellPrice;
-        double sellFee = grossRevenue * feeRate;
-        double revenue = grossRevenue - sellFee;
+        double revenue = Math.max(0.0, grossRevenue - sellFee);
         double profit = revenue - cost;
 
         trade.setCost(cost);

@@ -14,11 +14,16 @@ import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DateUtils;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
+import com.gantenx.nethuns.engine.config.FeeMode;
+import com.gantenx.nethuns.engine.config.TradingConfig;
 import com.gantenx.nethuns.engine.executor.TradeExecutor;
 import com.gantenx.nethuns.execution.BrokerFactory;
+import com.gantenx.nethuns.fee.FeeTemplate;
+import com.gantenx.nethuns.fee.FeeTemplateService;
 import com.gantenx.nethuns.report.ReportCatalog;
 import com.gantenx.nethuns.report.ReportIds;
 import com.gantenx.nethuns.strategy.StrategyService;
+import com.gantenx.nethuns.symbol.ListedSymbol;
 import com.gantenx.nethuns.symbol.SymbolCatalog;
 import com.google.gson.Gson;
 import lombok.extern.slf4j.Slf4j;
@@ -34,15 +39,17 @@ public class BacktestService {
     private final ReportCatalog reports;
     private final StrategyService strategies;
     private final SymbolCatalog symbols;
+    private final FeeTemplateService fees;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
     public BacktestService(MarketData marketData, BacktestJobRepository jobs, ReportCatalog reports,
-            StrategyService strategies, SymbolCatalog symbols) {
+            StrategyService strategies, SymbolCatalog symbols, FeeTemplateService fees) {
         this.marketData = marketData;
         this.jobs = jobs;
         this.reports = reports;
         this.strategies = strategies;
         this.symbols = symbols;
+        this.fees = fees;
     }
 
     public BacktestJob submit(BacktestRequest request) {
@@ -105,8 +112,9 @@ public class BacktestService {
             ExecutorConfig config = ExecutorConfig.defaultConfig().setExportFilePrefix("strategy_result");
             StrategyCompiler.applyRiskAndSize(request, config);
             CompiledStrategy compiled = StrategyCompiler.compile(request, klineMap, config);
+            TradingConfig trading = tradingConfig(request);
             TradeExecutor tradeExecutor = new TradeExecutor(klineMap, symbol, compiled.getStrategy(), config,
-                    BrokerFactory.createBacktest(symbol, klineMap));
+                    BrokerFactory.createBacktest(symbol, klineMap, trading));
             for (Map.Entry<String, Map<Long, Double>> indicator : compiled.getChartIndicators().entrySet()) {
                 tradeExecutor.addIndicator(indicator.getKey(), indicator.getValue());
             }
@@ -162,12 +170,37 @@ public class BacktestService {
         if (request.hasRuleSpec()) {
             request.setStrategy(strategyLabel(request));
         }
-        request.setSymbol(symbols.require(request.getSymbol()).getSymbol());
+        ListedSymbol listed = symbols.require(request.getSymbol());
+        request.setSymbol(listed.getSymbol());
         symbols.requirePeriod(request.getSymbol(), request.getPeriod());
         request.setPeriod(Period.fromDesc(request.getPeriod()).getDesc());
         parseDate(request.getStartDate());
         parseDate(request.getEndDate());
+        if (request.getInitialBalance() == null) {
+            request.setInitialBalance(FeeTemplateService.DEFAULT_INITIAL_BALANCE);
+        } else if (request.getInitialBalance() <= 0) {
+            throw new IllegalArgumentException("initialBalance must be positive");
+        }
+        FeeTemplate template = fees.resolve(listed, request.getFeeTemplateId());
+        request.setFeeTemplateId(template.getId());
+        request.setFeeTemplateName(template.getName());
+        if (request.getFeeMode() == null || request.getFeeMode().trim().isEmpty()) {
+            request.setFeeMode(FeeMode.from(template.getFeeMode()).name());
+        } else {
+            request.setFeeMode(FeeMode.from(request.getFeeMode()).name());
+        }
+        if (request.getFeeValue() == null) {
+            request.setFeeValue(template.getFeeValue());
+        }
+        fees.tradingConfig(request.getInitialBalance(), request.getFeeMode(), request.getFeeValue());
         return request;
+    }
+
+    private TradingConfig tradingConfig(BacktestRequest request) {
+        double balance = request.getInitialBalance() == null ? FeeTemplateService.DEFAULT_INITIAL_BALANCE
+                : request.getInitialBalance();
+        return new TradingConfig(balance, FeeMode.from(request.getFeeMode()),
+                request.getFeeValue() == null ? 0.001 : request.getFeeValue(), 1e-6);
     }
 
     static Map<String, Object> reportMeta(BacktestRequest request, Period period, CompiledStrategy compiled) {
@@ -180,6 +213,21 @@ public class BacktestService {
         }
         if (request.getStrategyName() != null && !request.getStrategyName().trim().isEmpty()) {
             params.put("strategyName", request.getStrategyName());
+        }
+        if (request.getInitialBalance() != null) {
+            params.put("initialBalance", request.getInitialBalance());
+        }
+        if (request.getFeeTemplateId() != null) {
+            params.put("feeTemplateId", request.getFeeTemplateId());
+        }
+        if (request.getFeeTemplateName() != null) {
+            params.put("feeTemplateName", request.getFeeTemplateName());
+        }
+        if (request.getFeeMode() != null) {
+            params.put("feeMode", request.getFeeMode());
+        }
+        if (request.getFeeValue() != null) {
+            params.put("feeValue", request.getFeeValue());
         }
         meta.put("params", params);
         return meta;

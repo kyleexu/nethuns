@@ -100,9 +100,12 @@ class JdbcReportRepositoryTest {
         PaperSessionRepository repository = new PaperSessionRepository(jdbc);
         List<Order> orders = Collections.singletonList(new Order(1L, Symbol.QQQUSD, Side.BUY, 436.78, 2.5, NOW));
         List<Position> positions = Collections.singletonList(new Position(Symbol.QQQUSD, 1L, 436.78, 2.5, 0.1, NOW));
-        repository.saveSnapshot("p1", "RUNNING", Symbol.QQQUSD, "s1", 60, 10000, 0, 436.78, NOW, NOW, orders, positions);
-        repository.saveSnapshot("p1", "RUNNING", Symbol.QQQUSD, "s1", 60, 9000.5, 2.5, 436.78, NOW, NOW, orders, positions);
-        repository.saveSnapshot("p2", "RUNNING", Symbol.QQQUSD, "s2", 60, 8000, 1, 436.78, NOW, NOW, orders, positions);
+        repository.saveSnapshot("p1", "RUNNING", Symbol.QQQUSD, "s1", 60, 10000, 0, 436.78, NOW, NOW, 10000, "us-default",
+                "美股默认", "RATE", 0.001, orders, positions);
+        repository.saveSnapshot("p1", "RUNNING", Symbol.QQQUSD, "s1", 60, 9000.5, 2.5, 436.78, NOW, NOW, 10000,
+                "us-default", "美股默认", "RATE", 0.001, orders, positions);
+        repository.saveSnapshot("p2", "RUNNING", Symbol.QQQUSD, "s2", 60, 8000, 1, 436.78, NOW, NOW, 20000, "us-default",
+                "美股默认", "RATE", 0.001, orders, positions);
         repository.markStopped();
 
         Map<String, Object> session = repository.load("p1");

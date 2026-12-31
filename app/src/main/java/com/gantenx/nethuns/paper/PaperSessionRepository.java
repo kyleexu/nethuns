@@ -22,19 +22,23 @@ public class PaperSessionRepository {
     }
 
     public void saveSnapshot(String id, String status, Symbol symbol, String strategyId, long pollSeconds, double balance,
-            double quantity, double lastPrice, long lastTimestamp, long startedAt, List<Order> orders,
+            double quantity, double lastPrice, long lastTimestamp, long startedAt, double initialBalance,
+            String feeTemplateId, String feeTemplateName, String feeMode, double feeValue, List<Order> orders,
             List<Position> positions) {
         long now = System.currentTimeMillis();
         jdbc.update(
                 "INSERT INTO paper_session (id, status, symbol, strategy_id, poll_seconds, balance, quantity, last_price, "
-                        + "last_timestamp, started_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT (id) DO UPDATE SET "
+                        + "last_timestamp, started_at, updated_at, initial_balance, fee_template_id, fee_template_name, "
+                        + "fee_mode, fee_value) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT (id) DO UPDATE SET "
                         + "status=excluded.status, symbol=excluded.symbol, strategy_id=excluded.strategy_id, "
                         + "poll_seconds=excluded.poll_seconds, "
                         + "balance=excluded.balance, quantity=excluded.quantity, last_price=excluded.last_price, "
                         + "last_timestamp=excluded.last_timestamp, started_at=excluded.started_at, "
-                        + "updated_at=excluded.updated_at",
+                        + "updated_at=excluded.updated_at, initial_balance=excluded.initial_balance, "
+                        + "fee_template_id=excluded.fee_template_id, fee_template_name=excluded.fee_template_name, "
+                        + "fee_mode=excluded.fee_mode, fee_value=excluded.fee_value",
                 id, status, symbol == null ? null : symbol.name(), strategyId, pollSeconds, balance, quantity, lastPrice,
-                lastTimestamp, startedAt, now);
+                lastTimestamp, startedAt, now, initialBalance, feeTemplateId, feeTemplateName, feeMode, feeValue);
         jdbc.update("DELETE FROM paper_order WHERE session_id = ?", id);
         jdbc.update("DELETE FROM paper_position WHERE session_id = ?", id);
         if (orders != null) {
@@ -132,6 +136,13 @@ public class PaperSessionRepository {
                 row.put("lastTimestamp", rs.getLong("last_timestamp"));
                 row.put("startedAt", rs.getLong("started_at"));
                 row.put("updatedAt", rs.getLong("updated_at"));
+                double initialBalance = rs.getDouble("initial_balance");
+                row.put("initialBalance", rs.wasNull() || initialBalance <= 0 ? 10000.0 : initialBalance);
+                row.put("feeTemplateId", rs.getString("fee_template_id"));
+                row.put("feeTemplateName", rs.getString("fee_template_name"));
+                row.put("feeMode", rs.getString("fee_mode"));
+                double feeValue = rs.getDouble("fee_value");
+                row.put("feeValue", rs.wasNull() ? 0.001 : feeValue);
                 return row;
             }
         };

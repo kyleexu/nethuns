@@ -7,14 +7,15 @@ package com.gantenx.nethuns.engine.config;
 public class TradingConfig {
 
     private final double initialBalance;
-    private final double feeRate;
+    private final FeeMode feeMode;
+    private final double feeValue;
     private final double epsilon;
 
     /**
      * 默认配置构造器
      */
     public TradingConfig() {
-        this(10000.0, 0.001, 1e-6);
+        this(10000.0, FeeMode.RATE, 0.001, 1e-6);
     }
 
     /**
@@ -25,10 +26,20 @@ public class TradingConfig {
      * @param epsilon        精度值
      */
     public TradingConfig(double initialBalance, double feeRate, double epsilon) {
+        this(initialBalance, FeeMode.RATE, feeRate, epsilon);
+    }
+
+    public TradingConfig(double initialBalance, FeeMode feeMode, double feeValue, double epsilon) {
         if (initialBalance <= 0) {
             throw new IllegalArgumentException("Initial balance must be positive");
         }
-        if (feeRate < 0 || feeRate > 1) {
+        if (feeMode == null) {
+            throw new IllegalArgumentException("Fee mode is required");
+        }
+        if (feeValue < 0 || Double.isNaN(feeValue) || Double.isInfinite(feeValue)) {
+            throw new IllegalArgumentException("Fee value must be a non-negative valid number");
+        }
+        if (feeMode == FeeMode.RATE && feeValue > 1) {
             throw new IllegalArgumentException("Fee rate must be between 0 and 1");
         }
         if (epsilon <= 0) {
@@ -36,7 +47,8 @@ public class TradingConfig {
         }
 
         this.initialBalance = initialBalance;
-        this.feeRate = feeRate;
+        this.feeMode = feeMode;
+        this.feeValue = feeValue;
         this.epsilon = epsilon;
     }
 
@@ -44,8 +56,16 @@ public class TradingConfig {
         return initialBalance;
     }
 
+    public FeeMode getFeeMode() {
+        return feeMode;
+    }
+
+    public double getFeeValue() {
+        return feeValue;
+    }
+
     public double getFeeRate() {
-        return feeRate;
+        return feeMode == FeeMode.RATE ? feeValue : 0;
     }
 
     public double getEpsilon() {
@@ -54,7 +74,7 @@ public class TradingConfig {
 
     @Override
     public String toString() {
-        return String.format("TradingConfig{initialBalance=%.2f, feeRate=%.4f, epsilon=%.2e}", initialBalance, feeRate,
-                epsilon);
+        return String.format("TradingConfig{initialBalance=%.2f, feeMode=%s, feeValue=%.6f, epsilon=%.2e}",
+                initialBalance, feeMode, feeValue, epsilon);
     }
 }

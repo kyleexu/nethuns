@@ -46,7 +46,12 @@ CREATE TABLE IF NOT EXISTS paper_session (
   last_price DOUBLE PRECISION,
   last_timestamp BIGINT,
   started_at BIGINT,
-  updated_at BIGINT
+  updated_at BIGINT,
+  initial_balance DOUBLE PRECISION,
+  fee_template_id TEXT,
+  fee_template_name TEXT,
+  fee_mode TEXT,
+  fee_value DOUBLE PRECISION
 );
 
 CREATE TABLE IF NOT EXISTS paper_order (
@@ -84,4 +89,14 @@ CREATE TABLE IF NOT EXISTS symbol (
   source TEXT NOT NULL,
   periods TEXT NOT NULL,
   sort_order INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS fee_template (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  market TEXT NOT NULL,
+  fee_mode TEXT NOT NULL,
+  fee_value DOUBLE PRECISION NOT NULL,
+  created_at BIGINT,
+  updated_at BIGINT
 );

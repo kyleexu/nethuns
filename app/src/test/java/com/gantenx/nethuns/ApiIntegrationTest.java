@@ -116,6 +116,8 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$.period").value("1d"))
                 .andExpect(jsonPath("$.strategy").value("RSI"))
                 .andExpect(jsonPath("$.params.rsiPeriod").value(6))
+                .andExpect(jsonPath("$.params.initialBalance").value(10000.0))
+                .andExpect(jsonPath("$.params.feeMode").value("RATE"))
                 .andExpect(jsonPath("$.indicators", hasSize(greaterThan(0))))
                 .andExpect(jsonPath("$.equity", hasSize(greaterThan(0))))
                 .andExpect(jsonPath("$.buyHoldEquity", hasSize(greaterThan(0))))
@@ -256,7 +258,9 @@ class ApiIntegrationTest {
                 .content("{\"symbol\":\"QQQUSD\",\"strategyId\":\"" + strategyId + "\",\"pollSeconds\":60}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("RUNNING"))
                 .andExpect(jsonPath("$.strategyId").value(strategyId))
-                .andExpect(jsonPath("$.strategyName").value("Paper SMA")).andReturn();
+                .andExpect(jsonPath("$.strategyName").value("Paper SMA"))
+                .andExpect(jsonPath("$.initialBalance").value(10000.0))
+                .andExpect(jsonPath("$.feeMode").value("RATE")).andReturn();
         String sessionId = firstJsonId(started.getResponse().getContentAsString());
         MvcResult startedAgain = mockMvc.perform(post("/api/paper/sessions").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"symbol\":\"QQQUSD\",\"strategyId\":\"" + strategyId + "\",\"pollSeconds\":60}"))
@@ -276,7 +280,33 @@ class ApiIntegrationTest {
         mockMvc.perform(post("/api/paper/sessions/" + secondId + "/stop")).andExpect(status().isOk());
         mockMvc.perform(delete("/api/paper/sessions/" + sessionId)).andExpect(status().isOk());
         mockMvc.perform(delete("/api/paper/sessions/" + secondId)).andExpect(status().isOk());
+        MvcResult custom = mockMvc.perform(post("/api/paper/sessions").contentType(MediaType.APPLICATION_JSON).content(
+                "{\"symbol\":\"QQQUSD\",\"strategyId\":\"" + strategyId
+                        + "\",\"pollSeconds\":60,\"initialBalance\":25000,\"feeMode\":\"FIXED\",\"feeValue\":2}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.initialBalance").value(25000.0))
+                .andExpect(jsonPath("$.feeMode").value("FIXED")).andExpect(jsonPath("$.feeValue").value(2.0)).andReturn();
+        String customId = firstJsonId(custom.getResponse().getContentAsString());
+        mockMvc.perform(post("/api/paper/sessions/" + customId + "/stop")).andExpect(status().isOk());
+        mockMvc.perform(delete("/api/paper/sessions/" + customId)).andExpect(status().isOk());
         mockMvc.perform(delete("/api/strategies/" + strategyId)).andExpect(status().isOk());
+    }
+
+    @Test
+    void feeTemplatesCanBeListedAndUpdated() throws Exception {
+        mockMvc.perform(get("/api/fee-templates")).andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(greaterThanOrEqualTo(3))))
+                .andExpect(jsonPath("$[?(@.id=='us-default')].feeMode").value("RATE"));
+
+        MvcResult created = mockMvc.perform(post("/api/fee-templates").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"美股按笔\",\"market\":\"US\",\"feeMode\":\"FIXED\",\"feeValue\":1.5}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.feeMode").value("FIXED"))
+                .andExpect(jsonPath("$.feeValue").value(1.5)).andReturn();
+        String id = firstJsonId(created.getResponse().getContentAsString());
+        mockMvc.perform(put("/api/fee-templates/" + id).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"美股按笔\",\"market\":\"US\",\"feeMode\":\"FIXED\",\"feeValue\":2}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.feeValue").value(2.0));
+        mockMvc.perform(delete("/api/fee-templates/" + id)).andExpect(status().isOk());
+        mockMvc.perform(get("/api/fee-templates/" + id)).andExpect(status().isNotFound());
     }
 
     private static String firstJsonId(String body) {

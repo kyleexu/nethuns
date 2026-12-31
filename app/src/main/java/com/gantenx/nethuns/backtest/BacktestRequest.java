@@ -15,6 +15,10 @@ public class BacktestRequest {
     private Double rsiSell = 70.0;
     private Integer rsiPeriod;
     private Double initialBalance;
+    private String feeTemplateId;
+    private String feeTemplateName;
+    private String feeMode;
+    private Double feeValue;
     private Double stopLossPct;
     private Double takeProfitPct;
     private Double buyPct;
@@ -111,6 +115,38 @@ public class BacktestRequest {
 
     public void setInitialBalance(Double initialBalance) {
         this.initialBalance = initialBalance;
+    }
+
+    public String getFeeTemplateId() {
+        return feeTemplateId;
+    }
+
+    public void setFeeTemplateId(String feeTemplateId) {
+        this.feeTemplateId = feeTemplateId;
+    }
+
+    public String getFeeTemplateName() {
+        return feeTemplateName;
+    }
+
+    public void setFeeTemplateName(String feeTemplateName) {
+        this.feeTemplateName = feeTemplateName;
+    }
+
+    public String getFeeMode() {
+        return feeMode;
+    }
+
+    public void setFeeMode(String feeMode) {
+        this.feeMode = feeMode;
+    }
+
+    public Double getFeeValue() {
+        return feeValue;
+    }
+
+    public void setFeeValue(Double feeValue) {
+        this.feeValue = feeValue;
     }
 
     public Double getStopLossPct() {

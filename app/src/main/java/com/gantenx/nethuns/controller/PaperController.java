@@ -34,7 +34,18 @@ public class PaperController {
         if (body != null && body.get("pollSeconds") instanceof Number) {
             pollSeconds = ((Number) body.get("pollSeconds")).longValue();
         }
-        return paper.start(symbol, strategyId, pollSeconds);
+        Double initialBalance = null;
+        if (body != null && body.get("initialBalance") instanceof Number) {
+            initialBalance = ((Number) body.get("initialBalance")).doubleValue();
+        }
+        String feeTemplateId = body == null || body.get("feeTemplateId") == null ? null
+                : String.valueOf(body.get("feeTemplateId"));
+        String feeMode = body == null || body.get("feeMode") == null ? null : String.valueOf(body.get("feeMode"));
+        Double feeValue = null;
+        if (body != null && body.get("feeValue") instanceof Number) {
+            feeValue = ((Number) body.get("feeValue")).doubleValue();
+        }
+        return paper.start(symbol, strategyId, pollSeconds, initialBalance, feeTemplateId, feeMode, feeValue);
     }
 
     @GetMapping("/{id}")

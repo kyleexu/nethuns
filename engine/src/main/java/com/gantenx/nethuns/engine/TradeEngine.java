@@ -53,7 +53,7 @@ public class TradeEngine {
         this.config = config;
         this.timeManager = new TimeManager(timestamps);
         this.balanceManager = new BalanceManager(config.getInitialBalance(), config.getEpsilon());
-        this.feeCalculator = new FeeCalculator(config.getFeeRate());
+        this.feeCalculator = new FeeCalculator(config);
         this.priceProvider = new KlinePriceProvider(klineMap);
         this.mutablePriceProvider = null;
         this.positionManager = new PositionManager(config.getEpsilon());
@@ -67,7 +67,7 @@ public class TradeEngine {
         this.config = config;
         this.timeManager = new TimeManager();
         this.balanceManager = new BalanceManager(config.getInitialBalance(), config.getEpsilon());
-        this.feeCalculator = new FeeCalculator(config.getFeeRate());
+        this.feeCalculator = new FeeCalculator(config);
         this.mutablePriceProvider = new MutableKlinePriceProvider();
         this.priceProvider = this.mutablePriceProvider;
         this.positionManager = new PositionManager(config.getEpsilon());
@@ -185,9 +185,10 @@ public class TradeEngine {
         double price = getCurrentPrice(symbol);
         Order sellOrder =
                 orderManager.createSellOrder(symbol, sellQuantity, price, timeManager.getCurrentTimestamp());
+        double sellFee = feeCalculator.calculateFee(sellQuantity, price);
 
         SellResult result = positionManager.sellQuantity(symbol, sellQuantity, price, sellOrder.getOrderId(),
-                timeManager.getCurrentTimestamp(), feeCalculator.getFeeRate());
+                timeManager.getCurrentTimestamp(), sellFee);
 
         if (result.isEmpty()) {
             return;
@@ -196,8 +197,8 @@ public class TradeEngine {
         // 将交易记录添加到订单管理器
         for (Trade trade : result.getTrades()) {
             orderManager.addTrade(trade);
-            feeCalculator.addFee(feeCalculator.calculateFee(trade.getQuantity(), price));
         }
+        feeCalculator.addFee(sellFee);
 
         // 将扣费后的收入添加到余额
         double totalRevenue = result.getTrades().stream().mapToDouble(Trade::getRevenue).sum();

@@ -6,6 +6,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import com.gantenx.nethuns.fee.FeeTemplateNotFoundException;
 import com.gantenx.nethuns.paper.PaperSessionNotFoundException;
 import com.gantenx.nethuns.report.ReportNotFoundException;
 import com.gantenx.nethuns.strategy.StrategyNotFoundException;
@@ -28,6 +29,12 @@ public class ApiExceptionHandler {
     @ExceptionHandler(PaperSessionNotFoundException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
     public Map<String, String> paperNotFound(PaperSessionNotFoundException exception) {
+        return error(exception.getMessage());
+    }
+
+    @ExceptionHandler(FeeTemplateNotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public Map<String, String> feeTemplateNotFound(FeeTemplateNotFoundException exception) {
         return error(exception.getMessage());
     }
 

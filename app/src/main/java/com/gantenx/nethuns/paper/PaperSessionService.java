@@ -29,8 +29,11 @@ import com.gantenx.nethuns.engine.model.Position;
 import com.gantenx.nethuns.execution.BrokerFactory;
 import com.gantenx.nethuns.execution.ExecutionSource;
 import com.gantenx.nethuns.execution.paper.PaperBroker;
+import com.gantenx.nethuns.fee.FeeTemplate;
+import com.gantenx.nethuns.fee.FeeTemplateService;
 import com.gantenx.nethuns.strategy.SavedStrategy;
 import com.gantenx.nethuns.strategy.StrategyService;
+import com.gantenx.nethuns.symbol.ListedSymbol;
 import com.gantenx.nethuns.symbol.SymbolCatalog;
 import lombok.extern.slf4j.Slf4j;
 
@@ -40,20 +43,20 @@ public class PaperSessionService {
 
     private static final int LIVE_LOOKBACK_DAYS = 180;
     private static final long DEFAULT_POLL_SECONDS = 60L;
-    private static final double INITIAL_BALANCE = new TradingConfig().getInitialBalance();
-
     private final MarketData marketData;
     private final PaperSessionRepository repository;
     private final SymbolCatalog symbols;
     private final StrategyService strategies;
+    private final FeeTemplateService fees;
     private final ConcurrentHashMap<String, LivePaper> live = new ConcurrentHashMap<String, LivePaper>();
 
     public PaperSessionService(MarketData marketData, PaperSessionRepository repository, SymbolCatalog symbols,
-            StrategyService strategies) {
+            StrategyService strategies, FeeTemplateService fees) {
         this.marketData = marketData;
         this.repository = repository;
         this.symbols = symbols;
         this.strategies = strategies;
+        this.fees = fees;
     }
 
     @PostConstruct
@@ -62,14 +65,24 @@ public class PaperSessionService {
     }
 
     public synchronized Map<String, Object> start(String rawSymbol, String rawStrategyId, Long rawPollSeconds) {
+        return start(rawSymbol, rawStrategyId, rawPollSeconds, null, null, null, null);
+    }
+
+    public synchronized Map<String, Object> start(String rawSymbol, String rawStrategyId, Long rawPollSeconds,
+            Double rawInitialBalance, String rawFeeTemplateId, String rawFeeMode, Double rawFeeValue) {
         if (rawStrategyId == null || rawStrategyId.trim().isEmpty()) {
             throw new IllegalArgumentException("strategyId is required");
         }
         SavedStrategy saved = strategies.get(rawStrategyId.trim());
-        Symbol symbol = rawSymbol == null || rawSymbol.trim().isEmpty() ? symbols.requireMarketSymbol("QQQUSD")
-                : symbols.requireMarketSymbol(rawSymbol);
+        ListedSymbol listed = rawSymbol == null || rawSymbol.trim().isEmpty() ? symbols.require("QQQUSD")
+                : symbols.require(rawSymbol);
+        Symbol symbol = symbols.requireMarketSymbol(listed.getSymbol());
         symbols.requirePeriod(symbol.name(), "1d");
         long pollSeconds = rawPollSeconds == null || rawPollSeconds <= 0 ? DEFAULT_POLL_SECONDS : rawPollSeconds;
+        FeeTemplate template = fees.resolve(listed, rawFeeTemplateId);
+        String feeMode = rawFeeMode == null || rawFeeMode.trim().isEmpty() ? template.getFeeMode() : rawFeeMode;
+        Double feeValue = rawFeeValue == null ? template.getFeeValue() : rawFeeValue;
+        TradingConfig trading = fees.tradingConfig(rawInitialBalance, feeMode, feeValue);
         final Map<Long, Candle> liveBars = new TreeMap<Long, Candle>(fetchCompletedDailyBars(symbol));
         if (liveBars.isEmpty()) {
             throw new IllegalStateException("No completed daily bars available for paper live session");
@@ -81,7 +94,7 @@ public class PaperSessionService {
                 .setVerboseLogging(true);
         StrategyCompiler.applyRiskAndSize(request, config);
         final CompiledStrategy compiled = StrategyCompiler.compile(request, liveBars, config);
-        PaperBroker broker = (PaperBroker) BrokerFactory.createBarDriven(ExecutionSource.PAPER);
+        PaperBroker broker = (PaperBroker) BrokerFactory.createBarDriven(ExecutionSource.PAPER, trading);
         PaperRuntime runtime = new PaperRuntime(symbol, compiled.getStrategy(), config, broker);
         final PaperLiveSession session = new PaperLiveSession(runtime, liveBars, new Runnable() {
             @Override
@@ -97,6 +110,11 @@ public class PaperSessionService {
         paper.symbol = symbol;
         paper.pollSeconds = pollSeconds;
         paper.startedAt = System.currentTimeMillis();
+        paper.initialBalance = trading.getInitialBalance();
+        paper.feeTemplateId = template.getId();
+        paper.feeTemplateName = template.getName();
+        paper.feeMode = trading.getFeeMode().name();
+        paper.feeValue = trading.getFeeValue();
         paper.broker = broker;
         paper.session = session;
         paper.running = true;
@@ -212,6 +230,7 @@ public class PaperSessionService {
         repository.saveSnapshot(paper.id, status, paper.symbol, paper.strategyId, paper.pollSeconds,
                 paper.broker.getBalance(), paper.broker.currentQuantity(paper.symbol),
                 snapshot.getCurrentPrice(paper.symbol), paper.session.getLastTimestamp(), paper.startedAt,
+                paper.initialBalance, paper.feeTemplateId, paper.feeTemplateName, paper.feeMode, paper.feeValue,
                 paper.broker.currentOrders(), paper.broker.currentPositions(paper.symbol));
     }
 
@@ -230,6 +249,11 @@ public class PaperSessionService {
         body.put("lastTimestamp", paper.session.getLastTimestamp());
         body.put("startedAt", paper.startedAt);
         body.put("updatedAt", System.currentTimeMillis());
+        body.put("initialBalance", paper.initialBalance);
+        body.put("feeTemplateId", paper.feeTemplateId);
+        body.put("feeTemplateName", paper.feeTemplateName);
+        body.put("feeMode", paper.feeMode);
+        body.put("feeValue", paper.feeValue);
         body.put("orders", orderRows(paper.broker.currentOrders()));
         body.put("positions", positionRows(paper.broker.currentPositions(paper.symbol)));
         return body;
@@ -248,9 +272,13 @@ public class PaperSessionService {
         double quantity = asDouble(session.get("quantity"));
         double lastPrice = asDouble(session.get("lastPrice"));
         double equity = balance + quantity * lastPrice;
-        row.put("initialBalance", INITIAL_BALANCE);
+        double initialBalance = asDouble(session.get("initialBalance"));
+        if (initialBalance <= 0) {
+            initialBalance = FeeTemplateService.DEFAULT_INITIAL_BALANCE;
+        }
+        row.put("initialBalance", initialBalance);
         row.put("equity", equity);
-        row.put("returnPct", INITIAL_BALANCE == 0 ? 0 : (equity / INITIAL_BALANCE - 1) * 100);
+        row.put("returnPct", (equity / initialBalance - 1) * 100);
         return row;
     }
 
@@ -330,6 +358,11 @@ public class PaperSessionService {
         private Symbol symbol;
         private long pollSeconds;
         private long startedAt;
+        private double initialBalance;
+        private String feeTemplateId;
+        private String feeTemplateName;
+        private String feeMode;
+        private double feeValue;
         private volatile boolean running;
         private Thread worker;
         private PaperLiveSession session;
