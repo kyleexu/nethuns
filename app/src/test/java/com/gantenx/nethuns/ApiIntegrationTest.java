@@ -373,6 +373,12 @@ class ApiIntegrationTest {
         MvcResult second = mockMvc.perform(post("/api/indicators").contentType(MediaType.APPLICATION_JSON).content(nestedPayload))
                 .andExpect(status().isOk()).andReturn();
         String secondId = firstJsonId(second.getResponse().getContentAsString());
+        String diamondPayload = "{\"name\":\"Shared RSI\",\"kind\":\"COMBO\",\"formula\":\"left + right\","
+                + "\"inputs\":[{\"alias\":\"left\",\"indicatorId\":\"" + firstId + "\"},"
+                + "{\"alias\":\"right\",\"indicatorId\":\"" + secondId + "\"}]}";
+        mockMvc.perform(post("/api/indicators/check").contentType(MediaType.APPLICATION_JSON).content(diamondPayload))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.ok").value(true))
+                .andExpect(jsonPath("$.raw[0].id").value("sysrsi14"));
 
         String cyclePayload = "{\"name\":\"RSI plus\",\"kind\":\"COMBO\",\"formula\":\"nested + 1\","
                 + "\"inputs\":[{\"alias\":\"nested\",\"indicatorId\":\"" + secondId + "\"}]}";

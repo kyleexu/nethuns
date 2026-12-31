@@ -192,7 +192,7 @@ public class IndicatorService {
 
     public List<IndicatorSpec> snapshot(String id) {
         List<IndicatorSpec> specs = new ArrayList<IndicatorSpec>();
-        expand(get(id), specs, new ArrayList<String>(), new LinkedHashMap<String, String>(), null);
+        expand(get(id), specs, new LinkedHashSet<String>(), new LinkedHashMap<String, String>(), null);
         return specs;
     }
 
@@ -414,46 +414,52 @@ public class IndicatorService {
 
     private List<IndicatorSpec> grounded(SavedIndicator indicator) {
         List<IndicatorSpec> specs = new ArrayList<IndicatorSpec>();
-        expand(indicator, specs, new ArrayList<String>(), new LinkedHashMap<String, String>(), indicator);
+        expand(indicator, specs, new LinkedHashSet<String>(), new LinkedHashMap<String, String>(), indicator);
         requireRawGrounding(specs);
         return specs;
     }
 
-    private void expand(SavedIndicator indicator, List<IndicatorSpec> specs, List<String> stack, Map<String, String> names,
+    private void expand(SavedIndicator indicator, List<IndicatorSpec> specs, Set<String> path, Map<String, String> names,
             SavedIndicator overlay) {
-        String key = indicator.getId() == null ? indicator.getName() : indicator.getId();
-        if (stack.contains(key)) {
-            throw cycle(stack, key, names);
+        String id = pathId(indicator);
+        if (!path.add(id)) {
+            throw cycle(path, id, names);
         }
-        stack.add(key);
-        names.put(key, indicator.getName() == null ? key : indicator.getName());
-        String outputId = snapshotId(indicator);
-        if ("RAW".equals(indicator.getKind())) {
-            if (!contains(specs, outputId)) {
-                specs.add(rawSpec(indicator, outputId));
+        names.put(id, indicator.getName() == null ? id : indicator.getName());
+        try {
+            String outputId = snapshotId(indicator);
+            if ("RAW".equals(indicator.getKind())) {
+                if (!contains(specs, outputId)) {
+                    specs.add(rawSpec(indicator, outputId));
+                }
+                return;
             }
-            stack.remove(stack.size() - 1);
-            return;
+            if (indicator.getInputs() == null || indicator.getInputs().isEmpty()) {
+                throw new IllegalArgumentException("combo indicator needs at least one input");
+            }
+            Map<String, String> aliases = new LinkedHashMap<String, String>();
+            for (IndicatorInput input : indicator.getInputs()) {
+                SavedIndicator source = resolve(input.getIndicatorId(), overlay);
+                expand(source, specs, path, names, overlay);
+                aliases.put(input.getAlias(), snapshotId(source));
+            }
+            if (!contains(specs, outputId)) {
+                IndicatorSpec spec = new IndicatorSpec();
+                spec.setId(outputId);
+                spec.setType("FORMULA");
+                spec.setName(indicator.getName());
+                spec.setLibraryId(indicator.getId());
+                spec.setFormula(rewrite(indicator.getFormula(), aliases));
+                specs.add(spec);
+            }
+        } finally {
+            path.remove(id);
         }
-        if (indicator.getInputs() == null || indicator.getInputs().isEmpty()) {
-            throw new IllegalArgumentException("combo indicator needs at least one input");
-        }
-        Map<String, String> aliases = new LinkedHashMap<String, String>();
-        for (IndicatorInput input : indicator.getInputs()) {
-            SavedIndicator source = resolve(input.getIndicatorId(), overlay);
-            expand(source, specs, stack, names, overlay);
-            aliases.put(input.getAlias(), snapshotId(source));
-        }
-        if (!contains(specs, outputId)) {
-            IndicatorSpec spec = new IndicatorSpec();
-            spec.setId(outputId);
-            spec.setType("FORMULA");
-            spec.setName(indicator.getName());
-            spec.setLibraryId(indicator.getId());
-            spec.setFormula(rewrite(indicator.getFormula(), aliases));
-            specs.add(spec);
-        }
-        stack.remove(stack.size() - 1);
+    }
+
+    private static String pathId(SavedIndicator indicator) {
+        String id = indicator.getId();
+        return id == null || id.trim().isEmpty() ? "__draft__" : id;
     }
 
     private SavedIndicator resolve(String id, SavedIndicator overlay) {
@@ -490,18 +496,18 @@ public class IndicatorService {
         return raw;
     }
 
-    private static IllegalArgumentException cycle(List<String> stack, String key, Map<String, String> names) {
+    private static IllegalArgumentException cycle(Set<String> current, String id, Map<String, String> names) {
         List<String> path = new ArrayList<String>();
         boolean started = false;
-        for (String item : stack) {
-            if (!started && item.equals(key)) {
+        for (String item : current) {
+            if (!started && item.equals(id)) {
                 started = true;
             }
             if (started) {
                 path.add(nameOf(item, names));
             }
         }
-        path.add(nameOf(key, names));
+        path.add(nameOf(id, names));
         return new IllegalArgumentException("indicator reference cycle: " + join(path, " -> "));
     }
 
