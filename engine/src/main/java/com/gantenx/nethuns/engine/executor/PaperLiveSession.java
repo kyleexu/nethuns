@@ -7,7 +7,7 @@ import com.gantenx.nethuns.commons.model.Candle;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * 持续仿真盘会话：先按已有已收盘 K 线预热，再只推进更新的已收盘 bar。
+ * 持续仿真盘会话：先用已收盘 K 线预热指标，不产生成交，再只推进更新的已收盘 bar。
  */
 @Slf4j
 public class PaperLiveSession {
@@ -32,7 +32,7 @@ public class PaperLiveSession {
         List<Long> timestamps = new ArrayList<>(klines.keySet());
         timestamps.sort(Long::compareTo);
         for (Long timestamp : timestamps) {
-            runtime.onBar(klines.get(timestamp));
+            runtime.warmBar(klines.get(timestamp));
             lastTimestamp = timestamp;
         }
         started = true;

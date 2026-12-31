@@ -49,6 +49,15 @@ public class PaperRuntime {
         return new PaperResult(record, new ArrayList<>(decisions), true);
     }
 
+    public void warmBar(Candle candle) {
+        long currentTime = broker.advance(symbol, candle);
+        if (!initialized) {
+            strategy.initialize(broker.snapshot(symbol), symbol);
+            initialized = true;
+        }
+        signalTime = currentTime;
+    }
+
     public void onBar(Candle candle) {
         long currentTime = broker.advance(symbol, candle);
         if (!initialized) {

@@ -261,7 +261,9 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$.strategyName").value("Paper SMA"))
                 .andExpect(jsonPath("$.initialBalance").value(10000.0))
                 .andExpect(jsonPath("$.period").value("1d"))
-                .andExpect(jsonPath("$.feeMode").value("RATE")).andReturn();
+                .andExpect(jsonPath("$.feeMode").value("RATE"))
+                .andExpect(jsonPath("$.balance").value(10000.0))
+                .andExpect(jsonPath("$.orders", hasSize(0))).andReturn();
         String sessionId = firstJsonId(started.getResponse().getContentAsString());
         MvcResult startedAgain = mockMvc.perform(post("/api/paper/sessions").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"symbol\":\"QQQUSD\",\"strategyId\":\"" + strategyId + "\",\"pollSeconds\":60}"))

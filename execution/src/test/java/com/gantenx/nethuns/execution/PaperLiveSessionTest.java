@@ -45,7 +45,8 @@ class PaperLiveSessionTest {
 
         session.warmup();
         int warmedDecisions = runtime.getDecisions().size();
-        assertEquals(7, warmedDecisions);
+        assertEquals(0, warmedDecisions);
+        assertEquals(0.0, runtime.getBroker().snapshot(Symbol.QQQUSD).getQuantity(Symbol.QQQUSD));
 
         Map<Long, Candle> sameBars = new LinkedHashMap<>(liveBars);
         assertEquals(0, session.ingest(sameBars));
