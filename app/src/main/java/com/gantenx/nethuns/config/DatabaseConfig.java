@@ -4,12 +4,17 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.sql.ResultSetMetaData;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Set;
 import javax.sql.DataSource;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.sqlite.SQLiteDataSource;
 import com.gantenx.nethuns.MarketData;
@@ -28,7 +33,26 @@ public class DatabaseConfig {
                 ? postgresDataSource(postgres) : sqliteDataSource(properties.getDbPath());
         ResourceDatabasePopulator populator = new ResourceDatabasePopulator(new ClassPathResource("schema.sql"));
         populator.execute(dataSource);
+        addMissingColumns(dataSource, "report", "strategy", "strategy_id", "period");
         return dataSource;
+    }
+
+    /** CREATE TABLE IF NOT EXISTS leaves older tables untouched, so add columns introduced later. */
+    static void addMissingColumns(DataSource dataSource, String table, String... columns) {
+        JdbcTemplate jdbc = new JdbcTemplate(dataSource);
+        Set<String> existing = jdbc.query("SELECT * FROM " + table + " WHERE 1 = 0", rs -> {
+            Set<String> names = new HashSet<String>();
+            ResultSetMetaData meta = rs.getMetaData();
+            for (int i = 1; i <= meta.getColumnCount(); i++) {
+                names.add(meta.getColumnName(i).toLowerCase(Locale.ROOT));
+            }
+            return names;
+        });
+        for (String column : columns) {
+            if (!existing.contains(column)) {
+                jdbc.execute("ALTER TABLE " + table + " ADD COLUMN " + column + " TEXT");
+            }
+        }
     }
 
     private static DataSource postgresDataSource(ReportProperties.Postgres postgres) {

@@ -59,6 +59,9 @@ class JdbcReportRepositoryTest {
         summary.setFileName("demo.json");
         summary.setRelativePath("demo.json");
         summary.setSymbol("QQQUSD");
+        summary.setStrategy("均线交叉");
+        summary.setStrategyId("s1");
+        summary.setPeriod("1d");
         summary.setStartDate("20240102");
         summary.setEndDate("20241001");
         summary.setInitialBalance(10000d);
@@ -72,6 +75,10 @@ class JdbcReportRepositoryTest {
 
         assertEquals(1, repository.list().size());
         assertEquals(NOW, repository.list().get(0).getModifiedAt());
+        assertEquals("均线交叉", repository.find("abc").getStrategy());
+        assertEquals("s1", repository.find("abc").getStrategyId());
+        assertEquals("1d", repository.list().get(0).getPeriod());
+        assertNull(repository.find("missing"));
         Map<String, Object> payload = repository.load("abc");
         assertEquals("QQQUSD", payload.get("symbol"));
 

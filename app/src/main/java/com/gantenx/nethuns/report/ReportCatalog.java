@@ -15,7 +15,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
+import com.gantenx.nethuns.backtest.BacktestJob;
+import com.gantenx.nethuns.backtest.BacktestJobRepository;
 import com.gantenx.nethuns.config.ReportProperties;
 import lombok.extern.slf4j.Slf4j;
 
@@ -25,6 +29,7 @@ public class ReportCatalog {
 
     private final ReportProperties properties;
     private final ReportRepository repository;
+    private BacktestJobRepository jobs;
 
     public ReportCatalog(ReportProperties properties) {
         this(properties, null);
@@ -34,6 +39,55 @@ public class ReportCatalog {
     public ReportCatalog(ReportProperties properties, ReportRepository repository) {
         this.properties = properties;
         this.repository = repository;
+    }
+
+    @Autowired(required = false)
+    void setJobs(BacktestJobRepository jobs) {
+        this.jobs = jobs;
+    }
+
+    /** Fills strategy columns for reports stored before those columns existed. */
+    @EventListener(ApplicationReadyEvent.class)
+    public void backfillStrategies() {
+        if (repository == null) {
+            return;
+        }
+        syncFromDisk();
+        for (ReportSummary report : repository.list()) {
+            if (report.getStrategy() != null) {
+                continue;
+            }
+            try {
+                Map<String, Object> payload = repository.load(report.getId());
+                fillStrategy(report, payload);
+                if (report.getStrategy() != null) {
+                    repository.upsert(report, ReportJson.toJson(payload));
+                }
+            } catch (RuntimeException e) {
+                log.warn("Skip backfilling strategy for report {}", report.getId(), e);
+            }
+        }
+    }
+
+    private void fillStrategy(ReportSummary report, Map<String, Object> payload) {
+        report.setStrategy(asString(payload.get("strategy")));
+        report.setPeriod(asString(payload.get("period")));
+        report.setStrategyId(asString(asMap(payload.get("params")).get("strategyId")));
+        if (report.getStrategy() != null || jobs == null) {
+            return;
+        }
+        for (BacktestJob job : jobs.list()) {
+            if (report.getId().equals(job.getReportId())) {
+                report.setStrategy(job.getStrategy());
+                report.setPeriod(job.getPeriod());
+                try {
+                    report.setStrategyId(asString(ReportJson.parse(job.getParamsJson()).get("strategyId")));
+                } catch (RuntimeException ignored) {
+                    // Older jobs may have no params.
+                }
+                return;
+            }
+        }
     }
 
     public List<ReportSummary> list() {
@@ -55,13 +109,26 @@ public class ReportCatalog {
         syncFromDisk();
         if (repository != null) {
             try {
-                return repository.load(id);
+                Map<String, Object> payload = repository.load(id);
+                ReportSummary stored = repository.find(id);
+                if (stored != null) {
+                    payload.put("strategyId", stored.getStrategyId());
+                    if (payload.get("strategy") == null) {
+                        payload.put("strategy", stored.getStrategy());
+                    }
+                    if (payload.get("period") == null) {
+                        payload.put("period", stored.getPeriod());
+                    }
+                }
+                return payload;
             } catch (ReportNotFoundException ignored) {
                 // Fall through to files so a just-exported report is still readable.
             }
         }
         Path file = resolveFile(id);
-        return readPayload(file);
+        Map<String, Object> payload = readPayload(file);
+        payload.put("strategyId", asString(asMap(payload.get("params")).get("strategyId")));
+        return payload;
     }
 
     public void syncFromDisk() {
@@ -72,6 +139,7 @@ public class ReportCatalog {
             try {
                 Path file = resolveExisting(entry.getValue().getRelativePath());
                 Map<String, Object> payload = readPayload(file);
+                fillStrategy(entry.getValue(), payload);
                 repository.upsert(entry.getValue(), ReportJson.toJson(payload));
             } catch (RuntimeException e) {
                 log.warn("Skip importing report {}", entry.getKey(), e);
@@ -205,6 +273,9 @@ public class ReportCatalog {
             summary.setFileName(file.getFileName().toString());
             summary.setRelativePath(relativePath);
             summary.setSymbol(asString(payload.get("symbol")));
+            summary.setStrategy(asString(payload.get("strategy")));
+            summary.setPeriod(asString(payload.get("period")));
+            summary.setStrategyId(asString(asMap(payload.get("params")).get("strategyId")));
             summary.setStartDate(asString(payload.get("startDate")));
             summary.setEndDate(asString(payload.get("endDate")));
             Map<String, Object> stats = asMap(payload.get("summary"));

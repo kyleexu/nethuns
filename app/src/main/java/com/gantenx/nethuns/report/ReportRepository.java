@@ -10,4 +10,6 @@ public interface ReportRepository {
     List<ReportSummary> list();
 
     Map<String, Object> load(String id);
+
+    ReportSummary find(String id);
 }
