@@ -18,11 +18,13 @@ import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.config.FeeMode;
 import com.gantenx.nethuns.engine.config.TradingConfig;
-import com.gantenx.nethuns.engine.broker.Broker;
+import com.gantenx.nethuns.engine.executor.BrokerKind;
 import com.gantenx.nethuns.engine.executor.TradeEvent;
+import com.gantenx.nethuns.engine.executor.TradeEventProxy;
+import com.gantenx.nethuns.engine.executor.TradeMode;
+import com.gantenx.nethuns.engine.executor.TradeNew;
 import com.gantenx.nethuns.engine.executor.TradeRuntime;
 import com.gantenx.nethuns.engine.model.TradeRecord;
-import com.gantenx.nethuns.execution.BrokerFactory;
 import com.gantenx.nethuns.fee.FeeTemplate;
 import com.gantenx.nethuns.fee.FeeTemplateService;
 import com.gantenx.nethuns.report.ReportCatalog;
@@ -41,16 +43,18 @@ public class BacktestService {
     private final StrategyService strategies;
     private final SymbolCatalog symbols;
     private final FeeTemplateService fees;
+    private final TradeEventProxy proxy;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
     public BacktestService(MarketData marketData, BacktestJobRepository jobs, ReportCatalog reports,
-            StrategyService strategies, SymbolCatalog symbols, FeeTemplateService fees) {
+            StrategyService strategies, SymbolCatalog symbols, FeeTemplateService fees, TradeEventProxy proxy) {
         this.marketData = marketData;
         this.jobs = jobs;
         this.reports = reports;
         this.strategies = strategies;
         this.symbols = symbols;
         this.fees = fees;
+        this.proxy = proxy;
     }
 
     public BacktestJob submit(BacktestRequest request) {
@@ -108,18 +112,20 @@ public class BacktestService {
             StrategyCompiler.applyRiskAndSize(request, config);
             CompiledStrategy compiled = StrategyCompiler.compile(request, klineMap, config);
             TradingConfig trading = tradingConfig(request);
-            Broker broker = BrokerFactory.createBacktest(symbol, klineMap, trading);
-            TradeRuntime runtime = new TradeRuntime(symbol, compiled.getStrategy(), config, broker);
+            proxy.onEvent(TradeEvent.neu(new TradeNew(jobId, TradeMode.BACKTEST, symbol, period, trading,
+                    compiled.getStrategy(), config, BrokerKind.MOCK)));
+            TradeRuntime runtime = proxy.runtime(jobId);
             List<Long> timestamps = new ArrayList<Long>(klineMap.keySet());
             timestamps.sort(Long::compareTo);
             for (Long timestamp : timestamps) {
                 if (runtime.isStopped()) {
                     break;
                 }
-                runtime.onEvent(TradeEvent.bar(klineMap.get(timestamp)));
+                proxy.onEvent(TradeEvent.bar(jobId, klineMap.get(timestamp)));
             }
-            runtime.onEvent(TradeEvent.stop());
+            proxy.onEvent(TradeEvent.stop(jobId));
             TradeRecord tradeRecord = runtime.getTradeRecord();
+            proxy.release(jobId);
             reports.save(jobId, request, period, compiled, tradeRecord, klineMap);
             job.setStatus("SUCCEEDED");
             job.setError(null);
@@ -127,6 +133,9 @@ public class BacktestService {
             log.error("Backtest job {} failed", jobId, e);
             job.setStatus("FAILED");
             job.setError(e.getMessage());
+            if (proxy.created(jobId)) {
+                proxy.release(jobId);
+            }
         }
         job.setUpdatedAt(System.currentTimeMillis());
         jobs.updateStatus(job);

@@ -29,13 +29,15 @@ import com.gantenx.nethuns.commons.utils.DateUtils;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.controller.IdResponse;
 import com.gantenx.nethuns.engine.broker.AccountSnapshot;
-import com.gantenx.nethuns.engine.broker.Broker;
 import com.gantenx.nethuns.engine.broker.LedgerBroker;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.config.TradingConfig;
+import com.gantenx.nethuns.engine.executor.BrokerKind;
 import com.gantenx.nethuns.engine.executor.PaperLiveSession;
 import com.gantenx.nethuns.engine.executor.TradeEvent;
-import com.gantenx.nethuns.engine.executor.TradeRuntime;
+import com.gantenx.nethuns.engine.executor.TradeEventProxy;
+import com.gantenx.nethuns.engine.executor.TradeMode;
+import com.gantenx.nethuns.engine.executor.TradeNew;
 import com.gantenx.nethuns.engine.export.ReportPayloadBuilder;
 import com.gantenx.nethuns.engine.model.Order;
 import com.gantenx.nethuns.engine.model.Position;
@@ -43,8 +45,6 @@ import com.gantenx.nethuns.engine.model.ReportOrder;
 import com.gantenx.nethuns.engine.model.ReportTrade;
 import com.gantenx.nethuns.engine.model.Trade;
 import com.gantenx.nethuns.engine.model.TradeRecord;
-import com.gantenx.nethuns.execution.BrokerFactory;
-import com.gantenx.nethuns.execution.ExecutionSource;
 import com.gantenx.nethuns.fee.FeeTemplate;
 import com.gantenx.nethuns.fee.FeeTemplateService;
 import com.gantenx.nethuns.strategy.SavedStrategy;
@@ -64,17 +64,19 @@ public class PaperSessionService {
     private final SymbolCatalog symbols;
     private final StrategyService strategies;
     private final FeeTemplateService fees;
+    private final TradeEventProxy proxy;
     private final ConcurrentHashMap<String, LivePaper> live = new ConcurrentHashMap<String, LivePaper>();
     private final boolean restoreOnStart;
 
     public PaperSessionService(MarketData marketData, PaperSessionRepository repository, SymbolCatalog symbols,
-            StrategyService strategies, FeeTemplateService fees,
+            StrategyService strategies, FeeTemplateService fees, TradeEventProxy proxy,
             @Value("${nethuns.paper.restore:true}") boolean restoreOnStart) {
         this.marketData = marketData;
         this.repository = repository;
         this.symbols = symbols;
         this.strategies = strategies;
         this.fees = fees;
+        this.proxy = proxy;
         this.restoreOnStart = restoreOnStart;
     }
 
@@ -109,10 +111,11 @@ public class PaperSessionService {
         StrategyCompiler.applyRiskAndSize(request, config);
         BigDecimal addPct = DecimalUtils.of(config.getDefaultAddProportion().getValue());
         final CompiledStrategy compiled = StrategyCompiler.compile(request, liveBars, config);
-        Broker created = BrokerFactory.createBarDriven(ExecutionSource.PAPER, trading);
-        LedgerBroker broker = (LedgerBroker) created;
-        TradeRuntime runtime = new TradeRuntime(symbol, compiled.getStrategy(), config, broker);
-        final PaperLiveSession session = new PaperLiveSession(runtime, liveBars, new Runnable() {
+        final String jobId = UUID.randomUUID().toString().replace("-", "").substring(0, 16);
+        proxy.onEvent(TradeEvent.neu(new TradeNew(jobId, TradeMode.PAPER, symbol, period, trading,
+                compiled.getStrategy(), config, BrokerKind.MOCK)));
+        LedgerBroker broker = (LedgerBroker) proxy.runtime(jobId).getBroker();
+        final PaperLiveSession session = new PaperLiveSession(proxy, jobId, liveBars, new Runnable() {
             @Override
             public void run() {
                 compiled.refresh();
@@ -120,7 +123,7 @@ public class PaperSessionService {
         });
         session.warmup();
         final LivePaper paper = new LivePaper();
-        paper.id = UUID.randomUUID().toString().replace("-", "").substring(0, 16);
+        paper.id = jobId;
         paper.strategyId = saved.getId();
         paper.strategyName = saved.getName();
         paper.symbol = symbol;
@@ -163,11 +166,13 @@ public class PaperSessionService {
                 paper.worker.interrupt();
                 paper.worker = null;
             }
-            paper.session.getRuntime().onEvent(TradeEvent.stop());
+            proxy.onEvent(TradeEvent.stop(id));
             persist(paper, "STOPPED");
             live.remove(id);
             repository.markStopped(id);
-            return valuedSnapshot(paper, "STOPPED");
+            PaperSession stopped = valuedSnapshot(paper, "STOPPED");
+            proxy.release(id);
+            return stopped;
         }
         PaperSession stored = require(id);
         if ("RUNNING".equals(stored.getStatus())) {
@@ -324,7 +329,7 @@ public class PaperSessionService {
         body.setQuantity(paper.broker.currentQuantity(paper.symbol));
         BigDecimal lastPrice = snapshot.getCurrentPrice(paper.symbol);
         if ("STOPPED".equals(status)) {
-            paper.session.getRuntime().onEvent(TradeEvent.stop());
+            proxy.onEvent(TradeEvent.stop(paper.id));
             TradeRecord stopped = paper.session.getRuntime().getTradeRecord();
             if (stopped.getStopPrice() != null && DecimalUtils.isPositive(stopped.getStopPrice())) {
                 lastPrice = stopped.getStopPrice();
@@ -371,7 +376,7 @@ public class PaperSessionService {
     private PaperSession valuedSnapshot(LivePaper paper, String status) {
         PaperSession session = withEquity(liveSnapshot(paper, status));
         if ("STOPPED".equals(status) && paper.session != null) {
-            paper.session.getRuntime().onEvent(TradeEvent.stop());
+            proxy.onEvent(TradeEvent.stop(paper.id));
             TradeRecord stopped = paper.session.getRuntime().getTradeRecord();
             if (stopped.getBalance() != null) {
                 session.setEquity(stopped.getBalance());

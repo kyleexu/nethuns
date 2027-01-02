@@ -57,7 +57,8 @@ nethuns/
 - 交易规则引擎（上穿、下穿、大于、小于、上升、下降，以及与或非组合）
 - Broker 接口与 LedgerBroker：策略与成交解耦，回测和模拟盘共用本地账本
 - HTML 回测报告导出
-- TradeRuntime：回测和模拟盘共用执行器，通过 `TradeEventConsumer.onEvent` 消费 `TradeEvent`
+- TradeEventProxy：接收全部事件。处理 `New`，任务已创建则拦截，正常情况下分发给该任务的执行器
+- TradeRuntime：回测和模拟盘共用执行器，消费代理分发来的 warmup、交易 bar 和停止
 
 #### 💹 Execution 模块
 - BinanceBroker / FutuBroker：实盘执行占位，下单尚未实现
@@ -183,13 +184,15 @@ public class RsiStrategy {
         RuleBasedTradingStrategy strategy =
                 new RuleBasedTradingStrategy("RSI Strategy", buyRule, sellRule, config);
 
-        TradeRuntime runtime = new TradeRuntime(symbol, strategy, config, new LedgerBroker(new TradingConfig()));
+        TradeEventProxy proxy = new TradeEventProxy();
+        proxy.onEvent(TradeEvent.neu(new TradeNew("demo", TradeMode.BACKTEST, symbol, Period.D_1,
+                new TradingConfig(), strategy, config, BrokerKind.MOCK)));
         List<Long> timestamps = new ArrayList<Long>(klineMap.keySet());
         timestamps.sort(Long::compareTo);
         for (Long timestamp : timestamps) {
-            runtime.onEvent(TradeEvent.bar(klineMap.get(timestamp)));
+            proxy.onEvent(TradeEvent.bar("demo", klineMap.get(timestamp)));
         }
-        runtime.onEvent(TradeEvent.stop());
+        proxy.onEvent(TradeEvent.stop("demo"));
     }
 }
 ```

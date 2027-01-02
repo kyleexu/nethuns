@@ -13,7 +13,13 @@ import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.config.TradingConfig;
+import com.gantenx.nethuns.commons.enums.Period;
+import com.gantenx.nethuns.engine.executor.BrokerKind;
 import com.gantenx.nethuns.engine.executor.PaperLiveSession;
+import com.gantenx.nethuns.engine.executor.TradeEvent;
+import com.gantenx.nethuns.engine.executor.TradeEventProxy;
+import com.gantenx.nethuns.engine.executor.TradeMode;
+import com.gantenx.nethuns.engine.executor.TradeNew;
 import com.gantenx.nethuns.engine.executor.TradeRuntime;
 import com.gantenx.nethuns.engine.executor.strategy.RuleBasedTradingStrategy;
 import com.gantenx.nethuns.engine.indicator.RsiIndicator;
@@ -40,10 +46,11 @@ class PaperLiveSessionTest {
         CrossedUpIndicatorRule sellRule = new CrossedUpIndicatorRule(rsi, DecimalUtils.of(70));
         ExecutorConfig config = ExecutorConfig.defaultConfig().setVerboseLogging(true);
         RuleBasedTradingStrategy strategy = new RuleBasedTradingStrategy("rsi-live", buyRule, sellRule, config);
-        TradeRuntime runtime =
-                new TradeRuntime(QQQ, strategy, config,
-                        BrokerFactory.createBarDriven(ExecutionSource.PAPER, new TradingConfig()));
-        PaperLiveSession session = new PaperLiveSession(runtime, liveBars, () -> {
+        TradeEventProxy proxy = new TradeEventProxy();
+        proxy.onEvent(TradeEvent.neu(new TradeNew("paper-1", TradeMode.PAPER, QQQ, Period.D_1, new TradingConfig(),
+                strategy, config, BrokerKind.MOCK)));
+        TradeRuntime runtime = proxy.runtime("paper-1");
+        PaperLiveSession session = new PaperLiveSession(proxy, "paper-1", liveBars, () -> {
             rsi.refresh();
             buyRule.refresh();
             sellRule.refresh();
@@ -81,10 +88,11 @@ class PaperLiveSessionTest {
         RuleBasedTradingStrategy strategy = new RuleBasedTradingStrategy("rsi-live",
                 new CrossedDownIndicatorRule(new RsiIndicator(liveBars), DecimalUtils.of(30)),
                 new CrossedUpIndicatorRule(new RsiIndicator(liveBars), DecimalUtils.of(70)), config);
-        TradeRuntime runtime =
-                new TradeRuntime(QQQ, strategy, config,
-                        BrokerFactory.createBarDriven(ExecutionSource.PAPER, new TradingConfig()));
-        PaperLiveSession session = new PaperLiveSession(runtime, liveBars, () -> {
+        TradeEventProxy proxy = new TradeEventProxy();
+        proxy.onEvent(TradeEvent.neu(new TradeNew("paper-2", TradeMode.PAPER, QQQ, Period.D_1, new TradingConfig(),
+                strategy, config, BrokerKind.MOCK)));
+        TradeRuntime runtime = proxy.runtime("paper-2");
+        PaperLiveSession session = new PaperLiveSession(proxy, "paper-2", liveBars, () -> {
         });
         session.warmup();
 

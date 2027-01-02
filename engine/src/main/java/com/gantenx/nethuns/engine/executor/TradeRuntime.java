@@ -59,6 +59,8 @@ public class TradeRuntime implements TradeEventConsumer {
             case STOP:
                 stop();
                 return;
+            case NEW:
+                throw new IllegalArgumentException("Executor does not consume New");
             default:
                 throw new IllegalArgumentException("Unsupported trade event: " + event.getType());
         }

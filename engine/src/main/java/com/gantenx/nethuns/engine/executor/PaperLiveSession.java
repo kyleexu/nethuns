@@ -14,19 +14,31 @@ import lombok.Getter;
 @Slf4j
 public class PaperLiveSession {
 
+    private final TradeEventProxy proxy;
     @Getter
-    private final TradeRuntime runtime;
+    private final String jobId;
     private final Map<Long, Candle> klines;
     private final Runnable refreshIndicators;
     @Getter
     private long lastTimestamp = Long.MIN_VALUE;
     private boolean started;
 
-    public PaperLiveSession(TradeRuntime runtime, Map<Long, Candle> klines, Runnable refreshIndicators) {
-        this.runtime = runtime;
+    public PaperLiveSession(TradeEventProxy proxy, String jobId, Map<Long, Candle> klines, Runnable refreshIndicators) {
+        if (proxy == null) {
+            throw new IllegalArgumentException("Trade event proxy is required");
+        }
+        if (jobId == null || jobId.trim().isEmpty()) {
+            throw new IllegalArgumentException("Job id is required");
+        }
+        this.proxy = proxy;
+        this.jobId = jobId.trim();
         this.klines = klines;
         this.refreshIndicators = refreshIndicators == null ? () -> {
         } : refreshIndicators;
+    }
+
+    public TradeRuntime getRuntime() {
+        return proxy.runtime(jobId);
     }
 
     public void warmup() {
@@ -36,7 +48,7 @@ public class PaperLiveSession {
         List<Long> timestamps = new ArrayList<>(klines.keySet());
         timestamps.sort(Long::compareTo);
         for (Long timestamp : timestamps) {
-            runtime.onEvent(TradeEvent.warm(klines.get(timestamp)));
+            proxy.onEvent(TradeEvent.warm(jobId, klines.get(timestamp)));
             lastTimestamp = timestamp;
         }
         started = true;
@@ -47,6 +59,7 @@ public class PaperLiveSession {
         if (!started) {
             throw new IllegalStateException("Paper live session has not been warmed up");
         }
+        TradeRuntime runtime = getRuntime();
         if (runtime.isStopped() || completedBars == null || completedBars.isEmpty()) {
             return 0;
         }
@@ -65,7 +78,7 @@ public class PaperLiveSession {
         Candle candle = completedBars.get(next);
         klines.put(next, candle);
         refreshIndicators.run();
-        runtime.onEvent(TradeEvent.bar(candle));
+        proxy.onEvent(TradeEvent.bar(jobId, candle));
         lastTimestamp = next;
         log.info("PAPER live advanced: timestamp={} close={} balance={}", next, candle.getClose(),
                 runtime.getBroker().getBalance());
