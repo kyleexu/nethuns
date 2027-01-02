@@ -41,7 +41,7 @@ public class PaperBroker implements Broker {
 
     @Override
     public boolean hasNext() {
-        return engine.hasNext();
+        return false;
     }
 
     @Override

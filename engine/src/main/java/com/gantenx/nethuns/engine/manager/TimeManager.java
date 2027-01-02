@@ -78,6 +78,10 @@ public class TimeManager {
         return timestamps.get(currentIndex);
     }
 
+    public boolean hasStarted() {
+        return currentIndex >= 0;
+    }
+
     /**
      * 获取总的交易周期数
      *
