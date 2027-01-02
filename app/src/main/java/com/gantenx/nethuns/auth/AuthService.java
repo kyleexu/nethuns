@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 public class AuthService {
 
     private static final SecureRandom RANDOM = new SecureRandom();
+    static final int MAX_SESSIONS = 3;
 
     private final JdbcTemplate jdbc;
     private final AuthProperties properties;
@@ -25,7 +26,7 @@ public class AuthService {
         return notBlank(properties.getUsername()) && notBlank(properties.getPassword());
     }
 
-    public LoginResponse login(String username, String password) {
+    public synchronized LoginResponse login(String username, String password) {
         if (!configured()) {
             throw new AuthNotConfiguredException();
         }
@@ -41,8 +42,11 @@ public class AuthService {
         }
         purgeExpired();
         String token = newToken();
-        long expiresAt = System.currentTimeMillis() + tokenTtlMs();
-        jdbc.update("INSERT INTO auth_token (token, expires_at) VALUES (?, ?)", token, Long.valueOf(expiresAt));
+        long now = System.currentTimeMillis();
+        long expiresAt = now + tokenTtlMs();
+        jdbc.update("INSERT INTO auth_token (token, expires_at, created_at) VALUES (?, ?, ?)", token,
+                Long.valueOf(expiresAt), Long.valueOf(now));
+        dropOldestSessions();
         return new LoginResponse(token, expiresAt);
     }
 
@@ -78,6 +82,16 @@ public class AuthService {
 
     public void purgeExpired() {
         jdbc.update("DELETE FROM auth_token WHERE expires_at <= ?", Long.valueOf(System.currentTimeMillis()));
+    }
+
+    private void dropOldestSessions() {
+        List<String> tokens = jdbc.query(
+                "SELECT token FROM auth_token WHERE expires_at > ? ORDER BY COALESCE(created_at, 0), token",
+                (rs, rowNum) -> rs.getString("token"), Long.valueOf(System.currentTimeMillis()));
+        int extra = tokens.size() - MAX_SESSIONS;
+        for (int i = 0; i < extra; i++) {
+            jdbc.update("DELETE FROM auth_token WHERE token = ?", tokens.get(i));
+        }
     }
 
     private long tokenTtlMs() {

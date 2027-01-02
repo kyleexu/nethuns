@@ -67,8 +67,9 @@ class ApiIntegrationTest {
         }
         symbols.loadFromDatabase();
         jdbc.update("DELETE FROM auth_token WHERE token = ?", TEST_TOKEN);
-        jdbc.update("INSERT INTO auth_token (token, expires_at) VALUES (?, ?)", TEST_TOKEN,
-                Long.valueOf(System.currentTimeMillis() + 24L * 60L * 60L * 1000L));
+        long now = System.currentTimeMillis();
+        jdbc.update("INSERT INTO auth_token (token, expires_at, created_at) VALUES (?, ?, ?)", TEST_TOKEN,
+                Long.valueOf(now + 24L * 60L * 60L * 1000L), Long.valueOf(now));
     }
 
     @org.junit.jupiter.api.AfterEach
