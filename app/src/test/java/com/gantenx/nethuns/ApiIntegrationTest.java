@@ -13,8 +13,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -40,6 +42,7 @@ import static org.mockito.Mockito.when;
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ApiIntegrationTest {
 
     private static final Symbol QQQ = new Symbol("QQQUSD", "QQQ", "USD", "FUTU");
@@ -54,11 +57,15 @@ class ApiIntegrationTest {
     @Autowired
     private SymbolCatalog symbols;
 
+    @Autowired
+    private com.gantenx.nethuns.auth.AuthService auth;
+
     @MockBean
     private MarketData marketData;
 
     @BeforeEach
     void seedListedSymbol() {
+        auth.prepare();
         Integer count = jdbc.queryForObject("SELECT COUNT(*) FROM symbol WHERE symbol = ?", Integer.class, "QQQUSD");
         if (count == null || count.intValue() == 0) {
             jdbc.update(
@@ -68,13 +75,22 @@ class ApiIntegrationTest {
         symbols.loadFromDatabase();
         jdbc.update("DELETE FROM auth_token WHERE token = ?", TEST_TOKEN);
         long now = System.currentTimeMillis();
-        jdbc.update("INSERT INTO auth_token (token, expires_at, created_at) VALUES (?, ?, ?)", TEST_TOKEN,
-                Long.valueOf(now + 24L * 60L * 60L * 1000L), Long.valueOf(now));
+        Long accountId = jdbc.queryForObject("SELECT id FROM account WHERE username = ?", Long.class, "nethuns-test");
+        jdbc.update("INSERT INTO auth_token (token, expires_at, created_at, account_id) VALUES (?, ?, ?, ?)", TEST_TOKEN,
+                Long.valueOf(now + 24L * 60L * 60L * 1000L), Long.valueOf(now), accountId);
     }
 
     @org.junit.jupiter.api.AfterEach
     void removeTestToken() {
         jdbc.update("DELETE FROM auth_token WHERE token = ?", TEST_TOKEN);
+    }
+
+    @AfterAll
+    void removeTestAccount() {
+        jdbc.update("DELETE FROM auth_token WHERE token = ?", TEST_TOKEN);
+        jdbc.update("DELETE FROM auth_token WHERE account_id IN (SELECT id FROM account WHERE username = ?)",
+                "nethuns-test");
+        jdbc.update("DELETE FROM account WHERE username = ?", "nethuns-test");
     }
 
     @TestConfiguration

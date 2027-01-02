@@ -8,6 +8,7 @@ public class AuthProperties {
     private String username = "";
     private String password = "";
     private int tokenHours = 24;
+    private boolean claimOrphanTokens = true;
 
     public String getUsername() {
         return username;
@@ -31,5 +32,13 @@ public class AuthProperties {
 
     public void setTokenHours(int tokenHours) {
         this.tokenHours = tokenHours;
+    }
+
+    public boolean isClaimOrphanTokens() {
+        return claimOrphanTokens;
+    }
+
+    public void setClaimOrphanTokens(boolean claimOrphanTokens) {
+        this.claimOrphanTokens = claimOrphanTokens;
     }
 }

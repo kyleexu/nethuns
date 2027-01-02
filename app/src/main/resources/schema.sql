@@ -144,13 +144,23 @@ CREATE TABLE IF NOT EXISTS fee_template (
   updated_at BIGINT
 );
 
+CREATE TABLE IF NOT EXISTS account (
+  id BIGSERIAL PRIMARY KEY,
+  username TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  created_at BIGINT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS auth_token (
   token TEXT PRIMARY KEY,
   expires_at BIGINT NOT NULL,
-  created_at BIGINT
+  created_at BIGINT,
+  account_id BIGINT
 );
 
 ALTER TABLE auth_token ADD COLUMN IF NOT EXISTS created_at BIGINT;
+
+ALTER TABLE auth_token ADD COLUMN IF NOT EXISTS account_id BIGINT;
 
 UPDATE auth_token
 SET created_at = expires_at - 86400000
@@ -159,3 +169,5 @@ WHERE created_at IS NULL OR created_at >= expires_at;
 CREATE INDEX IF NOT EXISTS auth_token_expires_at ON auth_token (expires_at);
 
 CREATE INDEX IF NOT EXISTS auth_token_created_at ON auth_token (created_at);
+
+CREATE INDEX IF NOT EXISTS auth_token_account_id ON auth_token (account_id);
