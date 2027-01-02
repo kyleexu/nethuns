@@ -607,12 +607,12 @@
       <ol>
         <li>同一套“上一根收盘出信号、下一根开盘成交”写了两遍。<code>TradeExecutor.executeTradeLoop</code> 与 <code>PaperRuntime.onBar</code> 各自维护 <code>signalTime</code>、<code>initialized</code>、<code>tradeCount</code>。</li>
         <li>本地模拟成交有两份 Broker：<code>SimulatedBroker</code> 与 <code>PaperBroker</code>。PR 3 又增加了 <code>LedgerBroker</code>，生产调用方尚未使用。</li>
-        <li>回测靠 Broker 迭代器结束；模拟盘靠会话标志结束。启动时由服务自己创建执行器和 Broker。</li>
+        <li>回测靠 Broker 迭代器结束；模拟盘靠会话标志结束。启动时由服务自己创建执行器和 Broker，没有 <code>New</code> 事件。</li>
         <li>回测结束会清仓；模拟盘停止只快照。产品已改为停止不平仓，需要执行器统一处理。</li>
         <li><code>maxTradeCount</code> 在回测里会停止循环；在 <code>PaperRuntime.onBar</code> 里只跳过决策，后续 bar 仍推进。</li>
         <li>实盘 <code>BinanceBroker</code> / <code>FutuBroker</code> 已挂在同一 <code>Broker</code> 接口上，下单全部抛未实现。后续实盘应复用执行器，实盘通道接入不在本次范围。</li>
       </ol>
-      <p>一致性测试已经证明：同一段有限 K 线、同一策略，回测与 <code>PaperRuntime.replay</code> 能走出相同决策和成交。缺的是共用执行器和共用下单通道。K 线过滤继续由服务或会话负责，不单独立事件层。</p>
+      <p>一致性测试已经证明：同一段有限 K 线、同一策略，回测与 <code>PaperRuntime.replay</code> 能走出相同决策和成交。缺的是共用执行器、共用下单通道，以及由服务直接处理的 <code>New</code>。K 线过滤继续由服务或会话负责。</p>
     </section>
 
     <section id="s2">
@@ -621,8 +621,8 @@
       <h3>目标</h3>
       <ol>
         <li>统一回测与模拟盘。本次不含实盘交易。</li>
-        <li>核心是执行器。回测服务和模拟盘服务负责拉行情、过滤 bar，再把 warmup、交易 bar 和停止交给该任务的执行器。</li>
-        <li>服务按 job ID 创建该任务的执行器和 Broker。执行器处理后续 bar 和停止，决定下单、改单、撤单。</li>
+        <li>核心是执行器。回测服务和模拟盘服务处理 <code>New</code>，拉行情、过滤 bar，再把 warmup、交易 bar 和停止交给该任务的执行器。</li>
+        <li>服务收到 <code>New</code> 后按 job ID 创建该任务的执行器和 Broker。执行器处理后续 bar 和停止，决定下单、改单、撤单。执行器交易循环不处理 <code>New</code>。</li>
         <li>执行器只与 Broker 通信，从 Broker 读账户，不写账本。</li>
         <li><code>TradeEngine</code> 本次重命名为 <code>AccountLedger</code>。Broker 把账户状态同步到账本。</li>
         <li>Broker 是下单通道。回测与模拟盘用 mock broker，与 <code>AccountLedger</code> 是同一个本地账户。实盘后续用 Binance 或 Futu，把交易所余额、持仓、订单、手续费同步进账本。</li>
@@ -711,7 +711,7 @@
           </div>
         </div>
       </div>
-      <p>和目标决策相比，现状还差这些：回测没有独立 warmup 窗口；回测结束会清仓；模拟盘达到 <code>maxTradeCount</code> 后仍推进后续 bar；断线补齐 bar 会被处理；停止估值用的是最后一根开盘价；<code>Broker</code> 没有改单撤单；回测与模拟盘对 <code>decide</code> 失败的处理不一致。</p>
+      <p>和目标决策相比，现状还差这些：没有 <code>New</code> 事件；回测没有独立 warmup 窗口；回测结束会清仓；模拟盘达到 <code>maxTradeCount</code> 后仍推进后续 bar；断线补齐 bar 会被处理；停止估值用的是最后一根开盘价；<code>Broker</code> 没有改单撤单；回测与模拟盘对 <code>decide</code> 失败的处理不一致。</p>
     </section>
 
     <section id="s4">
@@ -722,7 +722,7 @@
           <tr><th>角色</th><th>职责</th><th>边界</th></tr>
         </thead>
         <tbody>
-          <tr><td>回测服务 / 模拟盘服务</td><td>接收任务请求，拉行情，过滤 bar，按 job ID 创建并登记该任务的执行器和 Broker，再按顺序调用 warmup、交易 bar 和停止。停止完成后拆掉这套实例</td><td>不决策，不下单。不把一个任务的 bar 交给另一个任务</td></tr>
+          <tr><td>回测服务 / 模拟盘服务</td><td>接收 <code>New</code>，拉行情，过滤 bar，按 job ID 创建并登记该任务的执行器和 Broker，再按顺序调用 warmup、交易 bar 和停止。停止完成后拆掉这套实例</td><td>不决策，不下单。不把一个任务的 bar 交给另一个任务</td></tr>
           <tr><td>数据源</td><td>提供历史 K 线和实时 K 线</td><td>负责拉数。不决策，不下单，不改账本</td></tr>
           <tr><td>执行器</td><td>处理已经创建好的任务。warmup 只推进指标。交易 bar 上用上一根信号、当前根开盘做下单/改单/撤单。处理停止和 <code>maxTradeCount</code></td><td>只调用本任务的 Broker。不读不写 <code>AccountLedger</code>。不自己拉行情，不创建 Broker</td></tr>
           <tr><td>Broker</td><td>下单通道和账户视图。mock 在本地按规则成交；实盘把指令送到交易所或券商，再把账户同步回账本</td><td>执行器唯一的账户入口</td></tr>
@@ -733,37 +733,37 @@
       </table></div>
       <p>本次将 <code>TradeEngine</code> 重命名为 <code>AccountLedger</code>。更名后职责不变：advance-only 本地账本，由 Broker 持有。现状章节仍按当前代码名 <code>TradeEngine</code> 描述。</p>
       <p>调用方向：</p>
-      <pre><code>回测服务 / 模拟盘服务 -&gt; 按 job ID 创建执行器和 Broker
+      <pre><code>New -&gt; 回测服务 / 模拟盘服务按 job ID 创建执行器和 Broker
 过滤后的 warmup bar / 交易 bar / 停止 -&gt; 该执行器 -&gt; 该 Broker -&gt; AccountLedger</code></pre>
-      <p>执行器对外只暴露三类输入：<code>warmBar</code>、<code>onBar</code>、<code>stop</code>。这是方法调用，不是独立事件总线。</p>
+      <p><code>New</code> 由回测服务或模拟盘服务直接处理。执行器对外只暴露三类输入：<code>warmBar</code>、<code>onBar</code>、<code>stop</code>。这是方法调用。本次不引入独立事件源、事件总线或 Disruptor。</p>
 
-      <h3>4.2 执行器输入</h3>
+      <h3>4.2 执行输入</h3>
       <div class="table-wrap"><table>
         <thead>
           <tr><th>输入</th><th>来源</th><th>处理</th></tr>
         </thead>
         <tbody>
-          <tr><td>启动</td><td>一次新的运行开始</td><td>服务按 job ID 创建该任务的执行器和 Broker。执行器交易循环不负责创建</td></tr>
+          <tr><td><code>New</code></td><td>一次新的运行开始</td><td>服务按 job ID 创建该任务的执行器和 Broker。执行器交易循环不处理 <code>New</code></td></tr>
           <tr><td><code>warmBar</code></td><td>该任务 warmup 区间内的已收盘 K 线</td><td>执行器 <code>broker.advance</code>，刷新指标，必要时 <code>initialize</code>，不下单</td></tr>
           <tr><td><code>onBar</code></td><td>该任务可交易的已收盘 K 线</td><td>执行器 <code>broker.advance</code>，刷新指标，用上一根 <code>signalTime</code> 决策并下单</td></tr>
           <tr><td><code>stop</code></td><td>本次运行结束</td><td>执行器停止接收后续交易 bar。按停止价估值，计算模拟平仓盈亏，不平仓。服务随后拆掉该 job 的实例</td></tr>
         </tbody>
       </table></div>
-      <p>启动至少带：job ID、模式（回测 / 模拟盘 / 实盘）、标的、周期、资金、手续费、策略、Broker 种类。回测 job ID 沿用 <code>BacktestJob</code> 的 id。模拟盘 job ID 沿用 session id。实盘本次不实现，预留同一创建方式。</p>
-      <p>同一 job ID 已经在运行时，再启动一次拒绝。任务还没创建时，<code>warmBar</code>、<code>onBar</code>、<code>stop</code> 拒绝。进程重启后的恢复本次不做。</p>
+      <p><code>New</code> 至少带：job ID、模式（回测 / 模拟盘 / 实盘）、标的、周期、资金、手续费、策略、Broker 种类。回测 job ID 沿用 <code>BacktestJob</code> 的 id。模拟盘 job ID 沿用 session id。实盘本次不实现，预留同一 <code>New</code>。</p>
+      <p>同一 job ID 已经在运行时，再来的 <code>New</code> 拒绝。还没有 <code>New</code> 的 job 上，<code>warmBar</code>、<code>onBar</code>、<code>stop</code> 拒绝。<code>New</code> 只表示一次新的运行。进程重启后的恢复本次不做。</p>
       <p>服务在调用 <code>onBar</code> 之前完成：</p>
       <ol>
         <li>未完成：忽略，不交给执行器。</li>
         <li>重复：时间戳小于等于已接受的最后时间戳则丢弃。</li>
         <li>断线补齐：会话已经越过的缺口里、断线后才补到的 bar 丢弃，不补做信号和成交。</li>
       </ol>
-      <p>有限输入在最后一根可交易 bar 之后调用 <code>stop</code>。持续输入在人工停止，或进程要求结束该任务时调用 <code>stop</code>。K 线流本身没有终点。三种模式用同一套执行器输入。</p>
+      <p>有限输入在最后一根可交易 bar 之后调用 <code>stop</code>。持续输入在人工停止，或进程要求结束该任务时调用 <code>stop</code>。K 线流本身没有终点。三种模式用同一套执行输入。</p>
 
       <h3>4.3 调用顺序</h3>
-      <p class="diagram-label">新任务</p>
+      <p class="diagram-label"><code>New</code></p>
       <div class="diagram">
         <div class="flow">
-          <div class="flow-node">任务请求</div>
+          <div class="flow-node"><code>New</code></div>
           <div class="flow-arrow"><span class="flow-stem"></span></div>
           <div class="flow-node">回测服务或模拟盘服务</div>
           <div class="flow-arrow"><span class="flow-stem"></span></div>
@@ -922,7 +922,7 @@
       </ol>
 
       <h3>4.6 数据加载与 bar 过滤</h3>
-      <p>数据源只提供原始行情。回测服务和模拟盘服务负责拉数、过滤，再调用执行器。</p>
+      <p>数据源只提供原始行情。回测服务和模拟盘服务先处理 <code>New</code>，再拉数、过滤，并调用执行器。</p>
       <p>回测：</p>
       <ol>
         <li>一次读取历史 <code>klineMap</code>。</li>
@@ -947,16 +947,16 @@
 
     <section id="s5">
       <h2>5. 核心时序</h2>
-      <h3>5.1 新任务</h3>
+      <h3>5.1 New</h3>
       <div class="diagram">
         <div class="flow">
-          <div class="flow-node">服务收到启动请求</div>
+          <div class="flow-node">服务收到 <code>New</code></div>
           <div class="flow-arrow"><span class="flow-stem"></span></div>
           <div class="flow-node flow-decision">该 job ID 已在运行?</div>
           <div class="flow-split">
             <div class="flow-col">
               <div class="flow-edge">是</div>
-              <div class="flow-node flow-end">拒绝重复启动</div>
+              <div class="flow-node flow-end">拒绝重复 <code>New</code></div>
             </div>
             <div class="flow-col">
               <div class="flow-edge">否</div>
@@ -1212,7 +1212,7 @@
       <p>完成标准：同一段 bar 上，旧回测循环与新执行器的 <code>ExecutionDecision</code> 一致。<code>TradeExecutor</code>、<code>PaperRuntime</code> 可暂时变成薄封装。</p>
 
       <h3>步骤 4. 改接回测和模拟盘调用方</h3>
-      <p>做法：<code>BacktestService.submit</code> 与 <code>PaperSessionService.start</code> 按 job ID 创建该任务的执行器和 Broker，再由服务按顺序喂 warmup 和交易 bar。<code>PaperSessionService</code> 不再强转 <code>PaperBroker</code>，也不在服务方法里直接组装执行循环。</p>
+      <p>做法：<code>BacktestService.submit</code> 与 <code>PaperSessionService.start</code> 处理 <code>New</code>，按 job ID 创建该任务的执行器和 Broker，再由服务按顺序喂 warmup 和交易 bar。<code>PaperSessionService</code> 不再强转 <code>PaperBroker</code>，也不在服务方法里直接组装执行循环。</p>
       <p>保住：回测报告仍能保存；模拟盘启动后空仓；只处理更新的已收盘 bar；轮询间隔默认 60 秒；图表接口不改。</p>
       <p>完成标准：<code>BrokerFactoryTest</code>、<code>PaperLiveSessionTest</code>、两条一致性测试改为走共用执行器后仍通过。</p>
 
@@ -1256,7 +1256,7 @@
         <li>回测任务成功时仍保存报告。模拟盘 stop 仍落 <code>STOPPED</code> 快照。</li>
         <li>手续费仍按 <code>TradingConfig</code> 计入现金和成交，<code>AccountLedger</code> 的账本测试继续覆盖买卖费用。</li>
         <li>执行器不自己拉行情。数据源不直接驱动执行器。</li>
-        <li>提交回测或启动模拟盘时，该 job 有自己的执行器和 Broker。一个任务的 bar 不会进入另一个任务的账本。同一 job ID 的重复启动被拒绝。</li>
+        <li>提交回测或启动模拟盘时处理 <code>New</code>，该 job 有自己的执行器和 Broker。一个任务的 bar 不会进入另一个任务的账本。同一 job ID 的重复 <code>New</code> 被拒绝。</li>
       </ol>
       <p>测试关注点：</p>
       <ol>
@@ -1267,7 +1267,7 @@
         <li>回测 <code>maxTradeCount</code> 停止后的估值价，不被未处理 bar 改写。</li>
         <li><code>PaperSessionService</code> 在 Broker 类型替换后仍能列出订单、成交、持仓、手续费。</li>
         <li>进程重启后残留 <code>RUNNING</code> 会话仍被标停。恢复执行本次不验收。</li>
-        <li>warmup、交易 bar 和停止都由回测服务或模拟盘服务交给执行器。</li>
+        <li><code>New</code> 由回测服务或模拟盘服务处理。warmup、交易 bar 和停止都由服务交给执行器。</li>
         <li><code>stop</code> 之后该 job 的执行器和 Broker 被拆掉。再对该 job 喂 bar 失败。</li>
       </ol>
       <p>建议命令：非 DB 模块测试，至少覆盖 <code>engine</code>、<code>execution</code>，以及不依赖数据库的 app 测试。关键测试：账本测试（更名后对应 <code>AccountLedger</code>）、<code>TradeExecutorLookaheadTest</code>、<code>PaperLiveSessionTest</code>、<code>PaperRuntimeConsistencyTest</code>、<code>SavedStrategyPaperConsistencyTest</code>、<code>BrokerFactoryTest</code>。</p>
@@ -1309,14 +1309,14 @@
       <div class="diagram">
         <div class="arch">
           <div class="arch-row">
-            <div class="flow-node">任务请求</div>
+            <div class="flow-node"><code>New</code></div>
             <div class="flow-node">历史数据源</div>
             <div class="flow-node">实时数据源</div>
             <div class="flow-node">停止</div>
           </div>
           <div class="flow-arrow"><span class="flow-stem"></span></div>
           <div class="flow-node">回测服务或模拟盘服务</div>
-          <p class="arch-note">按 job ID 创建执行器和 Broker；把过滤后的 warmup、交易 bar 和停止交给该任务的执行器</p>
+          <p class="arch-note">处理 <code>New</code>，按 job ID 创建执行器和 Broker；把过滤后的 warmup、交易 bar 和停止交给该任务的执行器</p>
           <div class="flow-arrow"><span class="flow-stem"></span></div>
           <div class="arch-pair">
             <div class="flow-node">该任务的执行器</div>
