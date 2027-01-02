@@ -15,7 +15,7 @@ import lombok.Getter;
 public class PaperLiveSession {
 
     @Getter
-    private final PaperRuntime runtime;
+    private final TradeRuntime runtime;
     private final Map<Long, Candle> klines;
     private final Runnable refreshIndicators;
     @Getter
@@ -23,7 +23,7 @@ public class PaperLiveSession {
     @Getter
     private boolean started;
 
-    public PaperLiveSession(PaperRuntime runtime, Map<Long, Candle> klines, Runnable refreshIndicators) {
+    public PaperLiveSession(TradeRuntime runtime, Map<Long, Candle> klines, Runnable refreshIndicators) {
         this.runtime = runtime;
         this.klines = klines;
         this.refreshIndicators = refreshIndicators == null ? () -> {
@@ -34,7 +34,7 @@ public class PaperLiveSession {
         if (started) {
             throw new IllegalStateException("Paper live session already started");
         }
-        List<Long> timestamps = new ArrayList<>(klines.keySet());
+        List<Long> timestamps = new ArrayList<Long>(klines.keySet());
         timestamps.sort(Long::compareTo);
         for (Long timestamp : timestamps) {
             runtime.warmBar(klines.get(timestamp));
@@ -48,10 +48,10 @@ public class PaperLiveSession {
         if (!started) {
             throw new IllegalStateException("Paper live session has not been warmed up");
         }
-        if (completedBars == null || completedBars.isEmpty()) {
+        if (runtime.isStopped() || completedBars == null || completedBars.isEmpty()) {
             return 0;
         }
-        List<Long> timestamps = new ArrayList<>(completedBars.keySet());
+        List<Long> timestamps = new ArrayList<Long>(completedBars.keySet());
         timestamps.sort(Long::compareTo);
         int added = 0;
         for (Long timestamp : timestamps) {
@@ -66,8 +66,10 @@ public class PaperLiveSession {
             added++;
             log.info("PAPER live advanced: timestamp={} close={} balance={}", timestamp, candle.getClose(),
                     runtime.getBroker().getBalance());
+            if (runtime.isStopped()) {
+                break;
+            }
         }
         return added;
     }
-
 }
