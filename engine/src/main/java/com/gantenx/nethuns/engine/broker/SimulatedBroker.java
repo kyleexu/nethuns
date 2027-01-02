@@ -6,18 +6,18 @@ import java.util.Map;
 import com.gantenx.nethuns.commons.enums.Proportion;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
-import com.gantenx.nethuns.engine.TradeEngine;
+import com.gantenx.nethuns.engine.AccountLedger;
 import com.gantenx.nethuns.engine.config.TradingConfig;
 import com.gantenx.nethuns.engine.model.Position;
 import com.gantenx.nethuns.engine.model.TradeRecord;
 
 /**
  * 回测经纪商：按当前 K 线开盘价模拟成交。
- * 兼容现有 TradeExecutor 的 hasNext()/next() 循环；内部用空账本 TradeEngine 按 bar advance。
+ * 兼容现有 TradeExecutor 的 hasNext()/next() 循环；内部用空账本 AccountLedger 按 bar advance。
  */
 public class SimulatedBroker implements Broker {
 
-    private final TradeEngine engine;
+    private final AccountLedger engine;
     private final List<Long> timestamps;
     private final Map<Symbol, Map<Long, Candle>> klineMap;
     private int currentIndex = -1;
@@ -29,7 +29,7 @@ public class SimulatedBroker implements Broker {
     public SimulatedBroker(List<Long> timestamps, Map<Symbol, Map<Long, Candle>> klineMap, TradingConfig config) {
         validateTimestamps(timestamps);
         validateKlineMap(klineMap);
-        this.engine = new TradeEngine(config);
+        this.engine = new AccountLedger(config);
         this.timestamps = new ArrayList<>(timestamps);
         this.klineMap = klineMap;
     }

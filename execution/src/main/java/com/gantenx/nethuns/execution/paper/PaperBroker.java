@@ -5,7 +5,7 @@ import java.util.List;
 import com.gantenx.nethuns.commons.enums.Proportion;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
-import com.gantenx.nethuns.engine.TradeEngine;
+import com.gantenx.nethuns.engine.AccountLedger;
 import com.gantenx.nethuns.engine.broker.AccountSnapshot;
 import com.gantenx.nethuns.engine.broker.Broker;
 import com.gantenx.nethuns.engine.config.TradingConfig;
@@ -23,12 +23,12 @@ import lombok.Getter;
 @Slf4j
 public class PaperBroker implements Broker {
 
-    private final TradeEngine engine;
+    private final AccountLedger engine;
     @Getter
     private boolean started;
 
     public PaperBroker(TradingConfig config) {
-        this.engine = new TradeEngine(config);
+        this.engine = new AccountLedger(config);
     }
 
     @Override

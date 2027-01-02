@@ -5,7 +5,7 @@ import java.util.List;
 import com.gantenx.nethuns.commons.enums.Proportion;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
-import com.gantenx.nethuns.engine.TradeEngine;
+import com.gantenx.nethuns.engine.AccountLedger;
 import com.gantenx.nethuns.engine.config.TradingConfig;
 import com.gantenx.nethuns.engine.model.Order;
 import com.gantenx.nethuns.engine.model.Position;
@@ -17,10 +17,10 @@ import com.gantenx.nethuns.engine.model.TradeRecord;
  */
 public class LedgerBroker implements Broker {
 
-    private final TradeEngine engine;
+    private final AccountLedger engine;
 
     public LedgerBroker(TradingConfig config) {
-        this.engine = new TradeEngine(config);
+        this.engine = new AccountLedger(config);
     }
 
     @Override

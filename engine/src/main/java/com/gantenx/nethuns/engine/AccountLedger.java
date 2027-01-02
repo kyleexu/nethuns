@@ -20,7 +20,7 @@ import lombok.Getter;
 /**
  * 本地账本交易引擎。时间序列和 K 线随 {@link #advance} 追加，成交价使用当前 bar 开盘价。
  */
-public class TradeEngine {
+public class AccountLedger {
 
     private final TimeManager timeManager;
     private final BalanceManager balanceManager;
@@ -34,7 +34,7 @@ public class TradeEngine {
     /**
      * 空账本。由调用方按 bar 推进。
      */
-    public TradeEngine(TradingConfig config) {
+    public AccountLedger(TradingConfig config) {
         this.config = config;
         this.timeManager = new TimeManager();
         this.balanceManager = new BalanceManager(config.getInitialBalance(), config.getEpsilon());
@@ -252,7 +252,7 @@ public class TradeEngine {
      */
     public String getStatistics() {
         return String.format(
-                "TradeEngine Statistics:\n" + "  %s\n" + "  %s\n" + "  %s\n" + "  %s\n" + "  %s\n"
+                "AccountLedger Statistics:\n" + "  %s\n" + "  %s\n" + "  %s\n" + "  %s\n" + "  %s\n"
                         + "  Progress: %s%%",
                 balanceManager.toString(), feeCalculator.toString(), positionManager.toString(),
                 orderManager.toString(), timeManager.toString(), DecimalUtils.plain(timeManager.getProgress()));
