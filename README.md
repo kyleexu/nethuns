@@ -185,7 +185,7 @@ public class RsiStrategy {
                 new RuleBasedTradingStrategy("RSI Strategy", buyRule, sellRule, config);
 
         TradeEventProxy proxy = new TradeEventProxy();
-        proxy.onEvent(TradeEvent.neu(new TradeNew("demo", TradeMode.BACKTEST, symbol, Period.D_1,
+        proxy.onEvent(TradeEvent.create(new TradeNew("demo", TradeMode.BACKTEST, symbol, Period.D_1,
                 new TradingConfig(), strategy, config, BrokerKind.MOCK)));
         List<Long> timestamps = new ArrayList<Long>(klineMap.keySet());
         timestamps.sort(Long::compareTo);

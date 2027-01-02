@@ -112,7 +112,7 @@ public class PaperSessionService {
         BigDecimal addPct = DecimalUtils.of(config.getDefaultAddProportion().getValue());
         final CompiledStrategy compiled = StrategyCompiler.compile(request, liveBars, config);
         final String jobId = UUID.randomUUID().toString().replace("-", "").substring(0, 16);
-        proxy.onEvent(TradeEvent.neu(new TradeNew(jobId, TradeMode.PAPER, symbol, period, trading,
+        proxy.onEvent(TradeEvent.create(new TradeNew(jobId, TradeMode.PAPER, symbol, period, trading,
                 compiled.getStrategy(), config, BrokerKind.MOCK)));
         LedgerBroker broker = (LedgerBroker) proxy.runtime(jobId).getBroker();
         final PaperLiveSession session = new PaperLiveSession(proxy, jobId, liveBars, new Runnable() {

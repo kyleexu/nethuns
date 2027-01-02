@@ -16,7 +16,7 @@ public class TradeEventProxy implements TradeEventConsumer {
         if (event == null || event.getType() == null) {
             throw new IllegalArgumentException("Trade event is required");
         }
-        if (event.getType() == TradeEvent.Type.NEW) {
+        if (event.getType() == TradeEvent.Type.CREATE) {
             create(event.getCreated());
             return;
         }

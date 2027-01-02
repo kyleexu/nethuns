@@ -47,7 +47,7 @@ class PaperLiveSessionTest {
         ExecutorConfig config = ExecutorConfig.defaultConfig().setVerboseLogging(true);
         RuleBasedTradingStrategy strategy = new RuleBasedTradingStrategy("rsi-live", buyRule, sellRule, config);
         TradeEventProxy proxy = new TradeEventProxy();
-        proxy.onEvent(TradeEvent.neu(new TradeNew("paper-1", TradeMode.PAPER, QQQ, Period.D_1, new TradingConfig(),
+        proxy.onEvent(TradeEvent.create(new TradeNew("paper-1", TradeMode.PAPER, QQQ, Period.D_1, new TradingConfig(),
                 strategy, config, BrokerKind.MOCK)));
         TradeRuntime runtime = proxy.runtime("paper-1");
         PaperLiveSession session = new PaperLiveSession(proxy, "paper-1", liveBars, () -> {
@@ -89,7 +89,7 @@ class PaperLiveSessionTest {
                 new CrossedDownIndicatorRule(new RsiIndicator(liveBars), DecimalUtils.of(30)),
                 new CrossedUpIndicatorRule(new RsiIndicator(liveBars), DecimalUtils.of(70)), config);
         TradeEventProxy proxy = new TradeEventProxy();
-        proxy.onEvent(TradeEvent.neu(new TradeNew("paper-2", TradeMode.PAPER, QQQ, Period.D_1, new TradingConfig(),
+        proxy.onEvent(TradeEvent.create(new TradeNew("paper-2", TradeMode.PAPER, QQQ, Period.D_1, new TradingConfig(),
                 strategy, config, BrokerKind.MOCK)));
         TradeRuntime runtime = proxy.runtime("paper-2");
         PaperLiveSession session = new PaperLiveSession(proxy, "paper-2", liveBars, () -> {

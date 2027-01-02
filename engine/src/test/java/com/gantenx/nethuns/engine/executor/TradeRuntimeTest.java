@@ -23,6 +23,7 @@ import com.gantenx.nethuns.engine.model.TradeRecord;
 class TradeRuntimeTest {
 
     private static final Symbol QQQ = new Symbol("QQQ", "QQQ", "USD", "FUTU");
+    private static final String JOB_ID = "runtime";
     private static final long DAY = 24L * 3600 * 1000;
     private static final long T1 = 1_704_067_200_000L;
     private static final long T2 = T1 + DAY;
@@ -37,7 +38,7 @@ class TradeRuntimeTest {
                 candle(T3, 30, 30, 30, 30));
         TradeRuntime runtime = runtime(klines, ExecutorConfig.defaultConfig(), new LedgerBroker(new TradingConfig()));
         feed(runtime, klines);
-        runtime.onEvent(TradeEvent.stop());
+        runtime.onEvent(TradeEvent.stop(JOB_ID));
         TradeRecord record = runtime.getTradeRecord();
 
         assertEquals(2, runtime.getDecisions().size());
@@ -52,8 +53,8 @@ class TradeRuntimeTest {
     void warmupDoesNotDecideOrFill() {
         Map<Long, Candle> klines = bars(candle(T1, 10, 10, 10, 10), candle(T2, 11, 20, 11, 20));
         TradeRuntime runtime = runtime(klines, ExecutorConfig.defaultConfig(), new LedgerBroker(new TradingConfig()));
-        runtime.onEvent(TradeEvent.warm(klines.get(T1)));
-        runtime.onEvent(TradeEvent.warm(klines.get(T2)));
+        runtime.onEvent(TradeEvent.warm(JOB_ID, klines.get(T1)));
+        runtime.onEvent(TradeEvent.warm(JOB_ID, klines.get(T2)));
 
         assertTrue(runtime.getDecisions().isEmpty());
         assertTrue(DecimalUtils.isZero(runtime.getBroker().snapshot(QQQ).getQuantity(QQQ)));
@@ -69,7 +70,7 @@ class TradeRuntimeTest {
                 new TradingConfig(DecimalUtils.of(10000), FeeMode.RATE, DecimalUtils.of("0.001"), DecimalUtils.EPSILON));
         TradeRuntime runtime = runtime(klines, ExecutorConfig.defaultConfig(), broker);
         feed(runtime, klines);
-        runtime.onEvent(TradeEvent.stop());
+        runtime.onEvent(TradeEvent.stop(JOB_ID));
         TradeRecord record = runtime.getTradeRecord();
 
         assertTrue(DecimalUtils.gt(broker.currentQuantity(QQQ), DecimalUtils.ZERO));
@@ -88,14 +89,14 @@ class TradeRuntimeTest {
         ExecutorConfig config = ExecutorConfig.defaultConfig().setMaxTradeCount(1);
         LedgerBroker broker = new LedgerBroker(new TradingConfig());
         TradeRuntime runtime = new TradeRuntime(QQQ, alwaysBuy(), config, broker);
-        runtime.onEvent(TradeEvent.bar(klines.get(T1)));
-        runtime.onEvent(TradeEvent.bar(klines.get(T2)));
-        runtime.onEvent(TradeEvent.bar(klines.get(T3)));
+        runtime.onEvent(TradeEvent.bar(JOB_ID, klines.get(T1)));
+        runtime.onEvent(TradeEvent.bar(JOB_ID, klines.get(T2)));
+        runtime.onEvent(TradeEvent.bar(JOB_ID, klines.get(T3)));
 
         assertTrue(runtime.isStopped());
         assertEquals(1, runtime.getDecisions().size());
-        assertThrows(IllegalStateException.class, () -> runtime.onEvent(TradeEvent.bar(klines.get(T4))));
-        runtime.onEvent(TradeEvent.stop());
+        assertThrows(IllegalStateException.class, () -> runtime.onEvent(TradeEvent.bar(JOB_ID, klines.get(T4))));
+        runtime.onEvent(TradeEvent.stop(JOB_ID));
         assertEquals(0, DecimalUtils.of(30).compareTo(runtime.getTradeRecord().getStopPrice()));
         assertTrue(DecimalUtils.gt(broker.currentQuantity(QQQ), DecimalUtils.ZERO));
     }
@@ -106,7 +107,7 @@ class TradeRuntimeTest {
 
     private static void feed(TradeRuntime runtime, Map<Long, Candle> klines) {
         for (Candle candle : klines.values()) {
-            runtime.onEvent(TradeEvent.bar(candle));
+            runtime.onEvent(TradeEvent.bar(JOB_ID, candle));
         }
     }
 

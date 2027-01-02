@@ -112,7 +112,7 @@ public class BacktestService {
             StrategyCompiler.applyRiskAndSize(request, config);
             CompiledStrategy compiled = StrategyCompiler.compile(request, klineMap, config);
             TradingConfig trading = tradingConfig(request);
-            proxy.onEvent(TradeEvent.neu(new TradeNew(jobId, TradeMode.BACKTEST, symbol, period, trading,
+            proxy.onEvent(TradeEvent.create(new TradeNew(jobId, TradeMode.BACKTEST, symbol, period, trading,
                     compiled.getStrategy(), config, BrokerKind.MOCK)));
             TradeRuntime runtime = proxy.runtime(jobId);
             List<Long> timestamps = new ArrayList<Long>(klineMap.keySet());

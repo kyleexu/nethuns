@@ -204,9 +204,9 @@ class ReportCatalogTest {
             if (runtime.isStopped()) {
                 break;
             }
-            runtime.onEvent(TradeEvent.bar(klines.get(timestamp)));
+            runtime.onEvent(TradeEvent.bar("report", klines.get(timestamp)));
         }
-        runtime.onEvent(TradeEvent.stop());
+        runtime.onEvent(TradeEvent.stop("report"));
         return runtime.getTradeRecord();
     }
 

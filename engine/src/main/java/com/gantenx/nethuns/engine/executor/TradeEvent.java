@@ -10,7 +10,7 @@ import lombok.Getter;
 public final class TradeEvent {
 
     public enum Type {
-        NEW,
+        CREATE,
         WARM,
         BAR,
         STOP
@@ -28,41 +28,36 @@ public final class TradeEvent {
         this.created = created;
     }
 
-    public static TradeEvent neu(TradeNew created) {
+    public static TradeEvent create(TradeNew created) {
         if (created == null) {
             throw new IllegalArgumentException("New event is required");
         }
-        return new TradeEvent(Type.NEW, created.getJobId(), null, created);
-    }
-
-    public static TradeEvent warm(Candle candle) {
-        return warm(null, candle);
+        return new TradeEvent(Type.CREATE, created.getJobId(), null, created);
     }
 
     public static TradeEvent warm(String jobId, Candle candle) {
         return of(Type.WARM, jobId, candle);
     }
 
-    public static TradeEvent bar(Candle candle) {
-        return bar(null, candle);
-    }
-
     public static TradeEvent bar(String jobId, Candle candle) {
         return of(Type.BAR, jobId, candle);
     }
 
-    public static TradeEvent stop() {
-        return stop(null);
-    }
-
     public static TradeEvent stop(String jobId) {
-        return new TradeEvent(Type.STOP, jobId, null, null);
+        return new TradeEvent(Type.STOP, requireJobId(jobId), null, null);
     }
 
     private static TradeEvent of(Type type, String jobId, Candle candle) {
         if (candle == null) {
             throw new IllegalArgumentException("Candle is required for " + type);
         }
-        return new TradeEvent(type, jobId, candle, null);
+        return new TradeEvent(type, requireJobId(jobId), candle, null);
+    }
+
+    private static String requireJobId(String jobId) {
+        if (jobId == null || jobId.trim().isEmpty()) {
+            throw new IllegalArgumentException("Job id is required");
+        }
+        return jobId.trim();
     }
 }

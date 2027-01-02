@@ -25,7 +25,7 @@ class TradeEventProxyTest {
     @Test
     void newCreatesTaskAndLaterEventsAreDispatched() {
         TradeEventProxy proxy = new TradeEventProxy();
-        proxy.onEvent(TradeEvent.neu(created("job-1")));
+        proxy.onEvent(TradeEvent.create(created("job-1")));
         proxy.onEvent(TradeEvent.warm("job-1", candle(T1, 10)));
         proxy.onEvent(TradeEvent.bar("job-1", candle(T2, 11)));
         proxy.onEvent(TradeEvent.stop("job-1"));
@@ -41,8 +41,8 @@ class TradeEventProxyTest {
     void duplicateNewAndEventsBeforeNewAreIntercepted() {
         TradeEventProxy proxy = new TradeEventProxy();
         assertThrows(IllegalStateException.class, () -> proxy.onEvent(TradeEvent.bar("job-1", candle(T1, 10))));
-        proxy.onEvent(TradeEvent.neu(created("job-1")));
-        assertThrows(IllegalStateException.class, () -> proxy.onEvent(TradeEvent.neu(created("job-1"))));
+        proxy.onEvent(TradeEvent.create(created("job-1")));
+        assertThrows(IllegalStateException.class, () -> proxy.onEvent(TradeEvent.create(created("job-1"))));
         assertTrue(proxy.created("job-1"));
     }
 
