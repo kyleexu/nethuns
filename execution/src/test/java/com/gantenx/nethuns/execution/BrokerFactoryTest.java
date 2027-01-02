@@ -1,7 +1,6 @@
 package com.gantenx.nethuns.execution;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.LinkedHashMap;
@@ -30,9 +29,7 @@ class BrokerFactoryTest {
         Broker paper = BrokerFactory.createBarDriven(ExecutionSource.PAPER);
         assertTrue(backtest instanceof LedgerBroker);
         assertTrue(paper instanceof LedgerBroker);
-        assertTrue(backtest.hasNext());
-        assertEquals(T1, backtest.next());
-        assertFalse(backtest.hasNext());
+        backtest.advance(QQQ, klines.get(T1));
         paper.advance(QQQ, klines.get(T1));
         assertTrue(BrokerFactory.createBarDriven(ExecutionSource.BINANCE) instanceof BinanceBroker);
         assertTrue(BrokerFactory.createBarDriven(ExecutionSource.FUTU) instanceof FutuBroker);

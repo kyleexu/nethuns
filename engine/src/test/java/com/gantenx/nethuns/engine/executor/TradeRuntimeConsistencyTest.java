@@ -2,11 +2,8 @@ package com.gantenx.nethuns.engine.executor;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import java.util.Collections;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import com.gantenx.nethuns.commons.enums.Proportion;
 import com.gantenx.nethuns.commons.enums.Symbol;
@@ -29,29 +26,21 @@ class TradeRuntimeConsistencyTest {
     private static final long T3 = T2 + DAY;
 
     @Test
-    void sharedRuntimeMatchesBacktestDecisionsOnTheSameBars() {
+    void sharedRuntimeFillsOnTheNextOpenAfterTheCloseSignal() {
         Map<Long, Candle> klines = new LinkedHashMap<Long, Candle>();
         klines.put(T1, candle(T1, 10, 10, 10, 10, 1));
         klines.put(T2, candle(T2, 11, 20, 11, 20, 1));
         klines.put(T3, candle(T3, 30, 30, 30, 30, 1));
 
-        TradeExecutor backtest = new TradeExecutor(klines, QQQ, breakoutStrategy(klines), quietConfig());
-        backtest.execute();
-
-        List<Long> timestamps = klines.keySet().stream().sorted().collect(Collectors.toList());
         TradeRuntime runtime = new TradeRuntime(QQQ, breakoutStrategy(klines), quietConfig(),
-                new LedgerBroker(timestamps, Collections.singletonMap(QQQ, klines)));
+                new LedgerBroker(new TradingConfig()));
         TradeRecord record = runtime.replay(klines);
 
-        assertEquals(backtest.getDecisions().size(), runtime.getDecisions().size());
-        for (int i = 0; i < backtest.getDecisions().size(); i++) {
-            ExecutionDecision left = backtest.getDecisions().get(i);
-            ExecutionDecision right = runtime.getDecisions().get(i);
-            assertEquals(left.getSignalTime(), right.getSignalTime());
-            assertEquals(left.getFillTime(), right.getFillTime());
-            assertEquals(left.getDecision().getAction(), right.getDecision().getAction());
-        }
-        assertTrue(DecimalUtils.eq(backtest.getTradeRecord().getBalance(), record.getBalance()));
+        assertEquals(2, runtime.getDecisions().size());
+        assertEquals(T1, runtime.getDecisions().get(0).getSignalTime());
+        assertEquals(T2, runtime.getDecisions().get(0).getFillTime());
+        assertEquals(T2, runtime.getDecisions().get(1).getSignalTime());
+        assertEquals(T3, runtime.getDecisions().get(1).getFillTime());
         assertEquals(T3, record.getOrders().get(0).getTimestamp());
         assertTrue(DecimalUtils.eq(DecimalUtils.of(30), record.getOrders().get(0).getPrice()));
     }

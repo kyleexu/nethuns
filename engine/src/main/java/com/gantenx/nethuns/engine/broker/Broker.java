@@ -11,16 +11,6 @@ import com.gantenx.nethuns.engine.model.TradeRecord;
 public interface Broker {
 
     /**
-     * 兼容尚未改接的回测执行器。新执行路径使用 {@link #advance}。
-     */
-    boolean hasNext();
-
-    /**
-     * 兼容尚未改接的回测执行器。新执行路径使用 {@link #advance}。
-     */
-    long next();
-
-    /**
      * 推进到一根新的行情 bar。
      */
     long advance(Symbol symbol, Candle candle);

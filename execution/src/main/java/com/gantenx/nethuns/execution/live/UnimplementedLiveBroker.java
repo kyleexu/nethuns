@@ -20,16 +20,6 @@ public abstract class UnimplementedLiveBroker implements Broker {
     }
 
     @Override
-    public boolean hasNext() {
-        return false;
-    }
-
-    @Override
-    public long next() {
-        throw unimplemented();
-    }
-
-    @Override
     public long advance(Symbol symbol, Candle candle) {
         throw unimplemented();
     }

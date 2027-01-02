@@ -10,7 +10,9 @@ import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.broker.AccountSnapshot;
+import com.gantenx.nethuns.engine.broker.LedgerBroker;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
+import com.gantenx.nethuns.engine.config.TradingConfig;
 import com.gantenx.nethuns.engine.executor.strategy.TradingDecision;
 import com.gantenx.nethuns.engine.executor.strategy.TradingStrategy;
 import com.gantenx.nethuns.engine.model.Order;
@@ -47,10 +49,8 @@ class TradeExecutorLookaheadTest {
             }
         };
 
-        TradeExecutor executor =
-                new TradeExecutor(klines, QQQ, strategy, quietConfig());
-        executor.execute();
-        TradeRecord record = executor.getTradeRecord();
+        TradeRuntime runtime = new TradeRuntime(QQQ, strategy, quietConfig(), new LedgerBroker(new TradingConfig()));
+        TradeRecord record = runtime.replay(klines);
 
         assertFalse(record.getOrders().isEmpty());
         Order buyOrder = record.getOrders().get(0);

@@ -17,11 +17,6 @@ public final class SignalConsistency {
     private SignalConsistency() {}
 
     public static Report compare(List<ExecutionDecision> backtestDecisions, TradeRecord backtestRecord,
-            PaperResult paperResult) {
-        return compare(backtestDecisions, backtestRecord, paperResult.getDecisions(), paperResult.getTradeRecord());
-    }
-
-    public static Report compare(List<ExecutionDecision> backtestDecisions, TradeRecord backtestRecord,
             List<ExecutionDecision> paperDecisions, TradeRecord paperRecord) {
         List<String> mismatches = new ArrayList<>();
         if (backtestDecisions.size() != paperDecisions.size()) {

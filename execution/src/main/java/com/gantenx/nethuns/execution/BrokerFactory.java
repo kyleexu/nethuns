@@ -1,9 +1,6 @@
 package com.gantenx.nethuns.execution;
 
-import java.util.Collections;
-import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.engine.broker.Broker;
@@ -24,9 +21,13 @@ public final class BrokerFactory {
     }
 
     public static Broker createBacktest(Symbol symbol, Map<Long, Candle> klineMap, TradingConfig config) {
-        List<Long> timestamps = klineMap.keySet().stream().sorted().collect(Collectors.toList());
-        return new LedgerBroker(timestamps, Collections.singletonMap(symbol, klineMap),
-                config == null ? new TradingConfig() : config);
+        if (symbol == null) {
+            throw new IllegalArgumentException("Symbol is required");
+        }
+        if (klineMap == null || klineMap.isEmpty()) {
+            throw new IllegalArgumentException("Kline map cannot be null or empty");
+        }
+        return new LedgerBroker(config == null ? new TradingConfig() : config);
     }
 
     public static Broker createBarDriven(ExecutionSource source) {

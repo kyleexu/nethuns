@@ -26,7 +26,7 @@ import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.config.DatabaseConfig;
 import com.gantenx.nethuns.config.TestDatabase;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
-import com.gantenx.nethuns.engine.executor.TradeExecutor;
+import com.gantenx.nethuns.engine.executor.TradeRuntime;
 import com.gantenx.nethuns.execution.BrokerFactory;
 import com.gantenx.nethuns.fee.FeeTemplateRepository;
 import com.gantenx.nethuns.fee.FeeTemplateService;
@@ -104,10 +104,9 @@ class ReportCatalogTest {
     void savesSummaryAndLoadsLiveChart() {
         BacktestRequest request = rsiRequest();
         CompiledStrategy compiled = StrategyCompiler.compile(request, klines, ExecutorConfig.defaultConfig());
-        TradeExecutor executor = new TradeExecutor(klines, QQQ, compiled.getStrategy(),
-                ExecutorConfig.defaultConfig(), BrokerFactory.createBacktest(QQQ, klines));
-        executor.execute();
-        catalog.save("job1", request, Period.D_1, compiled, executor.getTradeRecord(), klines);
+        TradeRuntime runtime = new TradeRuntime(QQQ, compiled.getStrategy(), ExecutorConfig.defaultConfig(),
+                BrokerFactory.createBacktest(QQQ, klines));
+        catalog.save("job1", request, Period.D_1, compiled, runtime.replay(klines), klines);
 
         ReportSummary saved = findReport(catalog.list(), "job1");
         assertEquals("QQQ", saved.getSymbol());
@@ -126,10 +125,9 @@ class ReportCatalogTest {
     void deletesDatabaseReport() {
         BacktestRequest request = rsiRequest();
         CompiledStrategy compiled = StrategyCompiler.compile(request, klines, ExecutorConfig.defaultConfig());
-        TradeExecutor executor = new TradeExecutor(klines, QQQ, compiled.getStrategy(),
-                ExecutorConfig.defaultConfig(), BrokerFactory.createBacktest(QQQ, klines));
-        executor.execute();
-        catalog.save("job1", request, Period.D_1, compiled, executor.getTradeRecord(), klines);
+        TradeRuntime runtime = new TradeRuntime(QQQ, compiled.getStrategy(), ExecutorConfig.defaultConfig(),
+                BrokerFactory.createBacktest(QQQ, klines));
+        catalog.save("job1", request, Period.D_1, compiled, runtime.replay(klines), klines);
         catalog.delete("job1");
         assertThrows(ReportNotFoundException.class, () -> catalog.load("job1"));
         assertThrows(ReportNotFoundException.class, () -> catalog.delete("job1"));
