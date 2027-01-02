@@ -253,15 +253,10 @@ public class IndicatorService {
     private IndicatorChart seriesOf(SavedIndicator indicator, Map<Long, Candle> klines) {
         List<IndicatorSpec> specs = snapshot(indicator.getId());
         IndicatorSpec output = specs.get(specs.size() - 1);
-        StrategyRun request = new StrategyRun();
-        request.setStrategy("RULES");
-        request.setIndicators(specs);
-        request.setEntry(rule(output.getId()));
-        request.setExit(rule(output.getId()));
-        CompiledStrategy compiled = StrategyCompiler.compile(request, klines, ExecutorConfig.defaultConfig());
-        compiled.refresh();
+        CompiledStrategy strategy = compileIndicator(specs, output, klines);
+        strategy.refresh();
         List<IndicatorSeries> lines = new ArrayList<IndicatorSeries>();
-        for (Map.Entry<String, Map<Long, BigDecimal>> entry : compiled.getChartIndicators().entrySet()) {
+        for (Map.Entry<String, Map<Long, BigDecimal>> entry : strategy.getChartIndicators().entrySet()) {
             String seriesId = seriesId(entry.getKey());
             if (output.getLine() != null && !output.getLine().trim().isEmpty()) {
                 if (!seriesId.equals(output.getId())) {
@@ -425,15 +420,24 @@ public class IndicatorService {
         return normalized;
     }
 
+    private CompiledStrategy compileIndicator(List<IndicatorSpec> specs, IndicatorSpec output, Map<Long, Candle> klines) {
+        StrategyRun strategy = new StrategyRun();
+        strategy.setStrategy("RULES");
+        strategy.setIndicators(specs);
+        strategy.setEntry(rule(output.getId()));
+        strategy.setExit(rule(output.getId()));
+        return StrategyCompiler.compile(strategy, klines, ExecutorConfig.defaultConfig());
+    }
+
     private void validate(SavedIndicator indicator) {
         List<IndicatorSpec> specs = grounded(indicator);
         IndicatorSpec output = specs.get(specs.size() - 1);
-        StrategyRun request = new StrategyRun();
-        request.setStrategy("RULES");
-        request.setIndicators(specs);
-        request.setEntry(rule(output.getId()));
-        request.setExit(rule(output.getId()));
-        StrategyCompiler.compile(request, dummyKlines(), ExecutorConfig.defaultConfig());
+        StrategyRun strategy = new StrategyRun();
+        strategy.setStrategy("RULES");
+        strategy.setIndicators(specs);
+        strategy.setEntry(rule(output.getId()));
+        strategy.setExit(rule(output.getId()));
+        StrategyCompiler.compile(strategy, dummyKlines(), ExecutorConfig.defaultConfig());
     }
 
     private List<IndicatorSpec> grounded(SavedIndicator indicator) {

@@ -19,19 +19,19 @@ public final class PreparedJob {
     private final ListedSymbol listed;
     private final Symbol symbol;
     private final Period period;
-    private final StrategyRun strategyRequest;
+    private final StrategyRun strategy;
     private final FeeTemplate feeTemplate;
     private final TradingConfig trading;
     private final BrokerKind brokerKind;
     private final long pollSeconds;
 
-    public PreparedJob(Job job, ListedSymbol listed, Symbol symbol, Period period, StrategyRun strategyRequest,
+    public PreparedJob(Job job, ListedSymbol listed, Symbol symbol, Period period, StrategyRun strategy,
             FeeTemplate feeTemplate, TradingConfig trading, BrokerKind brokerKind, long pollSeconds) {
         this.job = job;
         this.listed = listed;
         this.symbol = symbol;
         this.period = period;
-        this.strategyRequest = strategyRequest;
+        this.strategy = strategy;
         this.feeTemplate = feeTemplate;
         this.trading = trading;
         this.brokerKind = brokerKind;

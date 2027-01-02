@@ -1,0 +1,29 @@
+---
+description: Nethuns naming and coding rules
+alwaysApply: true
+---
+
+# 命名与编码
+
+变量名写这个对象是什么，用领域词。任务叫 `job`，策略叫 `strategy`，订单叫 `order`，成交叫 `trade`，报告叫 `report`。
+
+- `Job`、`PreparedJob`、`LiveJob` 的变量都叫 `job`。
+- `StrategyRun`、`CompiledStrategy`、`SavedStrategy` 的变量都叫 `strategy`。
+- `JobStart` 叫 `start`。HTTP 请求体如果类型本身就是业务对象，用业务名。
+- 禁止用类名的第一个词或类名碎片当变量：`prepared`、`compiled`、`paper`、`run`、`liveJob`、`strategyRun`、`compiledStrategy`、`chartStrategy`。
+- 禁止用状态词顶替对象名：`stored`、`saved`、`existing`、`running`、`record`、`body`。
+- 同一个方法里出现两个同类对象时，拆方法，让每个变量继续叫领域名。不要为了消歧去造 `prepared`、`compiled`、`running`。
+- 类名用领域名词。不要为了缩短变量再套一层 `Prepared`、`Compiled`、`Saved` 前缀。
+- 方法和字段跟变量同一套词。`getStrategy()` 返回策略，`job.getJob()` 这种套娃说明类型拆多了，碰到时收掉。
+
+```java
+// 这样写
+PreparedJob job = starter.prepare(start);
+CompiledStrategy strategy = StrategyCompiler.compile(job.getStrategy(), bars, config);
+
+// 不要这样写
+PreparedJob prepared = starter.prepare(start);
+CompiledStrategy compiled = StrategyCompiler.compile(prepared.getStrategy(), bars, config);
+```
+
+以后改到哪个方法，就按这套规则改那个方法里的命名。没有改到的旧名字先留着。

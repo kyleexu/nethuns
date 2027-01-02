@@ -47,8 +47,8 @@ public class BacktestController {
     }
 
     @PostMapping
-    public Job submit(@RequestBody(required = false) JobStart request) {
-        return jobs.submitBacktest(request);
+    public Job submit(@RequestBody(required = false) JobStart start) {
+        return jobs.start(JobStart.backtest(start));
     }
 
     @GetMapping("/{id}")

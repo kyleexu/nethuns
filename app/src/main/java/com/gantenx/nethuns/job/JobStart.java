@@ -22,22 +22,28 @@ public class JobStart {
     private Long pollSeconds;
     private BrokerKind brokerKind;
 
-    public static JobStart backtest(JobStart request) {
-        JobStart start = request == null ? new JobStart() : request;
+    public static JobStart backtest(JobStart start) {
+        if (start == null) {
+            start = new JobStart();
+        }
         start.setType(TradeMode.BACKTEST);
         start.setBrokerKind(BrokerKind.MOCK);
         return start;
     }
 
-    public static JobStart paper(JobStart request) {
-        JobStart start = request == null ? new JobStart() : request;
+    public static JobStart paper(JobStart start) {
+        if (start == null) {
+            start = new JobStart();
+        }
         start.setType(TradeMode.PAPER);
         start.setBrokerKind(BrokerKind.MOCK);
         return start;
     }
 
-    public static JobStart live(JobStart request) {
-        JobStart start = request == null ? new JobStart() : request;
+    public static JobStart live(JobStart start) {
+        if (start == null) {
+            start = new JobStart();
+        }
         start.setType(TradeMode.LIVE);
         return start;
     }

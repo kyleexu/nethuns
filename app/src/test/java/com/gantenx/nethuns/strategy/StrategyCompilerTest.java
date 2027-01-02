@@ -26,31 +26,19 @@ class StrategyCompilerTest {
 
     @Test
     void defaultRequestKeepsRsiCrossRules() {
-        CompiledStrategy compiled = StrategyCompiler.compile(new StrategyRun(), fallingKlines(),
+        CompiledStrategy strategy = StrategyCompiler.compile(new StrategyRun(), fallingKlines(),
                 ExecutorConfig.defaultConfig());
-        assertEquals("RSI", compiled.getName());
-        assertTrue(compiled.getChartIndicators().containsKey("RSI 6"));
-        assertFalse(compiled.getChartIndicators().get("RSI 6").isEmpty());
+        assertEquals("RSI", strategy.getName());
+        assertTrue(strategy.getChartIndicators().containsKey("RSI 6"));
+        assertFalse(strategy.getChartIndicators().get("RSI 6").isEmpty());
     }
 
     @Test
     void compilesFormulaScore() {
-        StrategyRun request = new StrategyRun();
-        request.setStrategy("RULES");
-        List<IndicatorSpec> indicators = new ArrayList<IndicatorSpec>();
-        indicators.add(indicator("rsi", "RSI", 6));
-        IndicatorSpec formula = new IndicatorSpec();
-        formula.setId("score");
-        formula.setType("FORMULA");
-        formula.setFormula("score(rsi, 10)");
-        indicators.add(formula);
-        request.setIndicators(indicators);
-        request.setEntry(rule("gt", "score", 70));
-        request.setExit(rule("lt", "score", 30));
-
-        CompiledStrategy compiled = StrategyCompiler.compile(request, oscillatingKlines(), ExecutorConfig.defaultConfig());
-        assertTrue(compiled.getChartIndicators().containsKey("score · score"));
-        Map<Long, BigDecimal> values = compiled.getChartIndicators().get("score · score");
+        StrategyRun score = scoreStrategy();
+        CompiledStrategy strategy = StrategyCompiler.compile(score, oscillatingKlines(), ExecutorConfig.defaultConfig());
+        assertTrue(strategy.getChartIndicators().containsKey("score · score"));
+        Map<Long, BigDecimal> values = strategy.getChartIndicators().get("score · score");
         assertFalse(values.isEmpty());
         for (BigDecimal value : values.values()) {
             assertTrue(DecimalUtils.ge(value, DecimalUtils.ZERO) && DecimalUtils.le(value, DecimalUtils.HUNDRED));
@@ -59,21 +47,15 @@ class StrategyCompilerTest {
 
     @Test
     void wholeExpressionFiresOnlyWhenItTurnsTrue() {
-        StrategyRun request = new StrategyRun();
-        request.setStrategy("RULES");
-        request.setIndicators(new ArrayList<IndicatorSpec>());
-        request.setEntry(allOf(anyOf(rule("gt", "close", 100), rule("gt", "close", 115)), rule("lt", "close", 130)));
-        request.setExit(rule("lt", "close", 1));
-
         Map<Long, Candle> klines = steppedCloses(90, 105, 106, 120, 140);
-        CompiledStrategy compiled = StrategyCompiler.compile(request, klines, ExecutorConfig.defaultConfig());
+        CompiledStrategy strategy = StrategyCompiler.compile(closeStrategy(), klines, ExecutorConfig.defaultConfig());
         Long[] times = klines.keySet().toArray(new Long[0]);
         java.util.Arrays.sort(times);
         boolean[] shouldBuy = {false, true, false, false, false};
 
         for (int i = 0; i < times.length; i++) {
             BigDecimal close = klines.get(times[i]).getClose();
-            TradingDecision decision = compiled.getStrategy().decide(
+            TradingDecision decision = strategy.getStrategy().decide(
                     new AccountSnapshot(DecimalUtils.of(10000), QQQ, DecimalUtils.ZERO, close,
                             Collections.<Position>emptyList()),
                     QQQ, times[i]);
@@ -87,16 +69,41 @@ class StrategyCompilerTest {
 
     @Test
     void rejectsUnknownIndicatorReference() {
-        StrategyRun request = new StrategyRun();
-        request.setIndicators(smaIndicators());
-        request.setEntry(rule("gt", "missing", 1));
-        request.setExit(rule("lt", "fast", "slow"));
+        StrategyRun strategy = new StrategyRun();
+        strategy.setIndicators(smaIndicators());
+        strategy.setEntry(rule("gt", "missing", 1));
+        strategy.setExit(rule("lt", "fast", "slow"));
         assertThrows(IllegalArgumentException.class, new org.junit.jupiter.api.function.Executable() {
             @Override
             public void execute() {
-                StrategyCompiler.compile(request, risingThenFalling(), ExecutorConfig.defaultConfig());
+                StrategyCompiler.compile(strategy, risingThenFalling(), ExecutorConfig.defaultConfig());
             }
         });
+    }
+
+    private static StrategyRun scoreStrategy() {
+        StrategyRun strategy = new StrategyRun();
+        strategy.setStrategy("RULES");
+        List<IndicatorSpec> indicators = new ArrayList<IndicatorSpec>();
+        indicators.add(indicator("rsi", "RSI", 6));
+        IndicatorSpec formula = new IndicatorSpec();
+        formula.setId("score");
+        formula.setType("FORMULA");
+        formula.setFormula("score(rsi, 10)");
+        indicators.add(formula);
+        strategy.setIndicators(indicators);
+        strategy.setEntry(rule("gt", "score", 70));
+        strategy.setExit(rule("lt", "score", 30));
+        return strategy;
+    }
+
+    private static StrategyRun closeStrategy() {
+        StrategyRun strategy = new StrategyRun();
+        strategy.setStrategy("RULES");
+        strategy.setIndicators(new ArrayList<IndicatorSpec>());
+        strategy.setEntry(allOf(anyOf(rule("gt", "close", 100), rule("gt", "close", 115)), rule("lt", "close", 130)));
+        strategy.setExit(rule("lt", "close", 1));
+        return strategy;
     }
 
     private static List<IndicatorSpec> smaIndicators() {

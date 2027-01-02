@@ -56,24 +56,24 @@ public class StrategyService {
         strategies.delete(id);
     }
 
-    public void applyTo(StrategyRun request) {
-        if (request == null || request.getStrategyId() == null || request.getStrategyId().trim().isEmpty()) {
+    public void applyTo(StrategyRun strategy) {
+        if (strategy == null || strategy.getStrategyId() == null || strategy.getStrategyId().trim().isEmpty()) {
             return;
         }
-        SavedStrategy saved = get(request.getStrategyId().trim());
-        request.setStrategyId(saved.getId());
-        request.setStrategyName(saved.getName());
-        request.setStrategy(saved.getName());
-        request.setIndicators(saved.getIndicators());
-        request.setEntry(saved.getEntry());
-        request.setExit(saved.getExit());
-        request.setStopLossPct(saved.getStopLossPct());
-        request.setTakeProfitPct(saved.getTakeProfitPct());
-        request.setBuyPct(saved.getBuyPct());
-        request.setAddPct(saved.getAddPct() == null ? saved.getBuyPct() : saved.getAddPct());
-        request.setSellPct(saved.getSellPct());
-        request.setMaxPositionPct(saved.getMaxPositionPct());
-        request.setTrailStopPct(saved.getTrailStopPct());
+        SavedStrategy saved = get(strategy.getStrategyId().trim());
+        strategy.setStrategyId(saved.getId());
+        strategy.setStrategyName(saved.getName());
+        strategy.setStrategy(saved.getName());
+        strategy.setIndicators(saved.getIndicators());
+        strategy.setEntry(saved.getEntry());
+        strategy.setExit(saved.getExit());
+        strategy.setStopLossPct(saved.getStopLossPct());
+        strategy.setTakeProfitPct(saved.getTakeProfitPct());
+        strategy.setBuyPct(saved.getBuyPct());
+        strategy.setAddPct(saved.getAddPct() == null ? saved.getBuyPct() : saved.getAddPct());
+        strategy.setSellPct(saved.getSellPct());
+        strategy.setMaxPositionPct(saved.getMaxPositionPct());
+        strategy.setTrailStopPct(saved.getTrailStopPct());
     }
 
     private static SavedStrategy fromRequest(StrategyWriteRequest request) {
@@ -111,11 +111,6 @@ public class StrategyService {
     }
 
     private static void validate(SavedStrategy strategy) {
-        StrategyRun request = new StrategyRun();
-        request.setStrategy("RULES");
-        request.setIndicators(strategy.getIndicators());
-        request.setEntry(strategy.getEntry());
-        request.setExit(strategy.getExit());
         ExecutorConfig config = ExecutorConfig.defaultConfig();
         if (strategy.getStopLossPct() != null) {
             config.setStopLossPercentage(strategy.getStopLossPct());
@@ -131,7 +126,16 @@ public class StrategyService {
                 strategy.getAddPct() == null ? strategy.getBuyPct() : strategy.getAddPct()));
         config.setDefaultSellProportion(StrategyPercents.proportion(strategy.getSellPct()));
         config.setMaxPositionPercentage(StrategyPercents.sizeOrDefault(strategy.getMaxPositionPct(), "maxPositionPct"));
-        StrategyCompiler.compile(request, dummyKlines(), config);
+        StrategyCompiler.compile(strategyOf(strategy), dummyKlines(), config);
+    }
+
+    private static StrategyRun strategyOf(SavedStrategy saved) {
+        StrategyRun strategy = new StrategyRun();
+        strategy.setStrategy("RULES");
+        strategy.setIndicators(saved.getIndicators());
+        strategy.setEntry(saved.getEntry());
+        strategy.setExit(saved.getExit());
+        return strategy;
     }
 
     private static Map<Long, Candle> dummyKlines() {

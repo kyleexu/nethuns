@@ -29,8 +29,8 @@ public class PaperController {
     }
 
     @PostMapping
-    public Job start(@RequestBody(required = false) JobStart body) {
-        return jobs.startPaper(body);
+    public Job start(@RequestBody(required = false) JobStart start) {
+        return jobs.start(JobStart.paper(start));
     }
 
     @GetMapping("/{id}")

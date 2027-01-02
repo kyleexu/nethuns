@@ -50,10 +50,10 @@ public class JobStarter {
         if (body.getStrategyId() == null || body.getStrategyId().trim().isEmpty()) {
             throw new IllegalArgumentException("strategyId is required");
         }
-        StrategyRun strategyRequest = new StrategyRun();
-        strategyRequest.setStrategyId(body.getStrategyId().trim());
-        strategies.applyTo(strategyRequest);
-        if (!strategyRequest.hasRuleSpec()) {
+        StrategyRun strategy = new StrategyRun();
+        strategy.setStrategyId(body.getStrategyId().trim());
+        strategies.applyTo(strategy);
+        if (!strategy.hasRuleSpec()) {
             throw new IllegalArgumentException("strategyId is required");
         }
 
@@ -76,15 +76,15 @@ public class JobStarter {
         long pollSeconds = body.getPollSeconds() == null || body.getPollSeconds() <= 0 ? DEFAULT_POLL_SECONDS
                 : body.getPollSeconds();
 
-        strategyRequest.setSymbol(listed.getSymbol());
-        strategyRequest.setPeriod(period.getDesc());
-        strategyRequest.setStartDate(startDate);
-        strategyRequest.setEndDate(endDate);
-        strategyRequest.setInitialBalance(trading.getInitialBalance());
-        strategyRequest.setFeeTemplateId(template.getId());
-        strategyRequest.setFeeTemplateName(template.getName());
-        strategyRequest.setFeeMode(FeeMode.from(template.getFeeMode()).name());
-        strategyRequest.setFeeValue(template.getFeeValue());
+        strategy.setSymbol(listed.getSymbol());
+        strategy.setPeriod(period.getDesc());
+        strategy.setStartDate(startDate);
+        strategy.setEndDate(endDate);
+        strategy.setInitialBalance(trading.getInitialBalance());
+        strategy.setFeeTemplateId(template.getId());
+        strategy.setFeeTemplateName(template.getName());
+        strategy.setFeeMode(FeeMode.from(template.getFeeMode()).name());
+        strategy.setFeeValue(template.getFeeValue());
 
         long now = System.currentTimeMillis();
         Job job = new Job();
@@ -93,8 +93,8 @@ public class JobStarter {
         job.setStatus(JobStatus.RUNNING);
         job.setSymbol(listed.getSymbol());
         job.setPeriod(period.getDesc());
-        job.setStrategyId(strategyRequest.getStrategyId());
-        job.setStrategy(strategyRequest.getStrategyName());
+        job.setStrategyId(strategy.getStrategyId());
+        job.setStrategy(strategy.getStrategyName());
         job.setInitialBalance(trading.getInitialBalance());
         job.setFeeTemplateId(template.getId());
         job.setStartDate(startDate);
@@ -102,22 +102,21 @@ public class JobStarter {
         job.setPollSeconds(Long.valueOf(pollSeconds));
         job.setCreatedAt(now);
         job.setUpdatedAt(now);
-        return new PreparedJob(job, listed, symbol, period, strategyRequest, template, trading, brokerKind, pollSeconds);
+        return new PreparedJob(job, listed, symbol, period, strategy, template, trading, brokerKind, pollSeconds);
     }
 
-    public void create(PreparedJob prepared, CompiledStrategy compiled, ExecutorConfig config) {
-        if (prepared == null || prepared.getJob() == null) {
+    public void create(PreparedJob job, CompiledStrategy strategy, ExecutorConfig config) {
+        if (job == null || job.getJob() == null) {
             throw new IllegalArgumentException("job is required");
         }
-        if (compiled == null || compiled.getStrategy() == null) {
+        if (strategy == null || strategy.getStrategy() == null) {
             throw new IllegalArgumentException("strategy is required");
         }
         if (config == null) {
             throw new IllegalArgumentException("executor config is required");
         }
-        Job job = prepared.getJob();
-        proxy.onEvent(TradeEvent.create(new TradeNew(job.getId(), job.getType(), prepared.getSymbol(),
-                prepared.getPeriod(), prepared.getTrading(), compiled.getStrategy(), config, prepared.getBrokerKind())));
+        proxy.onEvent(TradeEvent.create(new TradeNew(job.getJob().getId(), job.getJob().getType(), job.getSymbol(),
+                job.getPeriod(), job.getTrading(), strategy.getStrategy(), config, job.getBrokerKind())));
     }
 
     private BrokerKind brokerKind(JobStart start) {

@@ -21,53 +21,53 @@ public final class StrategyCompiler {
 
     private StrategyCompiler() {}
 
-    public static CompiledStrategy compile(StrategyRun request, Map<Long, Candle> klineMap,
+    public static CompiledStrategy compile(StrategyRun strategy, Map<Long, Candle> klineMap,
             ExecutorConfig config) {
-        if (request == null || !request.hasRuleSpec()) {
-            return compileDefaultRsi(request, klineMap, config);
+        if (strategy == null || !strategy.hasRuleSpec()) {
+            return compileDefaultRsi(strategy, klineMap, config);
         }
-        if (request.getEntry() == null || request.getExit() == null) {
+        if (strategy.getEntry() == null || strategy.getExit() == null) {
             throw new IllegalArgumentException("entry and exit rules are required");
         }
 
         IndicatorBook book = new IndicatorBook(klineMap);
-        List<IndicatorSpec> specs = request.getIndicators() == null ? new ArrayList<IndicatorSpec>()
-                : request.getIndicators();
+        List<IndicatorSpec> specs = strategy.getIndicators() == null ? new ArrayList<IndicatorSpec>()
+                : strategy.getIndicators();
         for (IndicatorSpec spec : specs) {
             book.add(spec);
         }
 
-        Rule entry = compileSignal(book, request.getEntry(), klineMap);
-        Rule exit = compileSignal(book, request.getExit(), klineMap);
-        String name = compiledName(request);
-        RuleBasedTradingStrategy strategy = new RuleBasedTradingStrategy(name, entry, exit, config);
+        Rule entry = compileSignal(book, strategy.getEntry(), klineMap);
+        Rule exit = compileSignal(book, strategy.getExit(), klineMap);
+        String name = strategyName(strategy);
+        RuleBasedTradingStrategy tradingStrategy = new RuleBasedTradingStrategy(name, entry, exit, config);
 
-        ReportParams params = sizeParams(request, config);
+        ReportParams params = sizeParams(strategy, config);
         params.setIndicators(specs);
-        params.setEntry(request.getEntry());
-        params.setExit(request.getExit());
-        return new CompiledStrategy(name, strategy, book.chartSeries(), params, refreshRules(book, entry, exit));
+        params.setEntry(strategy.getEntry());
+        params.setExit(strategy.getExit());
+        return new CompiledStrategy(name, tradingStrategy, book.chartSeries(), params, refreshRules(book, entry, exit));
     }
 
-    public static void applyRiskAndSize(StrategyRun request, ExecutorConfig config) {
-        if (request == null || config == null) {
+    public static void applyRiskAndSize(StrategyRun strategy, ExecutorConfig config) {
+        if (strategy == null || config == null) {
             return;
         }
-        if (request.getStopLossPct() != null && DecimalUtils.gt(request.getStopLossPct(), DecimalUtils.ZERO)) {
-            config.setStopLossPercentage(request.getStopLossPct());
+        if (strategy.getStopLossPct() != null && DecimalUtils.gt(strategy.getStopLossPct(), DecimalUtils.ZERO)) {
+            config.setStopLossPercentage(strategy.getStopLossPct());
         }
-        if (request.getTakeProfitPct() != null && DecimalUtils.gt(request.getTakeProfitPct(), DecimalUtils.ZERO)) {
-            config.setTakeProfitPercentage(request.getTakeProfitPct());
+        if (strategy.getTakeProfitPct() != null && DecimalUtils.gt(strategy.getTakeProfitPct(), DecimalUtils.ZERO)) {
+            config.setTakeProfitPercentage(strategy.getTakeProfitPct());
         }
-        if (request.getTrailStopPct() != null && DecimalUtils.gt(request.getTrailStopPct(), DecimalUtils.ZERO)) {
-            config.setTrailStopPercentage(request.getTrailStopPct());
+        if (strategy.getTrailStopPct() != null && DecimalUtils.gt(strategy.getTrailStopPct(), DecimalUtils.ZERO)) {
+            config.setTrailStopPercentage(strategy.getTrailStopPct());
         }
-        config.setDefaultBuyProportion(proportionOrDefault(request.getBuyPct()));
-        BigDecimal addPct = request.getAddPct() != null ? request.getAddPct() : request.getBuyPct();
+        config.setDefaultBuyProportion(proportionOrDefault(strategy.getBuyPct()));
+        BigDecimal addPct = strategy.getAddPct() != null ? strategy.getAddPct() : strategy.getBuyPct();
         config.setDefaultAddProportion(proportionOrDefault(addPct));
-        config.setDefaultSellProportion(proportionOrDefault(request.getSellPct()));
-        config.setMaxPositionPercentage(request.getMaxPositionPct() == null ? DecimalUtils.HUNDRED
-                : StrategyPercents.sizeOrDefault(request.getMaxPositionPct(), "maxPositionPct"));
+        config.setDefaultSellProportion(proportionOrDefault(strategy.getSellPct()));
+        config.setMaxPositionPercentage(strategy.getMaxPositionPct() == null ? DecimalUtils.HUNDRED
+                : StrategyPercents.sizeOrDefault(strategy.getMaxPositionPct(), "maxPositionPct"));
     }
 
     private static Proportion proportionOrDefault(BigDecimal pct) {
@@ -77,7 +77,7 @@ public final class StrategyCompiler {
         return StrategyPercents.proportion(pct);
     }
 
-    private static ReportParams sizeParams(StrategyRun request, ExecutorConfig config) {
+    private static ReportParams sizeParams(StrategyRun strategy, ExecutorConfig config) {
         ReportParams params = new ReportParams();
         params.setStopLossPct(config.getStopLossPercentage());
         params.setTakeProfitPct(config.getTakeProfitPercentage());
@@ -86,8 +86,8 @@ public final class StrategyCompiler {
         params.setAddPct(DecimalUtils.of(config.getDefaultAddProportion().getValue()));
         params.setSellPct(DecimalUtils.of(config.getDefaultSellProportion().getValue()));
         params.setMaxPositionPct(config.getMaxPositionPercentage());
-        if (request != null && request.getStrategyId() != null) {
-            params.setStrategyId(request.getStrategyId());
+        if (strategy != null && strategy.getStrategyId() != null) {
+            params.setStrategyId(strategy.getStrategyId());
         }
         return params;
     }
@@ -117,34 +117,34 @@ public final class StrategyCompiler {
         };
     }
 
-    private static String compiledName(StrategyRun request) {
-        if (request.getStrategyName() != null && !request.getStrategyName().trim().isEmpty()) {
-            return request.getStrategyName().trim();
+    private static String strategyName(StrategyRun strategy) {
+        if (strategy.getStrategyName() != null && !strategy.getStrategyName().trim().isEmpty()) {
+            return strategy.getStrategyName().trim();
         }
-        if (request.getStrategy() == null || request.getStrategy().trim().isEmpty()
-                || "RSI".equalsIgnoreCase(request.getStrategy())) {
+        if (strategy.getStrategy() == null || strategy.getStrategy().trim().isEmpty()
+                || "RSI".equalsIgnoreCase(strategy.getStrategy())) {
             return "RULES";
         }
-        return request.getStrategy().trim();
+        return strategy.getStrategy().trim();
     }
 
-    private static CompiledStrategy compileDefaultRsi(StrategyRun request, Map<Long, Candle> klineMap,
+    private static CompiledStrategy compileDefaultRsi(StrategyRun strategy, Map<Long, Candle> klineMap,
             ExecutorConfig config) {
-        int period = request != null && request.getRsiPeriod() != null ? request.getRsiPeriod() : Constants.RSI_PERIOD;
-        BigDecimal buy = request != null && request.getRsiBuy() != null ? request.getRsiBuy() : DecimalUtils.of(30);
-        BigDecimal sell = request != null && request.getRsiSell() != null ? request.getRsiSell() : DecimalUtils.of(70);
+        int period = strategy != null && strategy.getRsiPeriod() != null ? strategy.getRsiPeriod() : Constants.RSI_PERIOD;
+        BigDecimal buy = strategy != null && strategy.getRsiBuy() != null ? strategy.getRsiBuy() : DecimalUtils.of(30);
+        BigDecimal sell = strategy != null && strategy.getRsiSell() != null ? strategy.getRsiSell() : DecimalUtils.of(70);
         final RsiIndicator rsi = new RsiIndicator(klineMap, period);
         final Rule entry = edge(new CrossedDownIndicatorRule(rsi, buy), klineMap);
         final Rule exit = edge(new CrossedUpIndicatorRule(rsi, sell), klineMap);
-        RuleBasedTradingStrategy strategy = new RuleBasedTradingStrategy("RSI Strategy", entry, exit, config);
+        RuleBasedTradingStrategy tradingStrategy = new RuleBasedTradingStrategy("RSI Strategy", entry, exit, config);
 
         Map<String, Map<Long, BigDecimal>> charts = new LinkedHashMap<String, Map<Long, BigDecimal>>();
         charts.put("RSI " + period, rsi.getResultMap());
-        ReportParams params = sizeParams(request, config);
+        ReportParams params = sizeParams(strategy, config);
         params.setRsiPeriod(period);
         params.setRsiBuy(buy);
         params.setRsiSell(sell);
-        return new CompiledStrategy("RSI", strategy, charts, params, new Runnable() {
+        return new CompiledStrategy("RSI", tradingStrategy, charts, params, new Runnable() {
             @Override
             public void run() {
                 rsi.refresh();

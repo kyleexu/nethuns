@@ -56,7 +56,7 @@ public class ReportCatalog {
         this.symbols = symbols;
     }
 
-    public String save(String reportId, StrategyRun request, Period period, CompiledStrategy compiled,
+    public String save(String reportId, StrategyRun strategy, Period period, String strategyName,
             TradeRecord record, Map<Long, Candle> klineMap) {
         if (reportId == null || reportId.trim().isEmpty()) {
             throw new IllegalArgumentException("report id is required");
@@ -64,17 +64,17 @@ public class ReportCatalog {
         if (klineMap == null || klineMap.isEmpty()) {
             throw new IllegalStateException("no kline data to save");
         }
-        ensureRequest(reportId, request);
+        ensureStrategy(reportId, strategy);
         List<Long> timestamps = new ArrayList<Long>(klineMap.keySet());
         Collections.sort(timestamps);
-        Symbol symbol = symbols.requireMarketSymbol(request.getSymbol());
+        Symbol symbol = symbols.requireMarketSymbol(strategy.getSymbol());
         Summary summary = ReportPayloadBuilder.buildSummary(symbol, klineMap, timestamps, record);
         long now = System.currentTimeMillis();
         ReportSummary row = new ReportSummary();
         row.setId(reportId);
-        row.setSymbol(request.getSymbol());
-        row.setStrategy(compiled.getName());
-        row.setStrategyId(request.getStrategyId());
+        row.setSymbol(strategy.getSymbol());
+        row.setStrategy(strategyName);
+        row.setStrategyId(strategy.getStrategyId());
         row.setPeriod(period.getDesc());
         row.setStartDate(DateUtils.getDate(timestamps.get(0)));
         row.setEndDate(DateUtils.getDate(timestamps.get(timestamps.size() - 1)));
@@ -130,24 +130,24 @@ public class ReportCatalog {
 
     private void attachChart(ReportSummary stored, Report payload) {
         Job job = jobs.find(stored.getId(), TradeMode.BACKTEST);
-        StrategyRun request = requestFrom(stored, job);
-        payload.setParams(paramsOf(request));
+        StrategyRun strategy = strategyFrom(stored, job);
+        payload.setParams(paramsOf(strategy));
         try {
             Map<Long, Candle> klineMap = loadKlines(stored);
-            if (klineMap == null || klineMap.isEmpty() || !request.hasRuleSpec()) {
+            if (klineMap == null || klineMap.isEmpty() || !strategy.hasRuleSpec()) {
                 return;
             }
             ExecutorConfig config = ExecutorConfig.defaultConfig();
-            StrategyCompiler.applyRiskAndSize(request, config);
-            CompiledStrategy compiled = StrategyCompiler.compile(request, klineMap, config);
+            StrategyCompiler.applyRiskAndSize(strategy, config);
+            CompiledStrategy chartStrategy = StrategyCompiler.compile(strategy, klineMap, config);
             payload.setCandles(ReportPayloadBuilder.candleRows(klineMap));
-            payload.setIndicators(ReportPayloadBuilder.indicatorRows(compiled.getChartIndicators()));
+            payload.setIndicators(ReportPayloadBuilder.indicatorRows(chartStrategy.getChartIndicators()));
             BigDecimal initial = stored.getInitialBalance() == null ? DecimalUtils.ZERO : stored.getInitialBalance();
             List<Order> orders = ordersFrom(stored.getSymbol(), payload.getOrders());
             payload.setEquity(ReportPayloadBuilder.equityRows(symbols.requireMarketSymbol(stored.getSymbol()), klineMap,
                     orders, initial));
             payload.setBuyHoldEquity(ReportPayloadBuilder.buyHoldEquityRows(klineMap, initial));
-            payload.setParams(reportParams(request, compiled));
+            payload.setParams(reportParams(strategy, chartStrategy.getParams()));
         } catch (RuntimeException e) {
             log.warn("Live chart data unavailable for report {}", stored.getId(), e);
         }
@@ -164,14 +164,14 @@ public class ReportCatalog {
                 JobDates.parseDate(stored.getEndDate()));
     }
 
-    private void ensureRequest(String id, StrategyRun request) {
+    private void ensureStrategy(String id, StrategyRun strategy) {
         Job existing = jobs.find(id, TradeMode.BACKTEST);
         if (existing == null) {
             Job job = new Job();
             job.setId(id);
             job.setType(TradeMode.BACKTEST);
             job.setStatus(JobStatus.SUCCEEDED);
-            fillRun(job, request);
+            fillRun(job, strategy);
             long now = System.currentTimeMillis();
             job.setCreatedAt(now);
             job.setUpdatedAt(now);
@@ -179,7 +179,7 @@ public class ReportCatalog {
             return;
         }
         Job job = new Job();
-        fillRun(job, request);
+        fillRun(job, strategy);
         jobs.updateBacktestJob(id, job);
     }
 
@@ -204,134 +204,133 @@ public class ReportCatalog {
         jobs.applyBacktestResults(id, job);
     }
 
-    private static void fillRun(Job job, StrategyRun request) {
-        if (job == null || request == null) {
+    private static void fillRun(Job job, StrategyRun strategy) {
+        if (job == null || strategy == null) {
             return;
         }
         job.setType(TradeMode.BACKTEST);
-        job.setSymbol(request.getSymbol());
-        job.setStrategyId(request.getStrategyId());
-        job.setStrategy(request.getStrategyName() == null ? request.getStrategy() : request.getStrategyName());
-        job.setPeriod(request.getPeriod());
-        job.setStartDate(request.getStartDate());
-        job.setEndDate(request.getEndDate());
-        job.setInitialBalance(request.getInitialBalance());
-        job.setFeeTemplateId(request.getFeeTemplateId());
+        job.setSymbol(strategy.getSymbol());
+        job.setStrategyId(strategy.getStrategyId());
+        job.setStrategy(strategy.getStrategyName() == null ? strategy.getStrategy() : strategy.getStrategyName());
+        job.setPeriod(strategy.getPeriod());
+        job.setStartDate(strategy.getStartDate());
+        job.setEndDate(strategy.getEndDate());
+        job.setInitialBalance(strategy.getInitialBalance());
+        job.setFeeTemplateId(strategy.getFeeTemplateId());
     }
 
-    private StrategyRun requestFrom(ReportSummary stored, Job job) {
-        StrategyRun request = new StrategyRun();
+    private StrategyRun strategyFrom(ReportSummary stored, Job job) {
+        StrategyRun strategy = new StrategyRun();
         if (stored.getStrategyId() != null) {
-            request.setStrategyId(stored.getStrategyId());
+            strategy.setStrategyId(stored.getStrategyId());
             try {
-                strategies.applyTo(request);
+                strategies.applyTo(strategy);
             } catch (RuntimeException ignored) {
                 // Strategy may have been deleted after the run.
             }
         }
         if (stored.getSymbol() != null) {
-            request.setSymbol(stored.getSymbol());
+            strategy.setSymbol(stored.getSymbol());
         }
         if (stored.getPeriod() != null) {
-            request.setPeriod(stored.getPeriod());
+            strategy.setPeriod(stored.getPeriod());
         }
         if (stored.getStartDate() != null) {
-            request.setStartDate(stored.getStartDate());
+            strategy.setStartDate(stored.getStartDate());
         }
         if (stored.getEndDate() != null) {
-            request.setEndDate(stored.getEndDate());
+            strategy.setEndDate(stored.getEndDate());
         }
         if (stored.getStrategy() != null) {
-            request.setStrategy(stored.getStrategy());
-            request.setStrategyName(stored.getStrategy());
+            strategy.setStrategy(stored.getStrategy());
+            strategy.setStrategyName(stored.getStrategy());
         }
         if (stored.getInitialBalance() != null) {
-            request.setInitialBalance(stored.getInitialBalance());
+            strategy.setInitialBalance(stored.getInitialBalance());
         }
         String feeTemplateId = job == null ? null : job.getFeeTemplateId();
         if (feeTemplateId != null && !feeTemplateId.trim().isEmpty()) {
             try {
                 FeeTemplate template = fees.get(feeTemplateId);
-                request.setFeeTemplateId(template.getId());
-                request.setFeeTemplateName(template.getName());
-                request.setFeeMode(template.getFeeMode());
-                request.setFeeValue(template.getFeeValue());
+                strategy.setFeeTemplateId(template.getId());
+                strategy.setFeeTemplateName(template.getName());
+                strategy.setFeeMode(template.getFeeMode());
+                strategy.setFeeValue(template.getFeeValue());
             } catch (RuntimeException ignored) {
-                request.setFeeTemplateId(feeTemplateId);
+                strategy.setFeeTemplateId(feeTemplateId);
             }
         }
-        return request;
+        return strategy;
     }
 
-    private static ReportParams paramsOf(StrategyRun request) {
-        return reportParams(request, null);
+    private static ReportParams paramsOf(StrategyRun strategy) {
+        return reportParams(strategy, null);
     }
 
-    static ReportParams reportParams(StrategyRun request, CompiledStrategy compiled) {
-        ReportParams params = compiled == null || compiled.getParams() == null ? new ReportParams()
-                : compiled.getParams();
-        if (request == null) {
+    static ReportParams reportParams(StrategyRun strategy, ReportParams params) {
+        params = params == null ? new ReportParams() : params;
+        if (strategy == null) {
             return params;
         }
-        if (request.getStrategyId() != null && !request.getStrategyId().trim().isEmpty()) {
-            params.setStrategyId(request.getStrategyId());
+        if (strategy.getStrategyId() != null && !strategy.getStrategyId().trim().isEmpty()) {
+            params.setStrategyId(strategy.getStrategyId());
         }
-        if (request.getStrategyName() != null && !request.getStrategyName().trim().isEmpty()) {
-            params.setStrategyName(request.getStrategyName());
+        if (strategy.getStrategyName() != null && !strategy.getStrategyName().trim().isEmpty()) {
+            params.setStrategyName(strategy.getStrategyName());
         }
-        if (request.getInitialBalance() != null) {
-            params.setInitialBalance(request.getInitialBalance());
+        if (strategy.getInitialBalance() != null) {
+            params.setInitialBalance(strategy.getInitialBalance());
         }
-        if (request.getFeeTemplateId() != null) {
-            params.setFeeTemplateId(request.getFeeTemplateId());
+        if (strategy.getFeeTemplateId() != null) {
+            params.setFeeTemplateId(strategy.getFeeTemplateId());
         }
-        if (request.getFeeTemplateName() != null) {
-            params.setFeeTemplateName(request.getFeeTemplateName());
+        if (strategy.getFeeTemplateName() != null) {
+            params.setFeeTemplateName(strategy.getFeeTemplateName());
         }
-        if (request.getFeeMode() != null) {
-            params.setFeeMode(request.getFeeMode());
+        if (strategy.getFeeMode() != null) {
+            params.setFeeMode(strategy.getFeeMode());
         }
-        if (request.getFeeValue() != null) {
-            params.setFeeValue(request.getFeeValue());
+        if (strategy.getFeeValue() != null) {
+            params.setFeeValue(strategy.getFeeValue());
         }
         if (params.getRsiPeriod() == null) {
-            params.setRsiPeriod(request.getRsiPeriod());
+            params.setRsiPeriod(strategy.getRsiPeriod());
         }
         if (params.getRsiBuy() == null) {
-            params.setRsiBuy(request.getRsiBuy());
+            params.setRsiBuy(strategy.getRsiBuy());
         }
         if (params.getRsiSell() == null) {
-            params.setRsiSell(request.getRsiSell());
+            params.setRsiSell(strategy.getRsiSell());
         }
         if (params.getIndicators() == null) {
-            params.setIndicators(request.getIndicators());
+            params.setIndicators(strategy.getIndicators());
         }
         if (params.getEntry() == null) {
-            params.setEntry(request.getEntry());
+            params.setEntry(strategy.getEntry());
         }
         if (params.getExit() == null) {
-            params.setExit(request.getExit());
+            params.setExit(strategy.getExit());
         }
         if (params.getBuyPct() == null) {
-            params.setBuyPct(request.getBuyPct());
+            params.setBuyPct(strategy.getBuyPct());
         }
         if (params.getAddPct() == null) {
-            params.setAddPct(request.getAddPct());
+            params.setAddPct(strategy.getAddPct());
         }
         if (params.getSellPct() == null) {
-            params.setSellPct(request.getSellPct());
+            params.setSellPct(strategy.getSellPct());
         }
         if (params.getMaxPositionPct() == null) {
-            params.setMaxPositionPct(request.getMaxPositionPct());
+            params.setMaxPositionPct(strategy.getMaxPositionPct());
         }
         if (params.getStopLossPct() == null) {
-            params.setStopLossPct(request.getStopLossPct());
+            params.setStopLossPct(strategy.getStopLossPct());
         }
         if (params.getTakeProfitPct() == null) {
-            params.setTakeProfitPct(request.getTakeProfitPct());
+            params.setTakeProfitPct(strategy.getTakeProfitPct());
         }
         if (params.getTrailStopPct() == null) {
-            params.setTrailStopPct(request.getTrailStopPct());
+            params.setTrailStopPct(strategy.getTrailStopPct());
         }
         return params;
     }

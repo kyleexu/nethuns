@@ -105,11 +105,10 @@ class ReportCatalogTest {
 
     @Test
     void savesSummaryAndLoadsLiveChart() {
-        StrategyRun request = rsiRequest();
-        CompiledStrategy compiled = StrategyCompiler.compile(request, klines, ExecutorConfig.defaultConfig());
-        TradeRuntime runtime = new TradeRuntime(QQQ, compiled.getStrategy(), ExecutorConfig.defaultConfig(),
+        CompiledStrategy strategy = StrategyCompiler.compile(rsiRun(), klines, ExecutorConfig.defaultConfig());
+        TradeRuntime runtime = new TradeRuntime(QQQ, strategy.getStrategy(), ExecutorConfig.defaultConfig(),
                 BrokerFactory.createBacktest(QQQ, klines, new TradingConfig()));
-        catalog.save("job1", request, Period.D_1, compiled, feedAndStop(runtime, klines), klines);
+        catalog.save("job1", rsiRun(), Period.D_1, strategy.getName(), feedAndStop(runtime, klines), klines);
 
         ReportSummary saved = findReport(catalog.list(), "job1");
         assertEquals("QQQ", saved.getSymbol());
@@ -117,20 +116,19 @@ class ReportCatalogTest {
         Report payload = catalog.load("job1");
         assertEquals("QQQ", payload.getSymbol());
         assertEquals("RSI", payload.getStrategy());
-        assertEquals(strategy.getId(), payload.getParams().getStrategyId());
+        assertEquals(this.strategy.getId(), payload.getParams().getStrategyId());
         assertTrue(payload.getCandles().size() > 0);
         assertTrue(payload.getIndicators().size() > 0);
         assertTrue(payload.getEquity().size() > 0);
-        assertEquals(strategy.getId(), payload.getParams().getStrategyId());
+        assertEquals(this.strategy.getId(), payload.getParams().getStrategyId());
     }
 
     @Test
     void deletesDatabaseReport() {
-        StrategyRun request = rsiRequest();
-        CompiledStrategy compiled = StrategyCompiler.compile(request, klines, ExecutorConfig.defaultConfig());
-        TradeRuntime runtime = new TradeRuntime(QQQ, compiled.getStrategy(), ExecutorConfig.defaultConfig(),
+        CompiledStrategy strategy = StrategyCompiler.compile(rsiRun(), klines, ExecutorConfig.defaultConfig());
+        TradeRuntime runtime = new TradeRuntime(QQQ, strategy.getStrategy(), ExecutorConfig.defaultConfig(),
                 BrokerFactory.createBacktest(QQQ, klines, new TradingConfig()));
-        catalog.save("job1", request, Period.D_1, compiled, feedAndStop(runtime, klines), klines);
+        catalog.save("job1", rsiRun(), Period.D_1, strategy.getName(), feedAndStop(runtime, klines), klines);
         catalog.delete("job1");
         assertThrows(ReportNotFoundException.class, () -> catalog.load("job1"));
         assertThrows(ReportNotFoundException.class, () -> catalog.delete("job1"));
@@ -159,19 +157,19 @@ class ReportCatalogTest {
         throw new AssertionError("missing report " + id);
     }
 
-    private StrategyRun rsiRequest() {
-        StrategyRun request = new StrategyRun();
-        request.setSymbol("QQQ");
-        request.setPeriod("1d");
-        request.setStartDate("20240101");
-        request.setEndDate("20240120");
-        request.setStrategyId(strategy.getId());
-        strategies.applyTo(request);
-        request.setInitialBalance(DecimalUtils.of(10000));
-        request.setFeeTemplateId("us-default");
-        request.setFeeMode("RATE");
-        request.setFeeValue(DecimalUtils.of("0.001"));
-        return request;
+    private StrategyRun rsiRun() {
+        StrategyRun strategy = new StrategyRun();
+        strategy.setSymbol("QQQ");
+        strategy.setPeriod("1d");
+        strategy.setStartDate("20240101");
+        strategy.setEndDate("20240120");
+        strategy.setStrategyId(this.strategy.getId());
+        strategies.applyTo(strategy);
+        strategy.setInitialBalance(DecimalUtils.of(10000));
+        strategy.setFeeTemplateId("us-default");
+        strategy.setFeeMode("RATE");
+        strategy.setFeeValue(DecimalUtils.of("0.001"));
+        return strategy;
     }
 
     private static StrategyWriteRequest rsiStrategy() {
