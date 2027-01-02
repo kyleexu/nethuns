@@ -55,12 +55,12 @@ nethuns/
 #### ⚙️ Engine 模块
 - 技术指标计算与封装（价格、SMA、EMA、RSI、MACD、布林带、ATR、ADX、KDJ、CCI、OBV、ROC、Donchian、交叉指标）
 - 交易规则引擎（上穿、下穿、大于、小于、上升、下降，以及与或非组合）
-- Broker 接口与 LedgerBroker：策略与成交解耦
+- Broker 接口与 SimulatedBroker：策略与成交解耦
 - HTML 回测报告导出
-- 回测和模拟盘共用的 TradeRuntime
+- 回测执行引擎和仿真盘运行时
 
 #### 💹 Execution 模块
-- LedgerBroker：回测和模拟盘共用的本地账本成交
+- PaperBroker：本地账本仿真成交
 - BinanceBroker / FutuBroker：实盘执行占位，下单尚未实现
 - BrokerFactory：按执行源创建具体 Broker
 
@@ -186,7 +186,7 @@ public class RsiStrategy {
                 new RuleBasedTradingStrategy("RSI Strategy", buyRule, sellRule, config);
 
         TradeExecutor tradeExecutor = new TradeExecutor(klineMap, symbol, strategy, config);
-        tradeExecutor.execute();
+        TradeExecutor.processAndExport(tradeExecutor);
     }
 }
 ```

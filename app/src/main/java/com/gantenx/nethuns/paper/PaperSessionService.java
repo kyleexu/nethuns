@@ -29,12 +29,10 @@ import com.gantenx.nethuns.commons.utils.DateUtils;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.controller.IdResponse;
 import com.gantenx.nethuns.engine.broker.AccountSnapshot;
-import com.gantenx.nethuns.engine.broker.Broker;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.config.TradingConfig;
-import com.gantenx.nethuns.engine.exception.ExecutionException;
 import com.gantenx.nethuns.engine.executor.PaperLiveSession;
-import com.gantenx.nethuns.engine.executor.TradeRuntime;
+import com.gantenx.nethuns.engine.executor.PaperRuntime;
 import com.gantenx.nethuns.engine.export.ReportPayloadBuilder;
 import com.gantenx.nethuns.engine.model.Order;
 import com.gantenx.nethuns.engine.model.Position;
@@ -44,6 +42,7 @@ import com.gantenx.nethuns.engine.model.Trade;
 import com.gantenx.nethuns.engine.model.TradeRecord;
 import com.gantenx.nethuns.execution.BrokerFactory;
 import com.gantenx.nethuns.execution.ExecutionSource;
+import com.gantenx.nethuns.execution.paper.PaperBroker;
 import com.gantenx.nethuns.fee.FeeTemplate;
 import com.gantenx.nethuns.fee.FeeTemplateService;
 import com.gantenx.nethuns.strategy.SavedStrategy;
@@ -119,8 +118,8 @@ public class PaperSessionService {
         StrategyCompiler.applyRiskAndSize(request, config);
         BigDecimal addPct = DecimalUtils.of(config.getDefaultAddProportion().getValue());
         final CompiledStrategy compiled = StrategyCompiler.compile(request, liveBars, config);
-        Broker broker = BrokerFactory.createBarDriven(ExecutionSource.PAPER, trading);
-        TradeRuntime runtime = new TradeRuntime(symbol, compiled.getStrategy(), config, broker);
+        PaperBroker broker = (PaperBroker) BrokerFactory.createBarDriven(ExecutionSource.PAPER, trading);
+        PaperRuntime runtime = new PaperRuntime(symbol, compiled.getStrategy(), config, broker);
         final PaperLiveSession session = new PaperLiveSession(runtime, liveBars, new Runnable() {
             @Override
             public void run() {
@@ -172,7 +171,6 @@ public class PaperSessionService {
                 paper.worker.interrupt();
                 paper.worker = null;
             }
-            paper.session.getRuntime().stop();
             persist(paper, "STOPPED");
             live.remove(id);
             repository.markStopped(id);
@@ -300,14 +298,6 @@ public class PaperSessionService {
             try {
                 paper.session.ingest(fetchCompletedBars(paper.symbol, paper.period));
                 persist(paper, "RUNNING");
-                if (paper.session.getRuntime().isStopped()) {
-                    stop(paper.id);
-                    break;
-                }
-            } catch (ExecutionException e) {
-                log.error("PAPER live execution failed: {}", e.getMessage());
-                stop(paper.id);
-                break;
             } catch (RuntimeException e) {
                 log.warn("PAPER live poll failed, will retry: {}", e.getMessage());
             }
@@ -325,13 +315,6 @@ public class PaperSessionService {
 
     private PaperSession liveSnapshot(LivePaper paper, String status) {
         AccountSnapshot snapshot = paper.broker.snapshot(paper.symbol);
-        BigDecimal lastPrice = snapshot.getCurrentPrice(paper.symbol);
-        if ("STOPPED".equals(status)) {
-            TradeRecord stopped = paper.session.getRuntime().stop();
-            if (stopped.getStopPrice() != null && DecimalUtils.isPositive(stopped.getStopPrice())) {
-                lastPrice = stopped.getStopPrice();
-            }
-        }
         PaperSession body = new PaperSession();
         body.setId(paper.id);
         body.setStatus(status);
@@ -343,7 +326,7 @@ public class PaperSessionService {
         body.setPollSeconds(paper.pollSeconds);
         body.setBalance(paper.broker.getBalance());
         body.setQuantity(paper.broker.currentQuantity(paper.symbol));
-        body.setLastPrice(lastPrice);
+        body.setLastPrice(snapshot.getCurrentPrice(paper.symbol));
         body.setLastTimestamp(paper.session.getLastTimestamp());
         body.setStartedAt(paper.startedAt);
         body.setUpdatedAt(System.currentTimeMillis());
@@ -608,6 +591,6 @@ public class PaperSessionService {
         private volatile boolean running;
         private Thread worker;
         private PaperLiveSession session;
-        private Broker broker;
+        private PaperBroker broker;
     }
 }

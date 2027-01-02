@@ -10,9 +10,10 @@ import com.gantenx.nethuns.commons.enums.Proportion;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.engine.broker.Broker;
-import com.gantenx.nethuns.engine.broker.LedgerBroker;
+import com.gantenx.nethuns.engine.broker.SimulatedBroker;
 import com.gantenx.nethuns.execution.binance.BinanceBroker;
 import com.gantenx.nethuns.execution.futu.FutuBroker;
+import com.gantenx.nethuns.execution.paper.PaperBroker;
 
 class BrokerFactoryTest {
 
@@ -22,11 +23,11 @@ class BrokerFactoryTest {
 
     @Test
     void createsConfiguredExecutionSources() {
-        Map<Long, Candle> klines = new LinkedHashMap<Long, Candle>();
+        Map<Long, Candle> klines = new LinkedHashMap<>();
         klines.put(T1, new Candle(T1, 10L, 10L, 10L, 10L, 1L));
 
-        assertTrue(BrokerFactory.createBacktest(QQQ, klines) instanceof LedgerBroker);
-        assertTrue(BrokerFactory.createBarDriven(ExecutionSource.PAPER) instanceof LedgerBroker);
+        assertTrue(BrokerFactory.createBacktest(QQQ, klines) instanceof SimulatedBroker);
+        assertTrue(BrokerFactory.createBarDriven(ExecutionSource.PAPER) instanceof PaperBroker);
         assertTrue(BrokerFactory.createBarDriven(ExecutionSource.BINANCE) instanceof BinanceBroker);
         assertTrue(BrokerFactory.createBarDriven(ExecutionSource.FUTU) instanceof FutuBroker);
         assertEquals(ExecutionSource.PAPER, ExecutionSource.from("paper"));

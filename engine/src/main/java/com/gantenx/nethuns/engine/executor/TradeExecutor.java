@@ -1,15 +1,19 @@
 package com.gantenx.nethuns.engine.executor;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
+import com.gantenx.nethuns.engine.broker.AccountSnapshot;
 import com.gantenx.nethuns.engine.broker.Broker;
-import com.gantenx.nethuns.engine.broker.LedgerBroker;
+import com.gantenx.nethuns.engine.broker.SimulatedBroker;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
-import com.gantenx.nethuns.engine.config.TradingConfig;
 import com.gantenx.nethuns.engine.exception.ExecutionException;
+import com.gantenx.nethuns.engine.executor.strategy.TradingDecision;
 import com.gantenx.nethuns.engine.executor.strategy.TradingStrategy;
 import com.gantenx.nethuns.engine.model.TradeRecord;
 import lombok.extern.slf4j.Slf4j;
@@ -17,27 +21,33 @@ import lombok.extern.slf4j.Slf4j;
 import lombok.Getter;
 
 /**
- * 回测执行入口。内部把完整 K 线交给共用执行器。
+ * 交易执行器
+ * 负责策略回测执行
  */
 @Slf4j
 public class TradeExecutor {
 
+    private final Broker broker;
     @Getter
     private final TradingStrategy strategy;
     @Getter
     private final ExecutorConfig config;
+
     @Getter
     private final Symbol symbol;
     @Getter
     private final Map<Long, Candle> klineMap;
 
-    private final TradeRuntime runtime;
     private TradeRecord tradeRecord;
     @Getter
     private boolean executed = false;
+    @Getter
+    private final List<ExecutionDecision> decisions = new ArrayList<>();
 
     public TradeExecutor(Map<Long, Candle> klineMap, Symbol symbol, TradingStrategy strategy, ExecutorConfig config) {
-        this(klineMap, symbol, strategy, config, new LedgerBroker(new TradingConfig()));
+        this(klineMap, symbol, strategy, config,
+                new SimulatedBroker(klineMap.keySet().stream().sorted().collect(Collectors.toList()),
+                        Collections.singletonMap(symbol, klineMap)));
     }
 
     public TradeExecutor(Map<Long, Candle> klineMap, Symbol symbol, TradingStrategy strategy, ExecutorConfig config,
@@ -46,7 +56,8 @@ public class TradeExecutor {
         this.klineMap = klineMap;
         this.strategy = strategy;
         this.config = config;
-        this.runtime = new TradeRuntime(symbol, strategy, config, broker);
+        this.broker = broker;
+
         log.info("TradeExecutor initialized: strategy={}, symbol={}, broker={}, config={}", strategy.getName(), symbol,
                 broker.getClass().getSimpleName(), config);
     }
@@ -56,20 +67,97 @@ public class TradeExecutor {
             log.warn("Trade executor has already been executed, returning cached result");
             return tradeRecord;
         }
+
         log.info("Starting strategy execution: {}", strategy.getName());
+
         try {
-            this.tradeRecord = runtime.replay(klineMap);
+            executeTradeLoop();
+            strategy.cleanup(broker.snapshot(symbol), symbol);
+
+            this.tradeRecord = broker.exit();
             this.executed = true;
+
             log.info("Strategy execution completed successfully: {}", executionSummary());
+
             return tradeRecord;
+
         } catch (Exception e) {
             log.error("Strategy execution failed: {}", strategy.getName(), e);
             throw new ExecutionException("Strategy execution failed", e);
         }
     }
 
-    public List<ExecutionDecision> getDecisions() {
-        return runtime.getDecisions();
+    private void executeTradeLoop() {
+        int timeSteps = 0;
+        int tradeCount = 0;
+        int maxTrades = config.getMaxTradeCount();
+        Long signalTime = null;
+        boolean initialized = false;
+
+        while (broker.hasNext()) {
+            long currentTime = broker.next();
+            timeSteps++;
+
+            if (!initialized) {
+                strategy.initialize(broker.snapshot(symbol), symbol);
+                initialized = true;
+            }
+
+            if (maxTrades > 0 && tradeCount >= maxTrades) {
+                log.info("Reached maximum trade count limit: {}", maxTrades);
+                break;
+            }
+
+            if (signalTime == null) {
+                signalTime = currentTime;
+                continue;
+            }
+
+            try {
+                AccountSnapshot account = broker.snapshot(symbol);
+                TradingDecision decision = strategy.decide(account, symbol, signalTime);
+                decisions.add(new ExecutionDecision(signalTime, currentTime, decision));
+
+                if (executeDecision(decision)) {
+                    tradeCount++;
+                }
+
+                if (config.isVerboseLogging() && !decision.isHold()) {
+                    log.debug("Time: {}, Decision: {}, Balance: {}", currentTime, decision,
+                            DecimalUtils.plain(broker.getBalance()));
+                }
+
+            } catch (Exception e) {
+                log.warn("Error in trading decision at time {}: {}", currentTime, e.getMessage());
+            }
+
+            signalTime = currentTime;
+        }
+
+        log.info("Trade loop completed: {} time steps, {} trades executed", timeSteps, tradeCount);
+    }
+
+    private boolean executeDecision(TradingDecision decision) {
+        if (decision.isHold()) {
+            return false;
+        }
+
+        try {
+            if (decision.isBuy()) {
+                broker.buy(symbol, decision.getProportion());
+                log.debug("Executed BUY: {} - {}", decision.getProportion(), decision.getReason());
+                return true;
+            } else if (decision.isSell()) {
+                broker.sell(symbol, decision.getProportion());
+                log.debug("Executed SELL: {} - {}", decision.getProportion(), decision.getReason());
+                return true;
+            }
+        } catch (Exception e) {
+            log.error("Failed to execute decision: {}", decision, e);
+            throw e;
+        }
+
+        return false;
     }
 
     public TradeRecord getTradeRecord() {
@@ -89,4 +177,5 @@ public class TradeExecutor {
                 DecimalUtils.plain(DecimalUtils.percent(DecimalUtils.subtract(tradeRecord.getBalance(), tradeRecord.getInitialBalance()),
                         tradeRecord.getInitialBalance())));
     }
+
 }

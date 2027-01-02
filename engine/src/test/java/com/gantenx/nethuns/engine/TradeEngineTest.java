@@ -14,7 +14,7 @@ import com.gantenx.nethuns.engine.model.Order;
 import com.gantenx.nethuns.engine.model.Trade;
 import com.gantenx.nethuns.engine.model.TradeRecord;
 
-class AccountLedgerTest {
+class TradeEngineTest {
 
     private static final long DAY = 24L * 3600 * 1000;
     private static final long T1 = 1_704_067_200_000L;
@@ -23,7 +23,7 @@ class AccountLedgerTest {
 
     @Test
     void buyAndSellIncludeFeesInBalanceAndProfit() {
-        AccountLedger engine = newEngine(DecimalUtils.of(1000), DecimalUtils.of("0.001"));
+        TradeEngine engine = newEngine(DecimalUtils.of(1000), DecimalUtils.of("0.001"));
 
         engine.advance(QQQ, candle(T1, 100, 100));
         engine.buy(QQQ, DecimalUtils.ONE);
@@ -46,7 +46,7 @@ class AccountLedgerTest {
 
     @Test
     void sellDoesNotCreateOrderWhenThereIsNoPosition() {
-        AccountLedger engine = newEngine(DecimalUtils.of(1000), DecimalUtils.of("0.001"));
+        TradeEngine engine = newEngine(DecimalUtils.of(1000), DecimalUtils.of("0.001"));
         engine.advance(QQQ, candle(T1, 100, 100));
         engine.sell(QQQ, DecimalUtils.ONE);
 
@@ -57,7 +57,7 @@ class AccountLedgerTest {
 
     @Test
     void sellOrderQuantityMatchesActualFill() {
-        AccountLedger engine = newEngine(DecimalUtils.of(1000), DecimalUtils.ZERO);
+        TradeEngine engine = newEngine(DecimalUtils.of(1000), DecimalUtils.ZERO);
         engine.advance(QQQ, candle(T1, 100, 100));
         engine.buy(QQQ, DecimalUtils.of(2));
         engine.advance(QQQ, candle(T2, 110, 110));
@@ -70,8 +70,8 @@ class AccountLedgerTest {
         assertEquals(0, DecimalUtils.ZERO.compareTo(engine.getQuantity(QQQ)));
     }
 
-    private AccountLedger newEngine(BigDecimal initialBalance, BigDecimal feeRate) {
-        return new AccountLedger(new TradingConfig(initialBalance, FeeMode.RATE, feeRate, DecimalUtils.EPSILON));
+    private TradeEngine newEngine(BigDecimal initialBalance, BigDecimal feeRate) {
+        return new TradeEngine(new TradingConfig(initialBalance, FeeMode.RATE, feeRate, DecimalUtils.EPSILON));
     }
 
     private Candle candle(long timestamp, long open, long close) {

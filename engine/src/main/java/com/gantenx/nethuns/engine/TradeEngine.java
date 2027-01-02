@@ -1,9 +1,7 @@
 package com.gantenx.nethuns.engine;
 
 import java.math.BigDecimal;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import com.gantenx.nethuns.commons.enums.Proportion;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
@@ -22,7 +20,7 @@ import lombok.Getter;
 /**
  * 本地账本交易引擎。时间序列和 K 线随 {@link #advance} 追加，成交价使用当前 bar 开盘价。
  */
-public class AccountLedger {
+public class TradeEngine {
 
     private final TimeManager timeManager;
     private final BalanceManager balanceManager;
@@ -30,14 +28,13 @@ public class AccountLedger {
     private final MutableKlinePriceProvider priceProvider;
     private final PositionManager positionManager;
     private final OrderManager orderManager;
-    private final Map<Symbol, Candle> lastCandles = new HashMap<Symbol, Candle>();
     @Getter
     private final TradingConfig config;
 
     /**
      * 空账本。由调用方按 bar 推进。
      */
-    public AccountLedger(TradingConfig config) {
+    public TradeEngine(TradingConfig config) {
         this.config = config;
         this.timeManager = new TimeManager();
         this.balanceManager = new BalanceManager(config.getInitialBalance(), config.getEpsilon());
@@ -60,11 +57,9 @@ public class AccountLedger {
                 throw new IllegalArgumentException("Timestamps must be in ascending order");
             }
             priceProvider.put(symbol, candle);
-            lastCandles.put(symbol, candle);
             return candle.getTimestamp();
         }
         priceProvider.put(symbol, candle);
-        lastCandles.put(symbol, candle);
         timeManager.append(candle.getTimestamp());
         return timeManager.next();
     }
@@ -218,49 +213,30 @@ public class AccountLedger {
      * 结束交易，清仓并生成交易记录
      */
     public TradeRecord exit() {
+        // 清仓所有持仓
         for (Symbol symbol : positionManager.getHeldSymbols()) {
             sell(symbol, Proportion.PROPORTION_OF_100);
         }
-        return exportRecord();
-    }
 
-    /**
-     * 导出当前账本，不清仓。
-     */
-    public TradeRecord exportRecord() {
+        // 生成交易记录
         TradeRecord tradeRecord = new TradeRecord();
         tradeRecord.setBalance(balanceManager.getBalance());
-        tradeRecord.setCash(balanceManager.getBalance());
         tradeRecord.setInitialBalance(balanceManager.getInitialBalance());
         tradeRecord.setFeeCount(feeCalculator.getTotalFees());
         tradeRecord.setOrders(orderManager.getAllOrders());
-        tradeRecord.setRecords(orderManager.getAllTrades());
+
+        // 获取所有交易记录（从订单管理器中获取）
+        List<Trade> allTrades = orderManager.getAllTrades();
+        tradeRecord.setRecords(allTrades);
+
         return tradeRecord;
     }
 
     /**
-     * 获取当前价格。成交使用开盘价。
+     * 获取当前价格
      */
     public BigDecimal getCurrentPrice(Symbol symbol) {
         return priceProvider.getPrice(symbol, timeManager.getCurrentTimestamp());
-    }
-
-    /**
-     * 最近一次推进到该标的的收盘价。停止估值使用这个价格。
-     */
-    public BigDecimal getCurrentClose(Symbol symbol) {
-        Candle candle = lastCandles.get(symbol);
-        if (candle == null || candle.getClose() == null) {
-            throw new IllegalStateException("No close price for " + symbol);
-        }
-        return candle.getClose();
-    }
-
-    public BigDecimal estimateFee(BigDecimal quantity, BigDecimal price) {
-        if (quantity == null || DecimalUtils.le(quantity, DecimalUtils.ZERO)) {
-            return DecimalUtils.ZERO;
-        }
-        return feeCalculator.calculateFee(quantity, price);
     }
 
     /**
@@ -276,7 +252,7 @@ public class AccountLedger {
      */
     public String getStatistics() {
         return String.format(
-                "AccountLedger Statistics:\n" + "  %s\n" + "  %s\n" + "  %s\n" + "  %s\n" + "  %s\n"
+                "TradeEngine Statistics:\n" + "  %s\n" + "  %s\n" + "  %s\n" + "  %s\n" + "  %s\n"
                         + "  Progress: %s%%",
                 balanceManager.toString(), feeCalculator.toString(), positionManager.toString(),
                 orderManager.toString(), timeManager.toString(), DecimalUtils.plain(timeManager.getProgress()));

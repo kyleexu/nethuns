@@ -1,15 +1,11 @@
 package com.gantenx.nethuns.execution.live;
 
 import java.math.BigDecimal;
-import java.util.List;
 import com.gantenx.nethuns.commons.enums.Proportion;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.engine.broker.AccountSnapshot;
 import com.gantenx.nethuns.engine.broker.Broker;
-import com.gantenx.nethuns.engine.model.Order;
-import com.gantenx.nethuns.engine.model.Position;
-import com.gantenx.nethuns.engine.model.Trade;
 import com.gantenx.nethuns.engine.model.TradeRecord;
 
 /**
@@ -21,6 +17,16 @@ public abstract class UnimplementedLiveBroker implements Broker {
 
     protected UnimplementedLiveBroker(String venue) {
         this.venue = venue;
+    }
+
+    @Override
+    public boolean hasNext() {
+        return false;
+    }
+
+    @Override
+    public long next() {
+        throw unimplemented();
     }
 
     @Override
@@ -45,36 +51,6 @@ public abstract class UnimplementedLiveBroker implements Broker {
 
     @Override
     public BigDecimal getBalance() {
-        throw unimplemented();
-    }
-
-    @Override
-    public BigDecimal currentQuantity(Symbol symbol) {
-        throw unimplemented();
-    }
-
-    @Override
-    public List<Position> currentPositions(Symbol symbol) {
-        throw unimplemented();
-    }
-
-    @Override
-    public List<Order> currentOrders() {
-        throw unimplemented();
-    }
-
-    @Override
-    public List<Trade> currentTrades() {
-        throw unimplemented();
-    }
-
-    @Override
-    public BigDecimal getTotalFees() {
-        throw unimplemented();
-    }
-
-    @Override
-    public TradeRecord stop(Symbol symbol) {
         throw unimplemented();
     }
 

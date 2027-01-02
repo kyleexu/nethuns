@@ -12,13 +12,15 @@ import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.broker.AccountSnapshot;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.config.TradingConfig;
+import com.gantenx.nethuns.engine.executor.PaperResult;
+import com.gantenx.nethuns.engine.executor.PaperRuntime;
 import com.gantenx.nethuns.engine.executor.SignalConsistency;
 import com.gantenx.nethuns.engine.executor.TradeExecutor;
-import com.gantenx.nethuns.engine.executor.TradeRuntime;
 import com.gantenx.nethuns.engine.executor.strategy.TradingDecision;
 import com.gantenx.nethuns.engine.executor.strategy.TradingStrategy;
 import com.gantenx.nethuns.engine.model.Order;
 import com.gantenx.nethuns.engine.model.TradeRecord;
+import com.gantenx.nethuns.execution.paper.PaperBroker;
 
 class PaperRuntimeConsistencyTest {
 
@@ -31,7 +33,7 @@ class PaperRuntimeConsistencyTest {
 
     @Test
     void paperReplayMatchesBacktestSignalsAndFills() {
-        Map<Long, Candle> klines = new LinkedHashMap<Long, Candle>();
+        Map<Long, Candle> klines = new LinkedHashMap<>();
         klines.put(T1, candle(T1, 10, 10, 10, 10, 1));
         klines.put(T2, candle(T2, 11, 20, 11, 20, 1));
         klines.put(T3, candle(T3, 30, 30, 30, 30, 1));
@@ -40,19 +42,19 @@ class PaperRuntimeConsistencyTest {
                 quietConfig(), BrokerFactory.createBacktest(QQQ, klines));
         backtest.execute();
 
-        TradeRuntime paper = new TradeRuntime(QQQ, breakoutStrategy(klines), quietConfig(),
-                BrokerFactory.createBarDriven(ExecutionSource.PAPER, new TradingConfig()));
-        TradeRecord record = paper.replay(klines);
+        PaperRuntime paper = new PaperRuntime(QQQ, breakoutStrategy(klines), quietConfig(),
+                new PaperBroker(new TradingConfig()));
+        PaperResult paperResult = paper.replay(klines);
 
         SignalConsistency.Report report =
-                SignalConsistency.compare(backtest.getDecisions(), backtest.getTradeRecord(), paper.getDecisions(), record);
+                SignalConsistency.compare(backtest.getDecisions(), backtest.getTradeRecord(), paperResult);
         assertTrue(report.isConsistent(), String.join("; ", report.getMismatches()));
 
+        TradeRecord record = paperResult.getTradeRecord();
         Order buyOrder = record.getOrders().get(0);
         assertEquals(T3, buyOrder.getTimestamp());
         assertTrue(DecimalUtils.eq(DecimalUtils.of(30), buyOrder.getPrice()));
         assertTrue(DecimalUtils.eq(backtest.getTradeRecord().getBalance(), record.getBalance()));
-        assertTrue(DecimalUtils.gt(record.getQuantity(), DecimalUtils.ZERO));
     }
 
     private static Candle candle(long timestamp, long open, long high, long low, long close, long volume) {

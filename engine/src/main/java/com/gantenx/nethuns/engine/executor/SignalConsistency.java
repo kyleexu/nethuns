@@ -17,8 +17,9 @@ public final class SignalConsistency {
     private SignalConsistency() {}
 
     public static Report compare(List<ExecutionDecision> backtestDecisions, TradeRecord backtestRecord,
-            List<ExecutionDecision> paperDecisions, TradeRecord paperRecord) {
-        List<String> mismatches = new ArrayList<String>();
+            PaperResult paperResult) {
+        List<String> mismatches = new ArrayList<>();
+        List<ExecutionDecision> paperDecisions = paperResult.getDecisions();
         if (backtestDecisions.size() != paperDecisions.size()) {
             mismatches.add(String.format("decision count backtest=%d paper=%d", backtestDecisions.size(),
                     paperDecisions.size()));
@@ -35,7 +36,7 @@ public final class SignalConsistency {
         }
 
         List<Order> backtestOrders = backtestRecord.getOrders();
-        List<Order> paperOrders = paperRecord.getOrders();
+        List<Order> paperOrders = paperResult.getTradeRecord().getOrders();
         if (backtestOrders.size() != paperOrders.size()) {
             mismatches.add(String.format("order count backtest=%d paper=%d", backtestOrders.size(), paperOrders.size()));
         }
@@ -50,10 +51,10 @@ public final class SignalConsistency {
             }
         }
 
-        if (!DecimalUtils.near(backtestRecord.getBalance(), paperRecord.getBalance(), DecimalUtils.EPSILON)) {
+        if (!DecimalUtils.near(backtestRecord.getBalance(), paperResult.getTradeRecord().getBalance(), DecimalUtils.EPSILON)) {
             mismatches.add(String.format("final balance backtest=%s paper=%s",
                     DecimalUtils.plain(backtestRecord.getBalance()),
-                    DecimalUtils.plain(paperRecord.getBalance())));
+                    DecimalUtils.plain(paperResult.getTradeRecord().getBalance())));
         }
         return new Report(mismatches);
     }

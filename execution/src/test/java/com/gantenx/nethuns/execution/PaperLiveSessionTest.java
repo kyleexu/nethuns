@@ -13,7 +13,7 @@ import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.executor.PaperLiveSession;
-import com.gantenx.nethuns.engine.executor.TradeRuntime;
+import com.gantenx.nethuns.engine.executor.PaperRuntime;
 import com.gantenx.nethuns.engine.executor.strategy.RuleBasedTradingStrategy;
 import com.gantenx.nethuns.engine.indicator.RsiIndicator;
 import com.gantenx.nethuns.engine.rule.CrossedDownIndicatorRule;
@@ -40,8 +40,8 @@ class PaperLiveSessionTest {
         ExecutorConfig config = ExecutorConfig.defaultConfig().setAutoExport(false).setGenerateChart(false)
                 .setVerboseLogging(true);
         RuleBasedTradingStrategy strategy = new RuleBasedTradingStrategy("rsi-live", buyRule, sellRule, config);
-        TradeRuntime runtime =
-                new TradeRuntime(QQQ, strategy, config, BrokerFactory.createBarDriven(ExecutionSource.PAPER));
+        PaperRuntime runtime =
+                new PaperRuntime(QQQ, strategy, config, BrokerFactory.createBarDriven(ExecutionSource.PAPER));
         PaperLiveSession session = new PaperLiveSession(runtime, liveBars, () -> {
             rsi.refresh();
             buyRule.refresh();
