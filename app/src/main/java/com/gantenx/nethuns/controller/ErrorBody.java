@@ -1,10 +1,8 @@
 package com.gantenx.nethuns.controller;
 
-import lombok.Getter;
-import lombok.Setter;
+import lombok.Data;
 
-@Getter
-@Setter
+@Data
 public class ErrorBody {
 
     private String error;

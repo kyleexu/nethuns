@@ -3,11 +3,9 @@ package com.gantenx.nethuns.symbol;
 import java.util.ArrayList;
 import java.util.List;
 
-import lombok.Getter;
-import lombok.Setter;
+import lombok.Data;
 
-@Getter
-@Setter
+@Data
 public class ListedSymbol {
 
     private String symbol;

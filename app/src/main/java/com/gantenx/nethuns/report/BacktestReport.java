@@ -10,11 +10,9 @@ import com.gantenx.nethuns.engine.model.ReportOrder;
 import com.gantenx.nethuns.engine.model.ReportTrade;
 import com.gantenx.nethuns.engine.model.Summary;
 
-import lombok.Getter;
-import lombok.Setter;
+import lombok.Data;
 
-@Getter
-@Setter
+@Data
 public class BacktestReport {
 
     private String id;

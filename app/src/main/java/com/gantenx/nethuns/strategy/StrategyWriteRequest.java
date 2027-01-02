@@ -6,11 +6,9 @@ import java.util.List;
 import com.gantenx.nethuns.backtest.IndicatorSpec;
 import com.gantenx.nethuns.backtest.RuleSpec;
 
-import lombok.Getter;
-import lombok.Setter;
+import lombok.Data;
 
-@Getter
-@Setter
+@Data
 public class StrategyWriteRequest {
 
     private String name;

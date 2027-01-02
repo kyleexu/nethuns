@@ -4,17 +4,15 @@ import java.math.BigDecimal;
 import com.gantenx.nethuns.commons.enums.Proportion;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
 
-import lombok.Getter;
-import lombok.Setter;
+import lombok.Data;
 import lombok.experimental.Accessors;
 
 /**
  * 交易执行器配置
  * 定义交易执行的各种参数和策略配置
  */
-@Getter
-@Setter
 @Accessors(chain = true)
+@Data
 public class ExecutorConfig {
 
     // 默认买入比例

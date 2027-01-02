@@ -6,11 +6,9 @@ import com.gantenx.nethuns.commons.model.ChartCandle;
 import com.gantenx.nethuns.commons.model.IndicatorSeries;
 import com.gantenx.nethuns.engine.model.ReportOrder;
 
-import lombok.Getter;
-import lombok.Setter;
+import lombok.Data;
 
-@Getter
-@Setter
+@Data
 public class PaperChart {
 
     private String symbol;

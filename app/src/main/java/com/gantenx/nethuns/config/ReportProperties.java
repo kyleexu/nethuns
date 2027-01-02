@@ -2,6 +2,7 @@ package com.gantenx.nethuns.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
+import lombok.Data;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -25,8 +26,7 @@ public class ReportProperties {
      */
     private final Postgres postgres = new Postgres();
 
-    @Getter
-    @Setter
+    @Data
     public static class Postgres {
         private String url = "";
         private String username = "";

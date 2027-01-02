@@ -1,10 +1,8 @@
 package com.gantenx.nethuns.source.futu;
 
-import lombok.Getter;
-import lombok.Setter;
+import lombok.Data;
 
-@Getter
-@Setter
+@Data
 public class FutuKlineWatch {
 
     private String symbol;

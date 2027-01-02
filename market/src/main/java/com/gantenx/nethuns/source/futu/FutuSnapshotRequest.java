@@ -3,9 +3,9 @@ package com.gantenx.nethuns.source.futu;
 import java.util.ArrayList;
 import java.util.List;
 
-import lombok.Getter;
+import lombok.Data;
 
-@Getter
+@Data
 public class FutuSnapshotRequest {
 
     private List<String> code_list = new ArrayList<String>();

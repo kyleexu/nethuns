@@ -2,11 +2,9 @@ package com.gantenx.nethuns.source.binance.model;
 
 import java.util.List;
 
-import lombok.Getter;
-import lombok.Setter;
+import lombok.Data;
 
-@Getter
-@Setter
+@Data
 public class AccountInfo {
 
     private int makerCommission;
@@ -28,8 +26,7 @@ public class AccountInfo {
 
     // Inner classes for CommissionRates and Balance
 
-    @Getter
-    @Setter
+    @Data
     public static class CommissionRates {
         private String maker;
         private String taker;
@@ -38,8 +35,7 @@ public class AccountInfo {
 
     }
 
-    @Getter
-    @Setter
+    @Data
     public static class Balance {
         private String asset;
         private String free;

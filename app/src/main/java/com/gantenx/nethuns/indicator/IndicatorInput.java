@@ -1,10 +1,8 @@
 package com.gantenx.nethuns.indicator;
 
-import lombok.Getter;
-import lombok.Setter;
+import lombok.Data;
 
-@Getter
-@Setter
+@Data
 public class IndicatorInput {
 
     private String alias;

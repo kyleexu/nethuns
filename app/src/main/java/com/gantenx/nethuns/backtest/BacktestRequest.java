@@ -4,11 +4,9 @@ import java.math.BigDecimal;
 import java.util.List;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
 
-import lombok.Getter;
-import lombok.Setter;
+import lombok.Data;
 
-@Getter
-@Setter
+@Data
 public class BacktestRequest {
 
     private String symbol;

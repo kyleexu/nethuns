@@ -2,11 +2,9 @@ package com.gantenx.nethuns.fee;
 
 import java.math.BigDecimal;
 
-import lombok.Getter;
-import lombok.Setter;
+import lombok.Data;
 
-@Getter
-@Setter
+@Data
 public class FeeTemplate {
 
     private String id;

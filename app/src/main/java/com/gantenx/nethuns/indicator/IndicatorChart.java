@@ -4,11 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 import com.gantenx.nethuns.commons.model.IndicatorSeries;
 
-import lombok.Getter;
-import lombok.Setter;
+import lombok.Data;
 
-@Getter
-@Setter
+@Data
 public class IndicatorChart {
 
     private String id;

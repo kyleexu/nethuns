@@ -2,11 +2,9 @@ package com.gantenx.nethuns.backtest;
 
 import java.util.List;
 
-import lombok.Getter;
-import lombok.Setter;
+import lombok.Data;
 
-@Getter
-@Setter
+@Data
 public class RuleSpec {
 
     private String op;

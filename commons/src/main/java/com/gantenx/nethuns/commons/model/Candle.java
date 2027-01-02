@@ -3,11 +3,9 @@ package com.gantenx.nethuns.commons.model;
 import java.math.BigDecimal;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
 
-import lombok.Getter;
-import lombok.Setter;
+import lombok.Data;
 
-@Getter
-@Setter
+@Data
 public class Candle extends Time {
     private BigDecimal open;
     private BigDecimal high;

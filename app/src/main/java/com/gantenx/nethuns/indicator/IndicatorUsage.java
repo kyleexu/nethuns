@@ -3,9 +3,9 @@ package com.gantenx.nethuns.indicator;
 import java.util.ArrayList;
 import java.util.List;
 
-import lombok.Getter;
+import lombok.Data;
 
-@Getter
+@Data
 public class IndicatorUsage {
 
     private List<NamedItem> strategies = new ArrayList<NamedItem>();

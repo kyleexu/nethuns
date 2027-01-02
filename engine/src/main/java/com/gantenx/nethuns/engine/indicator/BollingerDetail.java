@@ -2,11 +2,9 @@ package com.gantenx.nethuns.engine.indicator;
 
 import java.math.BigDecimal;
 
-import lombok.Getter;
-import lombok.Setter;
+import lombok.Data;
 
-@Getter
-@Setter
+@Data
 public class BollingerDetail {
     private BigDecimal middle;
     private BigDecimal upper;

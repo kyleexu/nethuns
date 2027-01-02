@@ -2,17 +2,14 @@ package com.gantenx.nethuns.converter;
 
 import java.util.List;
 
-import lombok.Getter;
-import lombok.Setter;
+import lombok.Data;
 
-@Getter
-@Setter
+@Data
 public class OrderListResponse {
 
     private List<OrderList> orderLists;
 
-    @Getter
-    @Setter
+    @Data
     public static class OrderList {
         private long orderListId;
         private String contingencyType;
@@ -24,8 +21,7 @@ public class OrderListResponse {
         private List<Order> orders;
 
         // Order class
-        @Getter
-        @Setter
+        @Data
         public static class Order {
             private String symbol;
             private long orderId;

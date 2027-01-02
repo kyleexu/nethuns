@@ -1,10 +1,8 @@
 package com.gantenx.nethuns.commons.model;
 
-import lombok.Getter;
-import lombok.Setter;
+import lombok.Data;
 
-@Getter
-@Setter
+@Data
 public class Time {
 
     private long timestamp;

@@ -3,11 +3,9 @@ package com.gantenx.nethuns.engine.model;
 import java.math.BigDecimal;
 import java.util.List;
 
-import lombok.Getter;
-import lombok.Setter;
+import lombok.Data;
 
-@Getter
-@Setter
+@Data
 public class TradeRecord {
     private BigDecimal balance;
     private BigDecimal initialBalance;

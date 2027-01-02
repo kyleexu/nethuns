@@ -2,11 +2,9 @@ package com.gantenx.nethuns.engine.model;
 
 import java.math.BigDecimal;
 
-import lombok.Getter;
-import lombok.Setter;
+import lombok.Data;
 
-@Getter
-@Setter
+@Data
 public class ReportOrder {
 
     private long t;

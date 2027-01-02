@@ -3,11 +3,9 @@ package com.gantenx.nethuns.engine.model;
 import java.math.BigDecimal;
 import com.gantenx.nethuns.commons.enums.Symbol;
 
-import lombok.Getter;
-import lombok.Setter;
+import lombok.Data;
 
-@Getter
-@Setter
+@Data
 public class ProfitRate {
     private Symbol symbol;
     private BigDecimal startPrice;
