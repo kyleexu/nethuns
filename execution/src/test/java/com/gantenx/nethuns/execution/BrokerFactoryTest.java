@@ -1,6 +1,7 @@
 package com.gantenx.nethuns.execution;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.LinkedHashMap;
@@ -10,10 +11,9 @@ import com.gantenx.nethuns.commons.enums.Proportion;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.engine.broker.Broker;
-import com.gantenx.nethuns.engine.broker.SimulatedBroker;
+import com.gantenx.nethuns.engine.broker.LedgerBroker;
 import com.gantenx.nethuns.execution.binance.BinanceBroker;
 import com.gantenx.nethuns.execution.futu.FutuBroker;
-import com.gantenx.nethuns.execution.paper.PaperBroker;
 
 class BrokerFactoryTest {
 
@@ -26,8 +26,14 @@ class BrokerFactoryTest {
         Map<Long, Candle> klines = new LinkedHashMap<>();
         klines.put(T1, new Candle(T1, 10L, 10L, 10L, 10L, 1L));
 
-        assertTrue(BrokerFactory.createBacktest(QQQ, klines) instanceof SimulatedBroker);
-        assertTrue(BrokerFactory.createBarDriven(ExecutionSource.PAPER) instanceof PaperBroker);
+        Broker backtest = BrokerFactory.createBacktest(QQQ, klines);
+        Broker paper = BrokerFactory.createBarDriven(ExecutionSource.PAPER);
+        assertTrue(backtest instanceof LedgerBroker);
+        assertTrue(paper instanceof LedgerBroker);
+        assertTrue(backtest.hasNext());
+        assertEquals(T1, backtest.next());
+        assertFalse(backtest.hasNext());
+        paper.advance(QQQ, klines.get(T1));
         assertTrue(BrokerFactory.createBarDriven(ExecutionSource.BINANCE) instanceof BinanceBroker);
         assertTrue(BrokerFactory.createBarDriven(ExecutionSource.FUTU) instanceof FutuBroker);
         assertEquals(ExecutionSource.PAPER, ExecutionSource.from("paper"));

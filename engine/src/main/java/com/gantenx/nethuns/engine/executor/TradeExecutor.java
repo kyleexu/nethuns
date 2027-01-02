@@ -10,7 +10,7 @@ import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.broker.AccountSnapshot;
 import com.gantenx.nethuns.engine.broker.Broker;
-import com.gantenx.nethuns.engine.broker.SimulatedBroker;
+import com.gantenx.nethuns.engine.broker.LedgerBroker;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.exception.ExecutionException;
 import com.gantenx.nethuns.engine.executor.strategy.TradingDecision;
@@ -46,7 +46,7 @@ public class TradeExecutor {
 
     public TradeExecutor(Map<Long, Candle> klineMap, Symbol symbol, TradingStrategy strategy, ExecutorConfig config) {
         this(klineMap, symbol, strategy, config,
-                new SimulatedBroker(klineMap.keySet().stream().sorted().collect(Collectors.toList()),
+                new LedgerBroker(klineMap.keySet().stream().sorted().collect(Collectors.toList()),
                         Collections.singletonMap(symbol, klineMap)));
     }
 
