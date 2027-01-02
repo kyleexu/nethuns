@@ -27,6 +27,7 @@ import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.config.DatabaseConfig;
 import com.gantenx.nethuns.config.TestDatabase;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
+import com.gantenx.nethuns.engine.config.TradingConfig;
 import com.gantenx.nethuns.engine.executor.TradeRuntime;
 import com.gantenx.nethuns.engine.model.TradeRecord;
 import com.gantenx.nethuns.execution.BrokerFactory;
@@ -40,7 +41,6 @@ import com.gantenx.nethuns.symbol.SymbolCatalog;
 import com.gantenx.nethuns.symbol.SymbolRepository;
 import com.gantenx.nethuns.backtest.IndicatorSpec;
 import com.gantenx.nethuns.backtest.RuleSpec;
-import java.util.ArrayList;
 
 class ReportCatalogTest {
 
@@ -107,7 +107,7 @@ class ReportCatalogTest {
         BacktestRequest request = rsiRequest();
         CompiledStrategy compiled = StrategyCompiler.compile(request, klines, ExecutorConfig.defaultConfig());
         TradeRuntime runtime = new TradeRuntime(QQQ, compiled.getStrategy(), ExecutorConfig.defaultConfig(),
-                BrokerFactory.createBacktest(QQQ, klines));
+                BrokerFactory.createBacktest(QQQ, klines, new TradingConfig()));
         catalog.save("job1", request, Period.D_1, compiled, feedAndStop(runtime, klines), klines);
 
         ReportSummary saved = findReport(catalog.list(), "job1");
@@ -128,7 +128,7 @@ class ReportCatalogTest {
         BacktestRequest request = rsiRequest();
         CompiledStrategy compiled = StrategyCompiler.compile(request, klines, ExecutorConfig.defaultConfig());
         TradeRuntime runtime = new TradeRuntime(QQQ, compiled.getStrategy(), ExecutorConfig.defaultConfig(),
-                BrokerFactory.createBacktest(QQQ, klines));
+                BrokerFactory.createBacktest(QQQ, klines, new TradingConfig()));
         catalog.save("job1", request, Period.D_1, compiled, feedAndStop(runtime, klines), klines);
         catalog.delete("job1");
         assertThrows(ReportNotFoundException.class, () -> catalog.load("job1"));

@@ -16,10 +16,6 @@ public final class BrokerFactory {
 
     private BrokerFactory() {}
 
-    public static Broker createBacktest(Symbol symbol, Map<Long, Candle> klineMap) {
-        return createBacktest(symbol, klineMap, new TradingConfig());
-    }
-
     public static Broker createBacktest(Symbol symbol, Map<Long, Candle> klineMap, TradingConfig config) {
         if (symbol == null) {
             throw new IllegalArgumentException("Symbol is required");
@@ -28,10 +24,6 @@ public final class BrokerFactory {
             throw new IllegalArgumentException("Kline map cannot be null or empty");
         }
         return new LedgerBroker(config == null ? new TradingConfig() : config);
-    }
-
-    public static Broker createBarDriven(ExecutionSource source) {
-        return createBarDriven(source, new TradingConfig());
     }
 
     public static Broker createBarDriven(ExecutionSource source, TradingConfig config) {

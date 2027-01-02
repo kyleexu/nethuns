@@ -12,6 +12,7 @@ import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DateUtils;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
+import com.gantenx.nethuns.engine.config.TradingConfig;
 import com.gantenx.nethuns.engine.executor.SignalConsistency;
 import com.gantenx.nethuns.engine.executor.TradeRuntime;
 import com.gantenx.nethuns.engine.model.TradeRecord;
@@ -38,12 +39,12 @@ class SavedStrategyPaperConsistencyTest {
 
         CompiledStrategy backtestCompiled = StrategyCompiler.compile(request, klines, config);
         TradeRuntime backtest = new TradeRuntime(QQQ, backtestCompiled.getStrategy(), config,
-                BrokerFactory.createBacktest(QQQ, klines));
+                BrokerFactory.createBacktest(QQQ, klines, new TradingConfig()));
         TradeRecord backtestRecord = feedAndStop(backtest, klines);
 
         CompiledStrategy paperCompiled = StrategyCompiler.compile(request, klines, config);
         TradeRuntime paper = new TradeRuntime(QQQ, paperCompiled.getStrategy(), config,
-                BrokerFactory.createBarDriven(ExecutionSource.PAPER));
+                BrokerFactory.createBarDriven(ExecutionSource.PAPER, new TradingConfig()));
         TradeRecord paperRecord = feedAndStop(paper, klines);
 
         SignalConsistency.Report report =

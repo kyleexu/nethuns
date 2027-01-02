@@ -14,6 +14,7 @@ import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.broker.AccountSnapshot;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
+import com.gantenx.nethuns.engine.config.TradingConfig;
 import com.gantenx.nethuns.engine.executor.PaperLiveSession;
 import com.gantenx.nethuns.engine.executor.TradeRuntime;
 import com.gantenx.nethuns.engine.executor.strategy.RuleBasedTradingStrategy;
@@ -44,7 +45,8 @@ class PaperLiveSessionTest {
         ExecutorConfig config = ExecutorConfig.defaultConfig().setVerboseLogging(true);
         RuleBasedTradingStrategy strategy = new RuleBasedTradingStrategy("rsi-live", buyRule, sellRule, config);
         TradeRuntime runtime =
-                new TradeRuntime(QQQ, strategy, config, BrokerFactory.createBarDriven(ExecutionSource.PAPER));
+                new TradeRuntime(QQQ, strategy, config,
+                        BrokerFactory.createBarDriven(ExecutionSource.PAPER, new TradingConfig()));
         PaperLiveSession session = new PaperLiveSession(runtime, liveBars, () -> {
             rsi.refresh();
             buyRule.refresh();
@@ -84,7 +86,8 @@ class PaperLiveSessionTest {
                 new CrossedDownIndicatorRule(new RsiIndicator(liveBars), DecimalUtils.of(30)),
                 new CrossedUpIndicatorRule(new RsiIndicator(liveBars), DecimalUtils.of(70)), config);
         TradeRuntime runtime =
-                new TradeRuntime(QQQ, strategy, config, BrokerFactory.createBarDriven(ExecutionSource.PAPER));
+                new TradeRuntime(QQQ, strategy, config,
+                        BrokerFactory.createBarDriven(ExecutionSource.PAPER, new TradingConfig()));
         PaperLiveSession session = new PaperLiveSession(runtime, liveBars, () -> {
         });
         session.warmup();
@@ -110,7 +113,7 @@ class PaperLiveSessionTest {
                 DecimalUtils.ONE));
         ExecutorConfig config = ExecutorConfig.defaultConfig().setVerboseLogging(true).setMaxTradeCount(1);
         TradeRuntime runtime = new TradeRuntime(QQQ, new AlwaysBuyStrategy(), config,
-                BrokerFactory.createBarDriven(ExecutionSource.PAPER));
+                BrokerFactory.createBarDriven(ExecutionSource.PAPER, new TradingConfig()));
         PaperLiveSession session = new PaperLiveSession(runtime, liveBars, () -> {
         });
         session.warmup();

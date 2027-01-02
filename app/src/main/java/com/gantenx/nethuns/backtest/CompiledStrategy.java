@@ -21,11 +21,6 @@ public class CompiledStrategy {
     private final Runnable refresh;
 
     public CompiledStrategy(String name, RuleBasedTradingStrategy strategy,
-            Map<String, Map<Long, BigDecimal>> chartIndicators, ReportParams params) {
-        this(name, strategy, chartIndicators, params, null);
-    }
-
-    public CompiledStrategy(String name, RuleBasedTradingStrategy strategy,
             Map<String, Map<Long, BigDecimal>> chartIndicators, ReportParams params, Runnable refresh) {
         this.name = name;
         this.strategy = strategy;

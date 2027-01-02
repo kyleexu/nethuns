@@ -15,8 +15,6 @@ import com.gantenx.nethuns.engine.model.TradeRecord;
 import com.gantenx.nethuns.engine.provider.MutableKlinePriceProvider;
 import com.gantenx.nethuns.engine.result.SellResult;
 
-import lombok.Getter;
-
 /**
  * 本地账本交易引擎。时间序列和 K 线随 {@link #advance} 追加，成交价使用当前 bar 开盘价。
  */
@@ -28,14 +26,11 @@ public class AccountLedger {
     private final MutableKlinePriceProvider priceProvider;
     private final PositionManager positionManager;
     private final OrderManager orderManager;
-    @Getter
-    private final TradingConfig config;
 
     /**
      * 空账本。由调用方按 bar 推进。
      */
     public AccountLedger(TradingConfig config) {
-        this.config = config;
         this.timeManager = new TimeManager();
         this.balanceManager = new BalanceManager(config.getInitialBalance(), config.getEpsilon());
         this.feeCalculator = new FeeCalculator(config);

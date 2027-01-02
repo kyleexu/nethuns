@@ -38,7 +38,7 @@ class PaperRuntimeConsistencyTest {
         klines.put(T3, candle(T3, 30, 30, 30, 30, 1));
 
         TradeRuntime backtest = new TradeRuntime(QQQ, breakoutStrategy(klines), quietConfig(),
-                BrokerFactory.createBacktest(QQQ, klines));
+                BrokerFactory.createBacktest(QQQ, klines, new TradingConfig()));
         TradeRecord backtestRecord = feedAndStop(backtest, klines);
 
         TradeRuntime paper = new TradeRuntime(QQQ, breakoutStrategy(klines), quietConfig(),

@@ -65,7 +65,7 @@ nethuns/
 
 #### 🎯 App 模块
 - Spring Boot 应用程序入口
-- 读取 `NETHUNS_EXECUTION` 并注入对应执行器
+- 读取 `NETHUNS_EXECUTION`，由 `GET /api/execution` 报告当前执行源
 - 具体交易策略实现
 - REST API 控制器
 - 应用配置和日志
@@ -202,7 +202,7 @@ public class RsiStrategy {
 
 ### RSI 仿真盘
 
-运行 `app` 模块中的 `RsiPaperStrategy`。它会拉取 QQQ 真实行情和最新价，按 `NETHUNS_EXECUTION` 选择执行源；未配置时默认 `paper`，用本地账本记账，再和回测的信号、订单、期末资金比对。仿真盘不会向 Futu 或 Binance 下单。加上 `live` 参数时，会先用最近已收盘日线预热本地账户，然后持续轮询；每出现一根新的已收盘日线，就按同样的“上一根收盘出信号、当前开盘成交”规则推进。可选第二个参数是轮询秒数，默认 60。`binance` 和 `futu` 目前只会选中对应执行器，真正下单仍会失败。
+通过 `POST /api/papers` 启动仿真盘。服务拉取该标的已收盘 K 线预热本地账本，再按轮询间隔推进新的已收盘 bar，规则仍是上一根收盘出信号、当前开盘成交。仿真盘不会向 Futu 或 Binance 下单。`binance` 和 `futu` 目前只会选中对应执行器，真正下单仍会失败。
 
 ### 实时数据获取
 
@@ -257,7 +257,7 @@ FUTU_AUTYPE=0
 NETHUNS_EXECUTION=paper
 ```
 
-可选值：`backtest`、`paper`、`binance`、`futu`。`RsiPaperStrategy` 未配置时默认 `paper`。`binance` / `futu` 实盘下单尚未实现。
+可选值：`backtest`、`paper`、`binance`、`futu`。未配置时 `GET /api/execution` 默认报告 `paper`。回测和仿真盘实际下单走本地 `LedgerBroker`。`binance` / `futu` 实盘下单尚未实现。
 
 ### 性能参数
 

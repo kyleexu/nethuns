@@ -11,6 +11,7 @@ import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.engine.broker.Broker;
 import com.gantenx.nethuns.engine.broker.LedgerBroker;
+import com.gantenx.nethuns.engine.config.TradingConfig;
 import com.gantenx.nethuns.execution.binance.BinanceBroker;
 import com.gantenx.nethuns.execution.futu.FutuBroker;
 
@@ -25,21 +26,22 @@ class BrokerFactoryTest {
         Map<Long, Candle> klines = new LinkedHashMap<>();
         klines.put(T1, new Candle(T1, 10L, 10L, 10L, 10L, 1L));
 
-        Broker backtest = BrokerFactory.createBacktest(QQQ, klines);
-        Broker paper = BrokerFactory.createBarDriven(ExecutionSource.PAPER);
+        TradingConfig trading = new TradingConfig();
+        Broker backtest = BrokerFactory.createBacktest(QQQ, klines, trading);
+        Broker paper = BrokerFactory.createBarDriven(ExecutionSource.PAPER, trading);
         assertTrue(backtest instanceof LedgerBroker);
         assertTrue(paper instanceof LedgerBroker);
         backtest.advance(QQQ, klines.get(T1));
         paper.advance(QQQ, klines.get(T1));
-        assertTrue(BrokerFactory.createBarDriven(ExecutionSource.BINANCE) instanceof BinanceBroker);
-        assertTrue(BrokerFactory.createBarDriven(ExecutionSource.FUTU) instanceof FutuBroker);
+        assertTrue(BrokerFactory.createBarDriven(ExecutionSource.BINANCE, trading) instanceof BinanceBroker);
+        assertTrue(BrokerFactory.createBarDriven(ExecutionSource.FUTU, trading) instanceof FutuBroker);
         assertEquals(ExecutionSource.PAPER, ExecutionSource.from("paper"));
     }
 
     @Test
     void liveBrokersRefuseOrdersUntilImplemented() {
-        Broker binance = BrokerFactory.createBarDriven(ExecutionSource.BINANCE);
-        Broker futu = BrokerFactory.createBarDriven(ExecutionSource.FUTU);
+        Broker binance = BrokerFactory.createBarDriven(ExecutionSource.BINANCE, new TradingConfig());
+        Broker futu = BrokerFactory.createBarDriven(ExecutionSource.FUTU, new TradingConfig());
         Candle candle = new Candle(T1, 10L, 10L, 10L, 10L, 1L);
 
         UnsupportedOperationException binanceError = assertThrows(UnsupportedOperationException.class,
