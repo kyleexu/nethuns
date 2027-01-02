@@ -47,10 +47,6 @@ public class TradingConfig {
         this.epsilon = epsilon;
     }
 
-    public BigDecimal getFeeRate() {
-        return feeMode == FeeMode.RATE ? feeValue : DecimalUtils.ZERO;
-    }
-
     @Override
     public String toString() {
         return String.format("TradingConfig{initialBalance=%s, feeMode=%s, feeValue=%s, epsilon=%s}",

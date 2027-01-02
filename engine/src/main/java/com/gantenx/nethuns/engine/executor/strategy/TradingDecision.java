@@ -83,14 +83,6 @@ public class TradingDecision {
         return action == Action.HOLD;
     }
 
-    public boolean isHighConfidence() {
-        return DecimalUtils.ge(confidence, DecimalUtils.of("0.8"));
-    }
-
-    public boolean isLowConfidence() {
-        return DecimalUtils.le(confidence, DecimalUtils.of("0.3"));
-    }
-
     @Override
     public String toString() {
         if (isHold()) {

@@ -69,10 +69,6 @@ public class FeeCalculator {
         totalFees = DecimalUtils.add(totalFees, fee);
     }
 
-    public BigDecimal getFeeRate() {
-        return feeMode == FeeMode.RATE ? feeValue : DecimalUtils.ZERO;
-    }
-
     private void validateQuantityAndPrice(BigDecimal quantity, BigDecimal price) {
         if (quantity == null || DecimalUtils.isNegative(quantity)) {
             throw new IllegalArgumentException("Quantity cannot be negative: " + quantity);

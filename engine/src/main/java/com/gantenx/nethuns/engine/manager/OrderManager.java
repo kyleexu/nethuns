@@ -3,7 +3,6 @@ package com.gantenx.nethuns.engine.manager;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 import com.gantenx.nethuns.commons.enums.Side;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
@@ -57,7 +56,7 @@ public class OrderManager {
      * @param timestamp 时间戳
      * @return 新创建的订单
      */
-    public Order createOrder(Symbol symbol, Side side, BigDecimal quantity, BigDecimal price, long timestamp) {
+    private Order createOrder(Symbol symbol, Side side, BigDecimal quantity, BigDecimal price, long timestamp) {
         validateOrderParameters(symbol, side, quantity, price, timestamp);
 
         long orderId = generateOrderId();
@@ -74,80 +73,6 @@ public class OrderManager {
      */
     public List<Order> getAllOrders() {
         return new ArrayList<>(orders);
-    }
-
-    /**
-     * 获取指定标的的所有订单
-     *
-     * @param symbol 交易标的
-     * @return 订单列表
-     */
-    public List<Order> getOrdersBySymbol(Symbol symbol) {
-        if (symbol == null) {
-            return new ArrayList<>();
-        }
-
-        return orders.stream().filter(order -> symbol.equals(order.getSymbol())).collect(Collectors.toList());
-    }
-
-    /**
-     * 获取指定方向的所有订单
-     *
-     * @param side 买卖方向
-     * @return 订单列表
-     */
-    public List<Order> getOrdersBySide(Side side) {
-        if (side == null) {
-            return new ArrayList<>();
-        }
-
-        return orders.stream().filter(order -> side.equals(order.getType())).collect(Collectors.toList());
-    }
-
-    /**
-     * 根据订单ID查找订单
-     *
-     * @param orderId 订单ID
-     * @return 订单，如果未找到返回null
-     */
-    public Order getOrderById(long orderId) {
-        return orders.stream().filter(order -> order.getOrderId() == orderId).findFirst().orElse(null);
-    }
-
-    /**
-     * 获取订单总数
-     *
-     * @return 订单总数
-     */
-    public int getTotalOrderCount() {
-        return orders.size();
-    }
-
-    /**
-     * 获取买入订单数量
-     *
-     * @return 买入订单数量
-     */
-    public int getBuyOrderCount() {
-        return (int) orders.stream().filter(order -> Side.BUY.equals(order.getType())).count();
-    }
-
-    /**
-     * 获取卖出订单数量
-     *
-     * @return 卖出订单数量
-     */
-    public int getSellOrderCount() {
-        return (int) orders.stream().filter(order -> Side.SELL.equals(order.getType())).count();
-    }
-
-    /**
-     * 获取交易的标的列表
-     *
-     * @return 标的列表
-     */
-    public List<Symbol> getTradedSymbols() {
-        return orders.stream().map(Order::getSymbol).distinct().collect(Collectors.toList());
     }
 
     /**
@@ -185,13 +110,6 @@ public class OrderManager {
     }
 
     /**
-     * 获取交易记录总数
-     */
-    public int getTradeCount() {
-        return trades.size();
-    }
-
-    /**
      * 生成新的订单ID
      *
      * @return 新的订单ID
@@ -224,7 +142,6 @@ public class OrderManager {
 
     @Override
     public String toString() {
-        return String.format("OrderManager{totalOrders=%d, buyOrders=%d, sellOrders=%d, symbols=%d}",
-                getTotalOrderCount(), getBuyOrderCount(), getSellOrderCount(), getTradedSymbols().size());
+        return String.format("OrderManager{totalOrders=%d, trades=%d}", orders.size(), trades.size());
     }
 }

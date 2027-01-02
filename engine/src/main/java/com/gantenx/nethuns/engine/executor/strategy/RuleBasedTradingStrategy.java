@@ -163,12 +163,4 @@ public class RuleBasedTradingStrategy implements TradingStrategy {
         return TradingDecision.hold("Within stop loss/take profit range");
     }
 
-    @Override
-    public String getDescription() {
-        return String.format(
-                "%s with entry rule and exit rule, stopLoss=%s%%, takeProfit=%s%%, trailStop=%s%%, maxPosition=%s%%",
-                name, DecimalUtils.plain(config.getStopLossPercentage()), DecimalUtils.plain(config.getTakeProfitPercentage()),
-                DecimalUtils.plain(config.getTrailStopPercentage()), DecimalUtils.plain(config.getMaxPositionPercentage()));
-    }
-
 }

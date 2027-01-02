@@ -37,7 +37,7 @@ public class TimeManager {
      *
      * @return true如果还有下一个周期
      */
-    public boolean hasNext() {
+    private boolean hasNext() {
         return currentIndex + 1 < timestamps.size();
     }
 

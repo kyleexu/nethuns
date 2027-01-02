@@ -66,8 +66,6 @@ public class AccountLedger {
      * @param proportion 买入比例
      */
     public void buy(Symbol symbol, Proportion proportion) {
-        validateTrading();
-
         BigDecimal amount = DecimalUtils.divide(DecimalUtils.multiply(balanceManager.getBalance(), DecimalUtils.of(proportion.getValue())),
                 DecimalUtils.HUNDRED);
         BigDecimal price = getCurrentPrice(symbol);
@@ -83,8 +81,6 @@ public class AccountLedger {
      * @param quantity 买入数量
      */
     public void buy(Symbol symbol, BigDecimal quantity) {
-        validateTrading();
-
         if (quantity == null || DecimalUtils.le(quantity, DecimalUtils.ZERO)) {
             return;
         }
@@ -110,8 +106,6 @@ public class AccountLedger {
      * @param proportion 卖出比例
      */
     public void sell(Symbol symbol, Proportion proportion) {
-        validateTrading();
-
         BigDecimal totalQuantity = positionManager.getTotalQuantity(symbol);
         if (DecimalUtils.le(totalQuantity, DecimalUtils.ZERO)) {
             return;
@@ -129,8 +123,6 @@ public class AccountLedger {
      * @param quantity 卖出数量
      */
     public void sell(Symbol symbol, BigDecimal quantity) {
-        validateTrading();
-
         if (quantity == null || DecimalUtils.le(quantity, DecimalUtils.ZERO)) {
             return;
         }
@@ -247,13 +239,5 @@ public class AccountLedger {
      */
     public BigDecimal getCurrentPrice(Symbol symbol) {
         return priceProvider.getPrice(symbol, timeManager.getCurrentTimestamp());
-    }
-
-    /**
-     * 验证交易状态
-     */
-    private void validateTrading() {
-        // 这里可以添加交易前的验证逻辑
-        // 例如检查是否在交易时间内等
     }
 }

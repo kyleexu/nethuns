@@ -9,7 +9,7 @@ import com.gantenx.nethuns.commons.utils.DateUtils;
 /**
  * 可追加的 K 线价格源。仿真盘按新 bar 推进时使用，成交价仍取当前 bar 开盘价。
  */
-public class MutableKlinePriceProvider implements PriceProvider {
+public class MutableKlinePriceProvider {
 
     private final Map<Symbol, Map<Long, Candle>> klineMap = new HashMap<>();
 
@@ -28,7 +28,6 @@ public class MutableKlinePriceProvider implements PriceProvider {
         symbolKlines.put(candle.getTimestamp(), candle);
     }
 
-    @Override
     public java.math.BigDecimal getPrice(Symbol symbol, long timestamp) {
         if (symbol == null) {
             throw new IllegalArgumentException("Symbol cannot be null");
@@ -61,7 +60,6 @@ public class MutableKlinePriceProvider implements PriceProvider {
         return candle.getClose();
     }
 
-    @Override
     public boolean hasPrice(Symbol symbol, long timestamp) {
         if (symbol == null) {
             return false;

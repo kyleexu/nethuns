@@ -97,21 +97,6 @@ public class PositionManager {
      * @param sellPrice     卖出价格
      * @param sellOrderId   卖出订单ID
      * @param timestamp     卖出时间戳
-     * @return 卖出结果
-     */
-    public SellResult sellQuantity(Symbol symbol, BigDecimal sellQuantity, BigDecimal sellPrice, long sellOrderId,
-            long timestamp) {
-        return sellQuantity(symbol, sellQuantity, sellPrice, sellOrderId, timestamp, DecimalUtils.ZERO);
-    }
-
-    /**
-     * 卖出指定数量的仓位
-     *
-     * @param symbol        交易标的
-     * @param sellQuantity  卖出数量
-     * @param sellPrice     卖出价格
-     * @param sellOrderId   卖出订单ID
-     * @param timestamp     卖出时间戳
      * @param sellFee       本笔卖出手续费
      * @return 卖出结果
      */

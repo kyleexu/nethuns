@@ -2,7 +2,6 @@ package com.gantenx.nethuns.engine.model;
 
 import java.math.BigDecimal;
 import java.util.List;
-import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
 
@@ -58,33 +57,5 @@ public class Position {
         }
 
         return DecimalUtils.isPositive(totalQuantity) ? DecimalUtils.divide(totalValue, totalQuantity) : DecimalUtils.ZERO;
-    }
-
-    /**
-     * 计算平均持仓天数
-     *
-     * @param positionList 持仓列表
-     * @param timestamp    当前时间戳
-     * @return 平均持仓天数，如果没有持仓返回0
-     */
-    public static BigDecimal getAverageHoldingDays(List<Position> positionList, long timestamp) {
-        if (positionList == null || positionList.isEmpty()) {
-            return DecimalUtils.ZERO;
-        }
-
-        BigDecimal totalDays = DecimalUtils.ZERO;
-        BigDecimal totalQuantity = DecimalUtils.ZERO;
-
-        for (Position position : positionList) {
-            if (DecimalUtils.isPositive(position.getQuantity()) && position.getTimestamp() <= timestamp) {
-                // 将毫秒转换为天
-                BigDecimal holdingDays = DecimalUtils.divide(DecimalUtils.of(timestamp - position.getTimestamp()),
-                        DecimalUtils.of(Period.D_1.getMillisecond()));
-                totalDays = DecimalUtils.add(totalDays, DecimalUtils.multiply(holdingDays, position.getQuantity()));
-                totalQuantity = DecimalUtils.add(totalQuantity, position.getQuantity());
-            }
-        }
-
-        return DecimalUtils.isPositive(totalQuantity) ? DecimalUtils.divide(totalDays, totalQuantity) : DecimalUtils.ZERO;
     }
 }
