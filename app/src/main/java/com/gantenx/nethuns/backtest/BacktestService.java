@@ -1,6 +1,7 @@
 package com.gantenx.nethuns.backtest;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -17,7 +18,9 @@ import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.config.FeeMode;
 import com.gantenx.nethuns.engine.config.TradingConfig;
-import com.gantenx.nethuns.engine.executor.TradeExecutor;
+import com.gantenx.nethuns.engine.broker.Broker;
+import com.gantenx.nethuns.engine.executor.TradeRuntime;
+import com.gantenx.nethuns.engine.model.TradeRecord;
 import com.gantenx.nethuns.execution.BrokerFactory;
 import com.gantenx.nethuns.fee.FeeTemplate;
 import com.gantenx.nethuns.fee.FeeTemplateService;
@@ -108,10 +111,18 @@ public class BacktestService {
             StrategyCompiler.applyRiskAndSize(request, config);
             CompiledStrategy compiled = StrategyCompiler.compile(request, klineMap, config);
             TradingConfig trading = tradingConfig(request);
-            TradeExecutor tradeExecutor = new TradeExecutor(klineMap, symbol, compiled.getStrategy(), config,
-                    BrokerFactory.createBacktest(symbol, klineMap, trading));
-            tradeExecutor.execute();
-            reports.save(jobId, request, period, compiled, tradeExecutor.getTradeRecord(), klineMap);
+            Broker broker = BrokerFactory.createBacktest(symbol, klineMap, trading);
+            TradeRuntime runtime = new TradeRuntime(symbol, compiled.getStrategy(), config, broker);
+            List<Long> timestamps = new ArrayList<Long>(klineMap.keySet());
+            timestamps.sort(Long::compareTo);
+            for (Long timestamp : timestamps) {
+                if (runtime.isStopped()) {
+                    break;
+                }
+                runtime.onBar(klineMap.get(timestamp));
+            }
+            TradeRecord tradeRecord = runtime.stop();
+            reports.save(jobId, request, period, compiled, tradeRecord, klineMap);
             job.setStatus("SUCCEEDED");
             job.setError(null);
         } catch (Exception e) {

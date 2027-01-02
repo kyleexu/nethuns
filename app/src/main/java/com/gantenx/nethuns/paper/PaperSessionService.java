@@ -29,11 +29,12 @@ import com.gantenx.nethuns.commons.utils.DateUtils;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.controller.IdResponse;
 import com.gantenx.nethuns.engine.broker.AccountSnapshot;
+import com.gantenx.nethuns.engine.broker.Broker;
 import com.gantenx.nethuns.engine.broker.LedgerBroker;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.config.TradingConfig;
 import com.gantenx.nethuns.engine.executor.PaperLiveSession;
-import com.gantenx.nethuns.engine.executor.PaperRuntime;
+import com.gantenx.nethuns.engine.executor.TradeRuntime;
 import com.gantenx.nethuns.engine.export.ReportPayloadBuilder;
 import com.gantenx.nethuns.engine.model.Order;
 import com.gantenx.nethuns.engine.model.Position;
@@ -118,8 +119,9 @@ public class PaperSessionService {
         StrategyCompiler.applyRiskAndSize(request, config);
         BigDecimal addPct = DecimalUtils.of(config.getDefaultAddProportion().getValue());
         final CompiledStrategy compiled = StrategyCompiler.compile(request, liveBars, config);
-        LedgerBroker broker = (LedgerBroker) BrokerFactory.createBarDriven(ExecutionSource.PAPER, trading);
-        PaperRuntime runtime = new PaperRuntime(symbol, compiled.getStrategy(), config, broker);
+        Broker created = BrokerFactory.createBarDriven(ExecutionSource.PAPER, trading);
+        LedgerBroker broker = (LedgerBroker) created;
+        TradeRuntime runtime = new TradeRuntime(symbol, compiled.getStrategy(), config, broker);
         final PaperLiveSession session = new PaperLiveSession(runtime, liveBars, new Runnable() {
             @Override
             public void run() {

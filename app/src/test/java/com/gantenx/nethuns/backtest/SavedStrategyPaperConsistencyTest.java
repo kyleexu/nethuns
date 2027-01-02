@@ -12,10 +12,9 @@ import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DateUtils;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
-import com.gantenx.nethuns.engine.executor.PaperResult;
-import com.gantenx.nethuns.engine.executor.PaperRuntime;
 import com.gantenx.nethuns.engine.executor.SignalConsistency;
-import com.gantenx.nethuns.engine.executor.TradeExecutor;
+import com.gantenx.nethuns.engine.executor.TradeRuntime;
+import com.gantenx.nethuns.engine.model.TradeRecord;
 import com.gantenx.nethuns.execution.BrokerFactory;
 import com.gantenx.nethuns.execution.ExecutionSource;
 
@@ -39,17 +38,17 @@ class SavedStrategyPaperConsistencyTest {
         StrategyCompiler.applyRiskAndSize(request, config);
 
         CompiledStrategy backtestCompiled = StrategyCompiler.compile(request, klines, config);
-        TradeExecutor backtest = new TradeExecutor(klines, QQQ, backtestCompiled.getStrategy(), config,
+        TradeRuntime backtest = new TradeRuntime(QQQ, backtestCompiled.getStrategy(), config,
                 BrokerFactory.createBacktest(QQQ, klines));
-        backtest.execute();
+        TradeRecord backtestRecord = backtest.replay(klines);
 
         CompiledStrategy paperCompiled = StrategyCompiler.compile(request, klines, config);
-        PaperRuntime paper = new PaperRuntime(QQQ, paperCompiled.getStrategy(), config,
+        TradeRuntime paper = new TradeRuntime(QQQ, paperCompiled.getStrategy(), config,
                 BrokerFactory.createBarDriven(ExecutionSource.PAPER));
-        PaperResult paperResult = paper.replay(klines);
+        TradeRecord paperRecord = paper.replay(klines);
 
         SignalConsistency.Report report =
-                SignalConsistency.compare(backtest.getDecisions(), backtest.getTradeRecord(), paperResult);
+                SignalConsistency.compare(backtest.getDecisions(), backtestRecord, paper.getDecisions(), paperRecord);
         assertTrue(report.isConsistent(), String.valueOf(report.getMismatches()));
     }
 

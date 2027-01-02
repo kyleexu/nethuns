@@ -15,7 +15,7 @@ import lombok.Getter;
 public class PaperLiveSession {
 
     @Getter
-    private final PaperRuntime runtime;
+    private final TradeRuntime runtime;
     private final Map<Long, Candle> klines;
     private final Runnable refreshIndicators;
     @Getter
@@ -23,7 +23,7 @@ public class PaperLiveSession {
     @Getter
     private boolean started;
 
-    public PaperLiveSession(PaperRuntime runtime, Map<Long, Candle> klines, Runnable refreshIndicators) {
+    public PaperLiveSession(TradeRuntime runtime, Map<Long, Candle> klines, Runnable refreshIndicators) {
         this.runtime = runtime;
         this.klines = klines;
         this.refreshIndicators = refreshIndicators == null ? () -> {
