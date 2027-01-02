@@ -31,6 +31,21 @@ final class SymbolDisplayNames {
         map.put("1299.HK", "友邦保险");
         map.put("2318.HK", "中国平安");
         map.put("2800.HK", "盈富基金");
+        map.put("BTCUSDT", "比特币");
+        map.put("ETHUSDT", "以太坊");
+        map.put("BNBUSDT", "币安币");
+        map.put("SOLUSDT", "索拉纳");
+        map.put("XRPUSDT", "瑞波币");
+        map.put("ADAUSDT", "艾达币");
+        map.put("DOGEUSDT", "狗狗币");
+        map.put("DOTUSDT", "波卡");
+        map.put("LINKUSDT", "链环");
+        map.put("LTCUSDT", "莱特币");
+        map.put("AVAXUSDT", "雪崩");
+        map.put("ATOMUSDT", "宇宙币");
+        map.put("UNIUSDT", "Uniswap");
+        map.put("NEARUSDT", "NEAR");
+        map.put("PEPEUSDT", "佩佩币");
         DEFAULTS = Collections.unmodifiableMap(map);
     }
 
