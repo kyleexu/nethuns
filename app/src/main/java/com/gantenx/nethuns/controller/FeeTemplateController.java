@@ -9,9 +9,9 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import com.gantenx.nethuns.fee.FeeTemplate;
+import com.gantenx.nethuns.model.FeeTemplate;
 import com.gantenx.nethuns.fee.FeeTemplateService;
-import com.gantenx.nethuns.fee.FeeTemplateWriteRequest;
+import com.gantenx.nethuns.model.FeeTemplateWriteRequest;
 
 @RestController
 @RequestMapping("/api/fee-templates")

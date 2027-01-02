@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
+import com.gantenx.nethuns.commons.enums.JobStatus;
 import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
@@ -13,12 +14,16 @@ import com.gantenx.nethuns.engine.executor.TradeEventProxy;
 import com.gantenx.nethuns.engine.executor.TradeMode;
 import com.gantenx.nethuns.engine.executor.TradeRuntime;
 import com.gantenx.nethuns.engine.model.TradeRecord;
+import com.gantenx.nethuns.model.Job;
+import com.gantenx.nethuns.model.JobStart;
 import com.gantenx.nethuns.market.MarketData;
+import com.gantenx.nethuns.persistence.JobRepository;
+import static com.gantenx.nethuns.job.Converter.toRow;
 import com.gantenx.nethuns.report.ReportCatalog;
-import com.gantenx.nethuns.strategy.CompiledStrategy;
-import com.gantenx.nethuns.strategy.StrategyCompiler;
-import com.gantenx.nethuns.strategy.StrategyRun;
-import com.gantenx.nethuns.symbol.SymbolCatalog;
+import com.gantenx.nethuns.strategy.model.CompiledStrategy;
+import com.gantenx.nethuns.strategy.service.StrategyCompiler;
+import com.gantenx.nethuns.strategy.model.StrategyRun;
+import com.gantenx.nethuns.symbol.service.SymbolCatalog;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -50,45 +55,45 @@ final class JobLauncher {
     }
 
     Job start(JobStart start) {
-        PreparedJob job = starter.prepare(start);
-        if (job.getJob().getType() == TradeMode.BACKTEST) {
-            jobs.insert(job.getJob());
+        Job job = starter.prepare(start);
+        if (job.getType() == TradeMode.BACKTEST) {
+            jobs.insert(toRow(job));
             executor.submit(new Runnable() {
                 @Override
                 public void run() {
                     executeBacktest(job);
                 }
             });
-            return job.getJob();
+            return job;
         }
         return openPaper(job);
     }
 
-    private synchronized Job openPaper(PreparedJob job) {
+    private synchronized Job openPaper(Job job) {
         return open(job);
     }
 
-    private Job open(PreparedJob job) {
+    private Job open(Job job) {
         Map<Long, Candle> bars = bars(job);
         ExecutorConfig config = config(job);
-        CompiledStrategy strategy = compile(job.getStrategy(), bars, config);
+        CompiledStrategy strategy = compile(job, bars, config);
         starter.create(job, strategy, config);
-        if (job.getJob().getType() == TradeMode.BACKTEST) {
+        if (job.getType() == TradeMode.BACKTEST) {
             finishBacktest(job, strategy, bars);
-            return job.getJob();
+            return job;
         }
         return papers.begin(job, strategy, bars, config);
     }
 
-    private Map<Long, Candle> bars(PreparedJob job) {
-        if (job.getJob().getType() == TradeMode.BACKTEST) {
+    private Map<Long, Candle> bars(Job job) {
+        if (job.getType() == TradeMode.BACKTEST) {
             return backtestBars(job);
         }
         return papers.bars(job);
     }
 
-    private Map<Long, Candle> backtestBars(PreparedJob job) {
-        StrategyRun strategy = job.getStrategy();
+    private Map<Long, Candle> backtestBars(Job job) {
+        StrategyRun strategy = job.getStrategyRun();
         Symbol symbol = symbols.requireMarketSymbol(strategy.getSymbol());
         Period period = symbols.requirePeriod(strategy.getSymbol(), strategy.getPeriod());
         Map<Long, Candle> bars = marketData.getKLineMap(symbol, period, JobDates.parseDate(strategy.getStartDate()),
@@ -99,41 +104,41 @@ final class JobLauncher {
         return bars;
     }
 
-    private static ExecutorConfig config(PreparedJob job) {
+    private static ExecutorConfig config(Job job) {
         ExecutorConfig config = ExecutorConfig.defaultConfig();
-        if (job.getJob().getType() == TradeMode.PAPER) {
+        if (job.getType() == TradeMode.PAPER) {
             config.setVerboseLogging(true);
         }
         return config;
     }
 
-    private void executeBacktest(PreparedJob job) {
-        if (jobs.find(job.getJob().getId(), TradeMode.BACKTEST) == null) {
+    private void executeBacktest(Job job) {
+        if (jobs.find(job.getId(), TradeMode.BACKTEST.name()) == null) {
             return;
         }
         try {
             open(job);
-            job.getJob().setStatus(JobStatus.SUCCEEDED);
-            job.getJob().setError(null);
+            job.setStatus(JobStatus.SUCCEEDED);
+            job.setError(null);
         } catch (Exception e) {
-            log.error("Backtest job {} failed", job.getJob().getId(), e);
-            releaseIfCreated(job.getJob().getId());
-            job.getJob().setStatus(JobStatus.FAILED);
-            job.getJob().setError(e.getMessage());
+            log.error("Backtest job {} failed", job.getId(), e);
+            releaseIfCreated(job.getId());
+            job.setStatus(JobStatus.FAILED);
+            job.setError(e.getMessage());
         }
-        job.getJob().setUpdatedAt(System.currentTimeMillis());
-        jobs.updateStatus(job.getJob());
+        job.setUpdatedAt(System.currentTimeMillis());
+        jobs.updateStatus(toRow(job), TradeMode.BACKTEST.name());
     }
 
-    private void finishBacktest(PreparedJob job, CompiledStrategy strategy, Map<Long, Candle> bars) {
-        String jobId = job.getJob().getId();
+    private void finishBacktest(Job job, CompiledStrategy strategy, Map<Long, Candle> bars) {
+        String jobId = job.getId();
         TradeRuntime runtime = proxy.runtime(jobId);
         feed(jobId, runtime, bars);
         proxy.onEvent(TradeEvent.stop(jobId));
         TradeRecord trades = runtime.getTradeRecord();
         proxy.release(jobId);
-        Period period = symbols.requirePeriod(job.getStrategy().getSymbol(), job.getStrategy().getPeriod());
-        reports.save(jobId, job.getStrategy(), period, strategy.getName(), trades, bars);
+        Period period = symbols.requirePeriod(job.getSymbol(), job.getPeriod());
+        reports.save(jobId, job.getStrategyRun(), period, strategy.getName(), trades, bars);
     }
 
     private void feed(String jobId, TradeRuntime runtime, Map<Long, Candle> bars) {
@@ -153,7 +158,8 @@ final class JobLauncher {
         }
     }
 
-    private static CompiledStrategy compile(StrategyRun strategy, Map<Long, Candle> bars, ExecutorConfig config) {
+    private static CompiledStrategy compile(Job job, Map<Long, Candle> bars, ExecutorConfig config) {
+        StrategyRun strategy = job.getStrategyRun();
         StrategyCompiler.applyRiskAndSize(strategy, config);
         return StrategyCompiler.compile(strategy, bars, config);
     }

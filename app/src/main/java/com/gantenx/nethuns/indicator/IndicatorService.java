@@ -1,5 +1,12 @@
 package com.gantenx.nethuns.indicator;
 
+import com.gantenx.nethuns.model.IndicatorChart;
+import com.gantenx.nethuns.model.IndicatorCheck;
+import com.gantenx.nethuns.model.IndicatorInput;
+import com.gantenx.nethuns.model.IndicatorUsage;
+import com.gantenx.nethuns.model.IndicatorWriteRequest;
+import com.gantenx.nethuns.model.NamedItem;
+import com.gantenx.nethuns.model.SavedIndicator;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -10,15 +17,16 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import javax.annotation.PostConstruct;
+
+import com.gantenx.nethuns.job.JobDates;
 import org.springframework.context.annotation.DependsOn;
 import org.springframework.stereotype.Service;
 import com.gantenx.nethuns.market.MarketData;
-import com.gantenx.nethuns.strategy.StrategyRun;
-import com.gantenx.nethuns.job.JobDates;
-import com.gantenx.nethuns.strategy.CompiledStrategy;
-import com.gantenx.nethuns.strategy.IndicatorSpec;
-import com.gantenx.nethuns.strategy.RuleSpec;
-import com.gantenx.nethuns.strategy.StrategyCompiler;
+import com.gantenx.nethuns.strategy.model.StrategyRun;
+import com.gantenx.nethuns.strategy.model.CompiledStrategy;
+import com.gantenx.nethuns.strategy.model.IndicatorSpec;
+import com.gantenx.nethuns.strategy.model.RuleSpec;
+import com.gantenx.nethuns.strategy.service.StrategyCompiler;
 import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
@@ -26,20 +34,20 @@ import com.gantenx.nethuns.commons.model.IndicatorPoint;
 import com.gantenx.nethuns.commons.model.IndicatorSeries;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
-import com.gantenx.nethuns.strategy.SavedStrategy;
-import com.gantenx.nethuns.strategy.StrategyRepository;
-import com.gantenx.nethuns.symbol.SymbolCatalog;
+import com.gantenx.nethuns.strategy.model.SavedStrategy;
+import com.gantenx.nethuns.strategy.service.StrategyService;
+import com.gantenx.nethuns.symbol.service.SymbolCatalog;
 
 @Service
 @DependsOn("indicatorCache")
 public class IndicatorService {
 
     private final IndicatorCache indicators;
-    private final StrategyRepository strategies;
+    private final StrategyService strategies;
     private final MarketData marketData;
     private final SymbolCatalog symbols;
 
-    public IndicatorService(IndicatorCache indicators, StrategyRepository strategies, MarketData marketData,
+    public IndicatorService(IndicatorCache indicators, StrategyService strategies, MarketData marketData,
             SymbolCatalog symbols) {
         this.indicators = indicators;
         this.strategies = strategies;

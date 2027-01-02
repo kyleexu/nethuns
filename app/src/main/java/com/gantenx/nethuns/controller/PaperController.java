@@ -8,10 +8,10 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import com.gantenx.nethuns.job.Job;
-import com.gantenx.nethuns.job.JobChart;
+import com.gantenx.nethuns.model.Job;
+import com.gantenx.nethuns.model.JobChart;
 import com.gantenx.nethuns.job.JobService;
-import com.gantenx.nethuns.job.JobStart;
+import com.gantenx.nethuns.model.JobStart;
 
 @RestController
 @RequestMapping("/api/papers")

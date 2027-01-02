@@ -19,6 +19,7 @@
         <module>market</module>
         <module>engine</module>
         <module>execution</module>
+        <module>persistence</module>
         <module>app</module>
     </modules>
 

@@ -8,9 +8,9 @@ import com.gantenx.nethuns.auth.AuthNotConfiguredException;
 import com.gantenx.nethuns.auth.UnauthorizedException;
 import com.gantenx.nethuns.fee.FeeTemplateNotFoundException;
 import com.gantenx.nethuns.indicator.IndicatorNotFoundException;
-import com.gantenx.nethuns.job.JobNotFoundException;
+import com.gantenx.nethuns.commons.JobNotFoundException;
 import com.gantenx.nethuns.report.ReportNotFoundException;
-import com.gantenx.nethuns.strategy.StrategyNotFoundException;
+import com.gantenx.nethuns.strategy.service.StrategyNotFoundException;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {

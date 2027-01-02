@@ -9,9 +9,9 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import com.gantenx.nethuns.strategy.SavedStrategy;
-import com.gantenx.nethuns.strategy.StrategyService;
-import com.gantenx.nethuns.strategy.StrategyWriteRequest;
+import com.gantenx.nethuns.strategy.model.SavedStrategy;
+import com.gantenx.nethuns.strategy.service.StrategyService;
+import com.gantenx.nethuns.strategy.model.StrategyWriteRequest;
 
 @RestController
 @RequestMapping("/api/strategies")

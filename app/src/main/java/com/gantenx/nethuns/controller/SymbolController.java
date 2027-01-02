@@ -10,9 +10,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import com.gantenx.nethuns.symbol.ListedSymbol;
-import com.gantenx.nethuns.symbol.SymbolService;
-import com.gantenx.nethuns.symbol.SymbolWriteRequest;
+import com.gantenx.nethuns.symbol.model.ListedSymbol;
+import com.gantenx.nethuns.symbol.service.SymbolService;
+import com.gantenx.nethuns.symbol.model.SymbolWriteRequest;
 
 @RestController
 @RequestMapping("/api/symbols")

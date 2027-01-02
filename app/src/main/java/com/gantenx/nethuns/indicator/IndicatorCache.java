@@ -1,5 +1,7 @@
 package com.gantenx.nethuns.indicator;
 
+import com.gantenx.nethuns.model.IndicatorWriteRequest;
+import com.gantenx.nethuns.model.SavedIndicator;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.PostConstruct;
@@ -7,13 +9,17 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import com.gantenx.nethuns.persistence.IndicatorRepository;
+import com.gantenx.nethuns.persistence.IndicatorRow;
 import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
+import com.google.gson.Gson;
 
 @Component
 public class IndicatorCache {
 
     private static final Logger LOG = LoggerFactory.getLogger(IndicatorCache.class);
+    private static final Gson GSON = new Gson();
 
     private final IndicatorRepository repository;
     private final Object lock = new Object();
@@ -28,7 +34,7 @@ public class IndicatorCache {
     @PostConstruct
     public void load() {
         synchronized (lock) {
-            replaceAll(repository.list());
+            replaceAll(listRows());
         }
     }
 
@@ -37,11 +43,11 @@ public class IndicatorCache {
         synchronized (lock) {
             long seen = writeSeq;
             try {
-                List<SavedIndicator> rows = repository.list();
+                List<SavedIndicator> indicators = listRows();
                 if (writeSeq != seen) {
                     return;
                 }
-                replaceAll(rows);
+                replaceAll(indicators);
             } catch (RuntimeException error) {
                 LOG.warn("indicator cache sync failed", error);
             }
@@ -70,17 +76,17 @@ public class IndicatorCache {
 
     public void insert(SavedIndicator indicator) {
         synchronized (lock) {
-            repository.insert(indicator);
+            repository.insert(toRow(indicator));
             writeSeq++;
-            replaceAll(repository.list());
+            replaceAll(listRows());
         }
     }
 
     public void update(SavedIndicator indicator) {
         synchronized (lock) {
-            repository.update(indicator);
+            repository.update(toRow(indicator));
             writeSeq++;
-            replaceAll(repository.list());
+            replaceAll(listRows());
         }
     }
 
@@ -88,8 +94,16 @@ public class IndicatorCache {
         synchronized (lock) {
             repository.delete(id);
             writeSeq++;
-            replaceAll(repository.list());
+            replaceAll(listRows());
         }
+    }
+
+    private List<SavedIndicator> listRows() {
+        List<SavedIndicator> indicators = new ArrayList<SavedIndicator>();
+        for (IndicatorRow row : repository.list()) {
+            indicators.add(toIndicator(row));
+        }
+        return indicators;
     }
 
     private void replaceAll(List<SavedIndicator> rows) {
@@ -106,5 +120,44 @@ public class IndicatorCache {
             }
         }
         ordered = next;
+    }
+
+    private static IndicatorRow toRow(SavedIndicator indicator) {
+        IndicatorRow row = new IndicatorRow();
+        row.setId(indicator.getId());
+        row.setName(indicator.getName());
+        row.setKind(indicator.getKind());
+        row.setSpecJson(GSON.toJson(indicator.toSpec()));
+        row.setBuiltin(indicator.isBuiltin() ? 1 : 0);
+        row.setCreatedAt(indicator.getCreatedAt());
+        row.setUpdatedAt(indicator.getUpdatedAt());
+        return row;
+    }
+
+    private static SavedIndicator toIndicator(IndicatorRow row) {
+        if (row == null) {
+            return null;
+        }
+        SavedIndicator indicator = new SavedIndicator();
+        indicator.setId(row.getId());
+        indicator.setName(row.getName());
+        indicator.setKind(row.getKind());
+        IndicatorWriteRequest spec = GSON.fromJson(row.getSpecJson(), IndicatorWriteRequest.class);
+        if (spec != null) {
+            indicator.setType(spec.getType());
+            indicator.setSource(spec.getSource());
+            indicator.setPeriod(spec.getPeriod());
+            indicator.setFast(spec.getFast());
+            indicator.setSlow(spec.getSlow());
+            indicator.setSignal(spec.getSignal());
+            indicator.setMultiplier(spec.getMultiplier());
+            indicator.setLine(spec.getLine());
+            indicator.setFormula(spec.getFormula());
+            indicator.setInputs(spec.getInputs());
+        }
+        indicator.setBuiltin(row.getBuiltin() != 0);
+        indicator.setCreatedAt(row.getCreatedAt());
+        indicator.setUpdatedAt(row.getUpdatedAt());
+        return indicator;
     }
 }

@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
+import com.gantenx.nethuns.commons.JobNotFoundException;
+import com.gantenx.nethuns.commons.enums.JobStatus;
 import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
@@ -23,43 +25,62 @@ import com.gantenx.nethuns.engine.model.Position;
 import com.gantenx.nethuns.engine.model.ReportTrade;
 import com.gantenx.nethuns.engine.model.Trade;
 import com.gantenx.nethuns.engine.model.TradeRecord;
-import com.gantenx.nethuns.engine.export.ReportPayloadBuilder;
+import com.gantenx.nethuns.model.FeeTemplate;
 import com.gantenx.nethuns.fee.FeeTemplateService;
+import com.gantenx.nethuns.model.Job;
+import com.gantenx.nethuns.model.JobOrder;
+import com.gantenx.nethuns.model.JobPosition;
 import com.gantenx.nethuns.market.MarketData;
-import com.gantenx.nethuns.strategy.CompiledStrategy;
-import com.gantenx.nethuns.strategy.SavedStrategy;
-import com.gantenx.nethuns.strategy.StrategyService;
+import com.gantenx.nethuns.persistence.JobRepository;
+
+import static com.gantenx.nethuns.job.Converter.toJob;
+import static com.gantenx.nethuns.job.Converter.toJobs;
+import static com.gantenx.nethuns.job.Converter.toRow;
+import static com.gantenx.nethuns.job.Converter.tradeRows;
+import com.gantenx.nethuns.strategy.model.CompiledStrategy;
+import com.gantenx.nethuns.strategy.model.SavedStrategy;
+import com.gantenx.nethuns.strategy.service.StrategyService;
+import com.gantenx.nethuns.symbol.service.SymbolCatalog;
 import lombok.extern.slf4j.Slf4j;
 
 /**
  * 仿真在创建执行器之后的运行：预热，再接入实时行情。
  */
 @Slf4j
-final class PaperLauncher {
+public final class PaperLauncher {
 
     private final MarketData marketData;
     private final JobRepository jobs;
+    private final JobOrderStore orders;
+    private final FeeTemplateService fees;
     private final StrategyService strategies;
     private final TradeEventProxy proxy;
+    private final SymbolCatalog symbols;
     private final ConcurrentHashMap<String, LiveJob> live = new ConcurrentHashMap<String, LiveJob>();
 
-    PaperLauncher(MarketData marketData, JobRepository jobs, StrategyService strategies, TradeEventProxy proxy) {
+    public PaperLauncher(MarketData marketData, JobRepository jobs, JobOrderStore orders, FeeTemplateService fees,
+            StrategyService strategies, TradeEventProxy proxy, SymbolCatalog symbols) {
         this.marketData = marketData;
         this.jobs = jobs;
+        this.orders = orders;
+        this.fees = fees;
         this.strategies = strategies;
         this.proxy = proxy;
+        this.symbols = symbols;
     }
 
-    Map<Long, Candle> bars(PreparedJob job) {
-        Map<Long, Candle> bars = new TreeMap<Long, Candle>(fetchCompletedBars(job.getSymbol(), job.getPeriod()));
+    Map<Long, Candle> bars(Job job) {
+        Symbol symbol = symbols.requireMarketSymbol(job.getSymbol());
+        Period period = symbols.requirePeriod(job.getSymbol(), job.getPeriod());
+        Map<Long, Candle> bars = new TreeMap<Long, Candle>(fetchCompletedBars(symbol, period));
         if (bars.isEmpty()) {
             throw new IllegalStateException("No completed bars available for paper live session");
         }
         return bars;
     }
 
-    Job begin(PreparedJob job, CompiledStrategy strategy, Map<Long, Candle> bars, ExecutorConfig config) {
-        PaperLiveSession session = warm(job.getJob().getId(), bars, strategy);
+    Job begin(Job job, CompiledStrategy strategy, Map<Long, Candle> bars, ExecutorConfig config) {
+        PaperLiveSession session = warm(job.getId(), bars, strategy);
         return register(hold(job, session, config));
     }
 
@@ -106,7 +127,8 @@ final class PaperLauncher {
 
     List<Job> list() {
         List<Job> rows = new ArrayList<Job>();
-        for (Job job : jobs.list(TradeMode.PAPER)) {
+        for (Job job : toJobs(jobs.list(TradeMode.PAPER.name()))) {
+            fillPaper(job);
             if (running(job.getId())) {
                 rows.add(runningSummary(job.getId()));
             } else {
@@ -143,7 +165,8 @@ final class PaperLauncher {
             throw new IllegalStateException("paper session is still running");
         }
         require(id);
-        jobs.delete(id, TradeMode.PAPER);
+        orders.delete(id);
+        jobs.delete(id, TradeMode.PAPER.name());
         live.remove(id);
         return IdResponse.of(id);
     }
@@ -158,8 +181,11 @@ final class PaperLauncher {
         }
     }
 
-    private LiveJob hold(PreparedJob job, PaperLiveSession session, ExecutorConfig config) {
-        return new LiveJob(job, session, config, (LedgerBroker) proxy.runtime(job.getJob().getId()).getBroker());
+    private LiveJob hold(Job job, PaperLiveSession session, ExecutorConfig config) {
+        Symbol symbol = symbols.requireMarketSymbol(job.getSymbol());
+        Period period = symbols.requirePeriod(job.getSymbol(), job.getPeriod());
+        return new LiveJob(job, symbol, period, session, config,
+                (LedgerBroker) proxy.runtime(job.getId()).getBroker());
     }
 
     private PaperLiveSession warm(String jobId, Map<Long, Candle> bars, final CompiledStrategy strategy) {
@@ -227,7 +253,7 @@ final class PaperLauncher {
             return;
         }
         Job snapshot = valuedSnapshot(job, status);
-        jobs.savePaperSnapshot(snapshot, job.broker.currentOrders(), job.broker.currentTrades());
+        savePaperSnapshot(snapshot, job.broker.currentOrders(), job.broker.currentTrades());
     }
 
     private Job liveSnapshot(LiveJob job, JobStatus status) {
@@ -306,7 +332,7 @@ final class PaperLauncher {
     }
 
     private Job require(String id) {
-        Job job = jobs.loadPaper(id);
+        Job job = loadPaper(id);
         if (job == null) {
             throw new JobNotFoundException("paper session not found");
         }
@@ -353,6 +379,60 @@ final class PaperLauncher {
         job.worker.start();
     }
 
+    public void savePaperSnapshot(Job job, List<Order> ledgerOrders, List<Trade> trades) {
+        long now = System.currentTimeMillis();
+        job.setType(TradeMode.PAPER);
+        job.setUpdatedAt(now);
+        if (job.getCreatedAt() == 0L) {
+            job.setCreatedAt(now);
+        }
+        job.setEndedAt(job.getStatus() == JobStatus.STOPPED ? Long.valueOf(now) : null);
+        jobs.savePaper(toRow(job));
+        orders.replaceLedgerOrders(job.getId(), ledgerOrders);
+        orders.replaceTrades(job.getId(), tradeRows(trades));
+    }
+
+    public Job loadPaper(String id) {
+        Job job = toJob(jobs.find(id, TradeMode.PAPER.name()));
+        if (job == null) {
+            return null;
+        }
+        fillPaper(job);
+        job.setOrders(orders.loadOrders(id));
+        job.setTrades(orders.loadTrades(id, true));
+        job.setPositions(JobPositions.open(job.getOrders()));
+        return job;
+    }
+
+    public void markPaperStopped(String id) {
+        jobs.markPaperStopped(id);
+    }
+
+    private void fillPaper(Job job) {
+        if (job.getPeriod() == null || job.getPeriod().trim().isEmpty()) {
+            job.setPeriod("1d");
+        }
+        if (job.getPollSeconds() == null) {
+            job.setPollSeconds(Long.valueOf(0L));
+        }
+        if (job.getLastTimestamp() == null) {
+            job.setLastTimestamp(Long.valueOf(0L));
+        }
+        BigDecimal initialBalance = job.getInitialBalance();
+        if (initialBalance == null || DecimalUtils.le(initialBalance, DecimalUtils.ZERO)) {
+            job.setInitialBalance(FeeTemplateService.DEFAULT_INITIAL_BALANCE);
+        }
+        if (job.getFeeTemplateId() == null || job.getFeeTemplateId().trim().isEmpty()) {
+            return;
+        }
+        FeeTemplate fee = fees.find(job.getFeeTemplateId().trim());
+        if (fee != null) {
+            job.setFeeTemplateName(fee.getName());
+            job.setFeeMode(fee.getFeeMode());
+            job.setFeeValue(fee.getFeeValue());
+        }
+    }
+
     private static Job summary(Job job) {
         Job row = withEquity(job);
         row.setOrders(new ArrayList<JobOrder>());
@@ -395,12 +475,6 @@ final class PaperLauncher {
             rows.add(row);
         }
         return rows;
-    }
-
-    private static List<ReportTrade> tradeRows(List<Trade> trades) {
-        TradeRecord record = new TradeRecord();
-        record.setRecords(trades);
-        return ReportPayloadBuilder.tradeRows(record);
     }
 
     private static List<JobPosition> positionRows(List<Position> positions) {
@@ -446,29 +520,31 @@ final class PaperLauncher {
         private final LedgerBroker broker;
         private final PaperMarketFeed feed;
 
-        private LiveJob(PreparedJob job, PaperLiveSession session, ExecutorConfig config, LedgerBroker broker) {
-            this.id = job.getJob().getId();
-            this.strategyId = job.getJob().getStrategyId();
-            this.strategyName = job.getJob().getStrategy();
-            this.symbol = job.getSymbol();
-            this.period = job.getPeriod();
-            this.pollSeconds = job.getPollSeconds();
-            this.startedAt = job.getJob().getCreatedAt();
-            this.initialBalance = job.getTrading().getInitialBalance();
-            this.feeTemplateId = job.getFeeTemplate().getId();
-            this.feeTemplateName = job.getFeeTemplate().getName();
-            this.feeMode = job.getTrading().getFeeMode().name();
-            this.feeValue = job.getTrading().getFeeValue();
+        private LiveJob(Job job, Symbol symbol, Period period, PaperLiveSession session, ExecutorConfig config,
+                LedgerBroker broker) {
+            this.id = job.getId();
+            this.strategyId = job.getStrategyId();
+            this.strategyName = job.getStrategy();
+            this.symbol = symbol;
+            this.period = period;
+            this.pollSeconds = job.getPollSeconds() == null ? JobStarter.DEFAULT_POLL_SECONDS
+                    : job.getPollSeconds();
+            this.startedAt = job.getCreatedAt();
+            this.initialBalance = job.getInitialBalance();
+            this.feeTemplateId = job.getFeeTemplateId();
+            this.feeTemplateName = job.getFeeTemplateName();
+            this.feeMode = job.getFeeMode();
+            this.feeValue = job.getFeeValue();
             this.addPct = DecimalUtils.of(config.getDefaultAddProportion().getValue());
-            this.buyPct = job.getStrategy().getBuyPct();
-            this.sellPct = job.getStrategy().getSellPct();
-            this.maxPositionPct = job.getStrategy().getMaxPositionPct();
-            this.stopLossPct = job.getStrategy().getStopLossPct();
-            this.takeProfitPct = job.getStrategy().getTakeProfitPct();
-            this.trailStopPct = job.getStrategy().getTrailStopPct();
+            this.buyPct = job.getBuyPct();
+            this.sellPct = job.getSellPct();
+            this.maxPositionPct = job.getMaxPositionPct();
+            this.stopLossPct = job.getStopLossPct();
+            this.takeProfitPct = job.getTakeProfitPct();
+            this.trailStopPct = job.getTrailStopPct();
             this.broker = broker;
             this.session = session;
-            this.feed = new PaperMarketFeed(job.getSymbol(), job.getPeriod());
+            this.feed = new PaperMarketFeed(symbol, period);
             this.running = true;
         }
     }

@@ -2,9 +2,13 @@ package com.gantenx.nethuns.job;
 
 import java.util.List;
 import java.util.UUID;
+
+import com.gantenx.nethuns.model.Job;
+import com.gantenx.nethuns.model.JobStart;
 import org.springframework.stereotype.Service;
-import com.gantenx.nethuns.strategy.StrategyRun;
-import com.gantenx.nethuns.strategy.CompiledStrategy;
+import com.gantenx.nethuns.strategy.model.StrategyRun;
+import com.gantenx.nethuns.strategy.model.CompiledStrategy;
+import com.gantenx.nethuns.commons.enums.JobStatus;
 import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
@@ -15,11 +19,11 @@ import com.gantenx.nethuns.engine.executor.TradeEvent;
 import com.gantenx.nethuns.engine.executor.TradeEventProxy;
 import com.gantenx.nethuns.engine.executor.TradeMode;
 import com.gantenx.nethuns.engine.executor.TradeNew;
-import com.gantenx.nethuns.fee.FeeTemplate;
+import com.gantenx.nethuns.model.FeeTemplate;
 import com.gantenx.nethuns.fee.FeeTemplateService;
-import com.gantenx.nethuns.strategy.StrategyService;
-import com.gantenx.nethuns.symbol.ListedSymbol;
-import com.gantenx.nethuns.symbol.SymbolCatalog;
+import com.gantenx.nethuns.strategy.service.StrategyService;
+import com.gantenx.nethuns.symbol.model.ListedSymbol;
+import com.gantenx.nethuns.symbol.service.SymbolCatalog;
 
 /**
  * 回测、仿真、实盘共用的启动与创建。
@@ -42,39 +46,40 @@ public class JobStarter {
         this.proxy = proxy;
     }
 
-    public PreparedJob prepare(JobStart start) {
-        JobStart body = start == null ? new JobStart() : start;
-        if (body.getType() == null) {
+    public Job prepare(JobStart start) {
+        if (start == null) {
+            start = new JobStart();
+        }
+        if (start.getType() == null) {
             throw new IllegalArgumentException("type is required");
         }
-        if (body.getStrategyId() == null || body.getStrategyId().trim().isEmpty()) {
+        if (start.getStrategyId() == null || start.getStrategyId().trim().isEmpty()) {
             throw new IllegalArgumentException("strategyId is required");
         }
         StrategyRun strategy = new StrategyRun();
-        strategy.setStrategyId(body.getStrategyId().trim());
+        strategy.setStrategyId(start.getStrategyId().trim());
         strategies.applyTo(strategy);
         if (!strategy.hasRuleSpec()) {
             throw new IllegalArgumentException("strategyId is required");
         }
 
-        ListedSymbol listed = resolveListed(body.getSymbol());
-        String periodText = blank(body.getPeriod()) ? "1d" : body.getPeriod().trim();
+        ListedSymbol listed = resolveListed(start.getSymbol());
+        String periodText = blank(start.getPeriod()) ? "1d" : start.getPeriod().trim();
         Period period = symbols.requirePeriod(listed.getSymbol(), periodText);
-        Symbol symbol = symbols.requireMarketSymbol(listed.getSymbol());
-        FeeTemplate template = fees.resolve(listed, body.getFeeTemplateId());
-        TradingConfig trading = fees.tradingConfig(body.getInitialBalance(), template);
-        BrokerKind brokerKind = brokerKind(body);
+        FeeTemplate template = fees.resolve(listed, start.getFeeTemplateId());
+        TradingConfig trading = fees.tradingConfig(start.getInitialBalance(), template);
+        BrokerKind brokerKind = brokerKind(start);
 
-        String startDate = body.getStartDate();
-        String endDate = body.getEndDate();
-        if (body.getType() == TradeMode.BACKTEST) {
+        String startDate = start.getStartDate();
+        String endDate = start.getEndDate();
+        if (start.getType() == TradeMode.BACKTEST) {
             startDate = blank(startDate) ? "20240101" : startDate.trim();
             endDate = blank(endDate) ? "20241001" : endDate.trim();
             JobDates.parseDate(startDate);
             JobDates.parseDate(endDate);
         }
-        long pollSeconds = body.getPollSeconds() == null || body.getPollSeconds() <= 0 ? DEFAULT_POLL_SECONDS
-                : body.getPollSeconds();
+        long pollSeconds = start.getPollSeconds() == null || start.getPollSeconds() <= 0 ? DEFAULT_POLL_SECONDS
+                : start.getPollSeconds();
 
         strategy.setSymbol(listed.getSymbol());
         strategy.setPeriod(period.getDesc());
@@ -89,7 +94,7 @@ public class JobStarter {
         long now = System.currentTimeMillis();
         Job job = new Job();
         job.setId(newId());
-        job.setType(body.getType());
+        job.setType(start.getType());
         job.setStatus(JobStatus.RUNNING);
         job.setSymbol(listed.getSymbol());
         job.setPeriod(period.getDesc());
@@ -97,16 +102,29 @@ public class JobStarter {
         job.setStrategy(strategy.getStrategyName());
         job.setInitialBalance(trading.getInitialBalance());
         job.setFeeTemplateId(template.getId());
+        job.setFeeTemplateName(template.getName());
+        job.setFeeMode(strategy.getFeeMode());
+        job.setFeeValue(strategy.getFeeValue());
+        job.setBuyPct(strategy.getBuyPct());
+        job.setAddPct(strategy.getAddPct());
+        job.setSellPct(strategy.getSellPct());
+        job.setMaxPositionPct(strategy.getMaxPositionPct());
+        job.setStopLossPct(strategy.getStopLossPct());
+        job.setTakeProfitPct(strategy.getTakeProfitPct());
+        job.setTrailStopPct(strategy.getTrailStopPct());
         job.setStartDate(startDate);
         job.setEndDate(endDate);
         job.setPollSeconds(Long.valueOf(pollSeconds));
         job.setCreatedAt(now);
         job.setUpdatedAt(now);
-        return new PreparedJob(job, listed, symbol, period, strategy, template, trading, brokerKind, pollSeconds);
+        job.setStrategyRun(strategy);
+        job.setTrading(trading);
+        job.setBrokerKind(brokerKind);
+        return job;
     }
 
-    public void create(PreparedJob job, CompiledStrategy strategy, ExecutorConfig config) {
-        if (job == null || job.getJob() == null) {
+    public void create(Job job, CompiledStrategy strategy, ExecutorConfig config) {
+        if (job == null) {
             throw new IllegalArgumentException("job is required");
         }
         if (strategy == null || strategy.getStrategy() == null) {
@@ -115,8 +133,13 @@ public class JobStarter {
         if (config == null) {
             throw new IllegalArgumentException("executor config is required");
         }
-        proxy.onEvent(TradeEvent.create(new TradeNew(job.getJob().getId(), job.getJob().getType(), job.getSymbol(),
-                job.getPeriod(), job.getTrading(), strategy.getStrategy(), config, job.getBrokerKind())));
+        if (job.getTrading() == null || job.getBrokerKind() == null) {
+            throw new IllegalArgumentException("job start config is required");
+        }
+        Symbol symbol = symbols.requireMarketSymbol(job.getSymbol());
+        Period period = symbols.requirePeriod(job.getSymbol(), job.getPeriod());
+        proxy.onEvent(TradeEvent.create(new TradeNew(job.getId(), job.getType(), symbol, period, job.getTrading(),
+                strategy.getStrategy(), config, job.getBrokerKind())));
     }
 
     private BrokerKind brokerKind(JobStart start) {

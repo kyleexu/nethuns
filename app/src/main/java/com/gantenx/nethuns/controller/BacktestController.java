@@ -10,12 +10,12 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import com.gantenx.nethuns.job.Job;
+import com.gantenx.nethuns.model.Job;
 import com.gantenx.nethuns.job.JobService;
-import com.gantenx.nethuns.job.JobStart;
-import com.gantenx.nethuns.job.JobStatus;
+import com.gantenx.nethuns.model.JobStart;
+import com.gantenx.nethuns.commons.enums.JobStatus;
 import com.gantenx.nethuns.report.ReportCatalog;
-import com.gantenx.nethuns.report.ReportSummary;
+import com.gantenx.nethuns.model.ReportSummary;
 
 @RestController
 @RequestMapping("/api/backtests")

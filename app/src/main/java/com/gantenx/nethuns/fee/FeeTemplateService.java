@@ -1,6 +1,9 @@
 package com.gantenx.nethuns.fee;
 
+import com.gantenx.nethuns.model.FeeTemplate;
+import com.gantenx.nethuns.model.FeeTemplateWriteRequest;
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import javax.annotation.PostConstruct;
@@ -8,7 +11,9 @@ import org.springframework.stereotype.Service;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.config.FeeMode;
 import com.gantenx.nethuns.engine.config.TradingConfig;
-import com.gantenx.nethuns.symbol.ListedSymbol;
+import com.gantenx.nethuns.persistence.FeeTemplateRepository;
+import com.gantenx.nethuns.persistence.FeeTemplateRow;
+import com.gantenx.nethuns.symbol.model.ListedSymbol;
 
 @Service
 public class FeeTemplateService {
@@ -29,11 +34,19 @@ public class FeeTemplateService {
     }
 
     public List<FeeTemplate> list() {
-        return templates.list();
+        List<FeeTemplate> rows = new ArrayList<FeeTemplate>();
+        for (FeeTemplateRow row : templates.list()) {
+            rows.add(toTemplate(row));
+        }
+        return rows;
+    }
+
+    public FeeTemplate find(String id) {
+        return toTemplate(templates.find(id));
     }
 
     public FeeTemplate get(String id) {
-        FeeTemplate template = templates.find(id);
+        FeeTemplate template = find(id);
         if (template == null) {
             throw new FeeTemplateNotFoundException("fee template not found");
         }
@@ -46,7 +59,7 @@ public class FeeTemplateService {
         template.setId(UUID.randomUUID().toString().replace("-", "").substring(0, 16));
         template.setCreatedAt(now);
         template.setUpdatedAt(now);
-        templates.insert(template);
+        templates.insert(toRow(template));
         return template;
     }
 
@@ -56,7 +69,7 @@ public class FeeTemplateService {
         template.setId(existing.getId());
         template.setCreatedAt(existing.getCreatedAt());
         template.setUpdatedAt(System.currentTimeMillis());
-        templates.update(template);
+        templates.update(toRow(template));
         return template;
     }
 
@@ -69,11 +82,11 @@ public class FeeTemplateService {
         if (templateId != null && !templateId.trim().isEmpty()) {
             return get(templateId.trim());
         }
-        FeeTemplate fallback = templates.findDefault(FeeMarkets.of(symbol));
+        FeeTemplate fallback = toTemplate(templates.findDefault(FeeMarkets.of(symbol)));
         if (fallback != null) {
             return fallback;
         }
-        List<FeeTemplate> all = templates.list();
+        List<FeeTemplate> all = list();
         if (!all.isEmpty()) {
             return all.get(0);
         }
@@ -95,7 +108,7 @@ public class FeeTemplateService {
     }
 
     private void seed(String id, String name, String market, String feeMode, BigDecimal feeValue) {
-        if (templates.find(id) != null) {
+        if (find(id) != null) {
             return;
         }
         FeeTemplate template = new FeeTemplate();
@@ -107,7 +120,34 @@ public class FeeTemplateService {
         template.setFeeValue(feeValue);
         template.setCreatedAt(now);
         template.setUpdatedAt(now);
-        templates.insert(template);
+        templates.insert(toRow(template));
+    }
+
+    private static FeeTemplateRow toRow(FeeTemplate template) {
+        FeeTemplateRow row = new FeeTemplateRow();
+        row.setId(template.getId());
+        row.setName(template.getName());
+        row.setMarket(template.getMarket());
+        row.setFeeMode(template.getFeeMode());
+        row.setFeeValue(template.getFeeValue());
+        row.setCreatedAt(template.getCreatedAt());
+        row.setUpdatedAt(template.getUpdatedAt());
+        return row;
+    }
+
+    private static FeeTemplate toTemplate(FeeTemplateRow row) {
+        if (row == null) {
+            return null;
+        }
+        FeeTemplate template = new FeeTemplate();
+        template.setId(row.getId());
+        template.setName(row.getName());
+        template.setMarket(row.getMarket());
+        template.setFeeMode(row.getFeeMode());
+        template.setFeeValue(row.getFeeValue());
+        template.setCreatedAt(row.getCreatedAt() == null ? Long.valueOf(0L) : row.getCreatedAt());
+        template.setUpdatedAt(row.getUpdatedAt() == null ? Long.valueOf(0L) : row.getUpdatedAt());
+        return template;
     }
 
     private static FeeTemplate fromRequest(FeeTemplateWriteRequest request) {

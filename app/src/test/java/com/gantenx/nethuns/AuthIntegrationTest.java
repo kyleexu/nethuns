@@ -1,5 +1,6 @@
 package com.gantenx.nethuns;
 
+import com.gantenx.nethuns.auth.AuthService;
 import static org.hamcrest.Matchers.greaterThan;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -40,7 +41,7 @@ class AuthIntegrationTest {
     private ObjectMapper mapper;
 
     @Autowired
-    private com.gantenx.nethuns.auth.AuthService auth;
+    private AuthService auth;
 
     private List<Map<String, Object>> savedTokens = new ArrayList<Map<String, Object>>();
 

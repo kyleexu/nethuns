@@ -1,11 +1,14 @@
 package com.gantenx.nethuns.auth;
 
+import com.gantenx.nethuns.config.AuthProperties;
+import com.gantenx.nethuns.model.LoginResponse;
 import java.security.SecureRandom;
 import java.util.List;
-import java.util.Map;
 import javax.annotation.PostConstruct;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import com.gantenx.nethuns.persistence.AccountRow;
+import com.gantenx.nethuns.persistence.AuthTokenRow;
 
 @Service
 public class AuthService {
@@ -13,11 +16,13 @@ public class AuthService {
     private static final SecureRandom RANDOM = new SecureRandom();
     static final int MAX_SESSIONS = 3;
 
-    private final JdbcTemplate jdbc;
+    private final com.gantenx.nethuns.persistence.AccountRepository accountTable;
+    private final com.gantenx.nethuns.persistence.AuthTokenRepository tokenTable;
     private final AuthProperties properties;
 
     public AuthService(JdbcTemplate jdbc, AuthProperties properties) {
-        this.jdbc = jdbc;
+        this.accountTable = new com.gantenx.nethuns.persistence.AccountRepository(jdbc);
+        this.tokenTable = new com.gantenx.nethuns.persistence.AuthTokenRepository(jdbc);
         this.properties = properties;
     }
 
@@ -30,8 +35,7 @@ public class AuthService {
     }
 
     public boolean configured() {
-        Integer count = jdbc.queryForObject("SELECT COUNT(*) FROM account", Integer.class);
-        return count != null && count.intValue() > 0;
+        return accountTable.count() > 0;
     }
 
     public synchronized LoginResponse login(String username, String password) {
@@ -44,19 +48,22 @@ public class AuthService {
         if (user.isEmpty() || pass.isEmpty()) {
             throw new IllegalArgumentException("username and password are required");
         }
-        List<Map<String, Object>> rows = jdbc.queryForList(
-                "SELECT id, password_hash FROM account WHERE username = ?", user);
-        String stored = rows.isEmpty() ? null : String.valueOf(rows.get(0).get("password_hash"));
-        if (!PasswordHashes.matchesOrDummy(pass, stored)) {
+        AccountRow account = accountTable.findByUsername(user);
+        String passwordHash = account == null ? null : account.getPasswordHash();
+        if (!PasswordHashes.matchesOrDummy(pass, passwordHash)) {
             throw new UnauthorizedException("invalid username or password");
         }
-        long accountId = ((Number) rows.get(0).get("id")).longValue();
+        long accountId = account.getId();
         purgeExpired();
         String token = newToken();
         long now = System.currentTimeMillis();
         long expiresAt = now + tokenTtlMs();
-        jdbc.update("INSERT INTO auth_token (token, expires_at, created_at, account_id) VALUES (?, ?, ?, ?)", token,
-                Long.valueOf(expiresAt), Long.valueOf(now), Long.valueOf(accountId));
+        AuthTokenRow authToken = new AuthTokenRow();
+        authToken.setToken(token);
+        authToken.setExpiresAt(expiresAt);
+        authToken.setCreatedAt(Long.valueOf(now));
+        authToken.setAccountId(Long.valueOf(accountId));
+        tokenTable.insert(authToken);
         int displaced = dropOldestSessions(accountId);
         return new LoginResponse(token, expiresAt, displaced > 0);
     }
@@ -65,42 +72,35 @@ public class AuthService {
         if (!configured() || token == null || token.isEmpty()) {
             return false;
         }
-        List<Map<String, Object>> rows = jdbc.queryForList(
-                "SELECT expires_at, account_id FROM auth_token WHERE token = ?", token);
-        if (rows.isEmpty()) {
+        AuthTokenRow authToken = tokenTable.find(token);
+        if (authToken == null) {
             return false;
         }
-        long expiresAt = ((Number) rows.get(0).get("expires_at")).longValue();
-        if (expiresAt <= System.currentTimeMillis()) {
-            jdbc.update("DELETE FROM auth_token WHERE token = ?", token);
+        if (authToken.getExpiresAt() <= System.currentTimeMillis()) {
+            tokenTable.delete(token);
             return false;
         }
-        Object accountId = rows.get(0).get("account_id");
-        if (accountId != null) {
-            Integer accounts = jdbc.queryForObject("SELECT COUNT(*) FROM account WHERE id = ?", Integer.class,
-                    accountId);
-            if (accounts == null || accounts.intValue() == 0) {
-                return false;
-            }
+        Long accountId = authToken.getAccountId();
+        if (accountId != null && accountTable.countById(accountId.longValue()) == 0) {
+            return false;
         }
         return true;
     }
 
     public long expiresAt(String token) {
-        List<Long> rows = jdbc.query("SELECT expires_at FROM auth_token WHERE token = ?",
-                (rs, rowNum) -> Long.valueOf(rs.getLong("expires_at")), token);
-        return rows.isEmpty() ? 0L : rows.get(0).longValue();
+        AuthTokenRow authToken = tokenTable.find(token);
+        return authToken == null ? 0L : authToken.getExpiresAt();
     }
 
     public void logout(String token) {
         if (token == null || token.isEmpty()) {
             return;
         }
-        jdbc.update("DELETE FROM auth_token WHERE token = ?", token);
+        tokenTable.delete(token);
     }
 
     public void purgeExpired() {
-        jdbc.update("DELETE FROM auth_token WHERE expires_at <= ?", Long.valueOf(System.currentTimeMillis()));
+        tokenTable.deleteExpired(System.currentTimeMillis());
     }
 
     private void seedConfiguredAccount() {
@@ -109,12 +109,10 @@ public class AuthService {
         if (username.isEmpty() || password.isEmpty()) {
             return;
         }
-        Integer count = jdbc.queryForObject("SELECT COUNT(*) FROM account WHERE username = ?", Integer.class, username);
-        if (count != null && count.intValue() > 0) {
+        if (accountTable.countByUsername(username) > 0) {
             return;
         }
-        jdbc.update("INSERT INTO account (username, password_hash, created_at) VALUES (?, ?, ?)", username,
-                PasswordHashes.hash(password), Long.valueOf(System.currentTimeMillis()));
+        accountTable.insert(username, PasswordHashes.hash(password), System.currentTimeMillis());
     }
 
     private void claimOrphanTokens() {
@@ -122,22 +120,18 @@ public class AuthService {
         if (username.isEmpty()) {
             return;
         }
-        List<Long> ids = jdbc.query("SELECT id FROM account WHERE username = ?",
-                (rs, rowNum) -> Long.valueOf(rs.getLong("id")), username);
-        if (ids.isEmpty()) {
+        AccountRow account = accountTable.findByUsername(username);
+        if (account == null) {
             return;
         }
-        jdbc.update("UPDATE auth_token SET account_id = ? WHERE account_id IS NULL", ids.get(0));
+        tokenTable.claimOrphans(account.getId());
     }
 
     private int dropOldestSessions(long accountId) {
-        List<String> tokens = jdbc.query(
-                "SELECT token FROM auth_token WHERE account_id = ? AND expires_at > ? ORDER BY COALESCE(created_at, 0), token",
-                (rs, rowNum) -> rs.getString("token"), Long.valueOf(accountId),
-                Long.valueOf(System.currentTimeMillis()));
-        int extra = tokens.size() - MAX_SESSIONS;
+        List<String> sessions = tokenTable.listActive(accountId, System.currentTimeMillis());
+        int extra = sessions.size() - MAX_SESSIONS;
         for (int i = 0; i < extra; i++) {
-            jdbc.update("DELETE FROM auth_token WHERE token = ?", tokens.get(i));
+            tokenTable.delete(sessions.get(i));
         }
         return extra;
     }

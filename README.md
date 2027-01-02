@@ -33,10 +33,11 @@ nethuns/
 ├── market/           # 行情接入：Binance / Futu / CSV
 ├── engine/           # 指标、规则、Broker 接口、回测运行
 ├── execution/        # 回测 / 仿真 / Binance / Futu 执行器
+├── persistence/      # 数据库查询和表一一映射对象
 └── app/              # 启动入口、执行源配置和示例策略
 ```
 
-依赖方向：`app → execution → engine → commons`，`app → engine → commons`，`app → market → commons`。`engine` 不依赖 `market` 或 `execution`。
+依赖方向：`app → execution → engine → commons`，`app → engine → commons`，`app → market → commons`，`app → persistence`。`engine` 不依赖 `market`、`execution` 或 `persistence`。
 
 ### 模块详细说明
 
@@ -63,6 +64,11 @@ nethuns/
 #### 💹 Execution 模块
 - BinanceBroker / FutuBroker：实盘执行占位，下单尚未实现
 - BrokerFactory：按执行源创建具体 Broker
+
+#### 🗄️ Persistence 模块
+- 表结构 `schema.sql` 和旧表迁移
+- 每张表对应一个映射对象
+- 表查询和写入
 
 #### 🎯 App 模块
 - Spring Boot 应用程序入口

@@ -1,5 +1,6 @@
 package com.gantenx.nethuns.job;
 
+import com.gantenx.nethuns.report.ReportNotFoundException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -13,11 +14,19 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import javax.annotation.PostConstruct;
 import javax.annotation.PreDestroy;
+
+import com.gantenx.nethuns.fee.FeeTemplateService;
+import com.gantenx.nethuns.model.Job;
+import com.gantenx.nethuns.model.JobChart;
+import com.gantenx.nethuns.model.JobOrder;
+import com.gantenx.nethuns.model.JobStart;
+import com.gantenx.nethuns.persistence.JobRepository;
+import static com.gantenx.nethuns.job.Converter.toJob;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import com.gantenx.nethuns.strategy.CompiledStrategy;
-import com.gantenx.nethuns.strategy.StrategyCompiler;
-import com.gantenx.nethuns.strategy.StrategyRun;
+import com.gantenx.nethuns.strategy.model.CompiledStrategy;
+import com.gantenx.nethuns.strategy.service.StrategyCompiler;
+import com.gantenx.nethuns.strategy.model.StrategyRun;
 import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
@@ -32,8 +41,8 @@ import com.gantenx.nethuns.engine.executor.TradeMode;
 import com.gantenx.nethuns.engine.model.ReportOrder;
 import com.gantenx.nethuns.market.MarketData;
 import com.gantenx.nethuns.report.ReportCatalog;
-import com.gantenx.nethuns.strategy.StrategyService;
-import com.gantenx.nethuns.symbol.SymbolCatalog;
+import com.gantenx.nethuns.strategy.service.StrategyService;
+import com.gantenx.nethuns.symbol.service.SymbolCatalog;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -53,14 +62,14 @@ public class JobService {
     private final ExecutorService executor = Executors.newCachedThreadPool();
     private final boolean restoreOnStart;
 
-    public JobService(MarketData marketData, JobRepository jobs, ReportCatalog reports, SymbolCatalog symbols,
-            StrategyService strategies, TradeEventProxy proxy, JobStarter starter,
-            @Value("${nethuns.paper.restore:true}") boolean restoreOnStart) {
+    public JobService(MarketData marketData, JobRepository jobs, JobOrderStore orders, ReportCatalog reports,
+            SymbolCatalog symbols, StrategyService strategies, FeeTemplateService fees, TradeEventProxy proxy,
+            JobStarter starter, @Value("${nethuns.paper.restore:true}") boolean restoreOnStart) {
         this.marketData = marketData;
         this.jobs = jobs;
         this.symbols = symbols;
         this.strategies = strategies;
-        this.papers = new PaperLauncher(marketData, jobs, strategies, proxy);
+        this.papers = new PaperLauncher(marketData, jobs, orders, fees, strategies, proxy, symbols);
         this.launcher = new JobLauncher(starter, marketData, jobs, reports, symbols, proxy, executor, papers);
         this.restoreOnStart = restoreOnStart;
     }
@@ -89,9 +98,9 @@ public class JobService {
     }
 
     public Job getBacktest(String id) {
-        Job job = jobs.find(id, TradeMode.BACKTEST);
+        Job job = toJob(jobs.find(id, TradeMode.BACKTEST.name()));
         if (job == null) {
-            throw new com.gantenx.nethuns.report.ReportNotFoundException("backtest job not found");
+            throw new ReportNotFoundException("backtest job not found");
         }
         return job;
     }

@@ -7,7 +7,7 @@ alwaysApply: true
 
 变量名写这个对象是什么，用领域词。任务叫 `job`，策略叫 `strategy`，订单叫 `order`，成交叫 `trade`，报告叫 `report`。
 
-- `Job`、`PreparedJob`、`LiveJob` 的变量都叫 `job`。
+- `Job`、`LiveJob` 的变量都叫 `job`。
 - `StrategyRun`、`CompiledStrategy`、`SavedStrategy` 的变量都叫 `strategy`。
 - `JobStart` 叫 `start`。HTTP 请求体如果类型本身就是业务对象，用业务名。
 - 禁止用类名的第一个词或类名碎片当变量：`prepared`、`compiled`、`paper`、`run`、`liveJob`、`strategyRun`、`compiledStrategy`、`chartStrategy`。
@@ -18,8 +18,8 @@ alwaysApply: true
 
 ```java
 // 这样写
-PreparedJob job = starter.prepare(start);
-CompiledStrategy strategy = StrategyCompiler.compile(job.getStrategy(), bars, config);
+Job job = starter.prepare(start);
+StrategyRun strategy = job.getStrategyRun();
 
 // 不要这样写
 PreparedJob prepared = starter.prepare(start);

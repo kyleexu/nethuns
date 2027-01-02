@@ -1,5 +1,6 @@
 package com.gantenx.nethuns;
 
+import com.gantenx.nethuns.auth.AuthService;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.greaterThanOrEqualTo;
@@ -35,7 +36,7 @@ import com.gantenx.nethuns.commons.utils.DateUtils;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.market.MarketData;
 import com.gantenx.nethuns.market.QuoteSnapshot;
-import com.gantenx.nethuns.symbol.SymbolCatalog;
+import com.gantenx.nethuns.symbol.service.SymbolCatalog;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.when;
@@ -58,7 +59,7 @@ class ApiIntegrationTest {
     private SymbolCatalog symbols;
 
     @Autowired
-    private com.gantenx.nethuns.auth.AuthService auth;
+    private AuthService auth;
 
     @MockBean
     private MarketData marketData;
