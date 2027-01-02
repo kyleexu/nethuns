@@ -17,7 +17,6 @@ import com.gantenx.nethuns.engine.executor.strategy.TradingDecision;
 import com.gantenx.nethuns.engine.executor.strategy.TradingStrategy;
 import com.gantenx.nethuns.engine.model.TradeRecord;
 import com.gantenx.nethuns.engine.result.ExecutionResult;
-import com.gantenx.nethuns.engine.result.ExecutionStatistics;
 import lombok.extern.slf4j.Slf4j;
 
 import lombok.Getter;
@@ -42,8 +41,6 @@ public class TradeExecutor {
 
     private TradeRecord tradeRecord;
     @Getter
-    private ExecutionStatistics statistics;
-    @Getter
     private boolean executed = false;
     @Getter
     private final List<PaperDecision> decisions = new ArrayList<>();
@@ -62,8 +59,6 @@ public class TradeExecutor {
         this.config = config;
         this.broker = broker;
 
-        this.statistics = new ExecutionStatistics();
-
         log.info("TradeExecutor initialized: strategy={}, symbol={}, broker={}, config={}", strategy.getName(), symbol,
                 broker.getClass().getSimpleName(), config);
     }
@@ -75,7 +70,6 @@ public class TradeExecutor {
         }
 
         log.info("Starting strategy execution: {}", strategy.getName());
-        statistics.startExecution();
 
         try {
             executeTradeLoop();
@@ -84,19 +78,18 @@ public class TradeExecutor {
             this.tradeRecord = broker.exit();
             this.executed = true;
 
-            statistics.endExecution();
             log.info("Strategy execution completed successfully: {}", getExecutionSummary());
 
             return createExecutionResult();
 
         } catch (Exception e) {
-            statistics.recordError(e);
             log.error("Strategy execution failed: {}", strategy.getName(), e);
             throw new ExecutionException("Strategy execution failed", e);
         }
     }
 
     private void executeTradeLoop() {
+        int timeSteps = 0;
         int tradeCount = 0;
         int maxTrades = config.getMaxTradeCount();
         Long signalTime = null;
@@ -104,7 +97,7 @@ public class TradeExecutor {
 
         while (broker.hasNext()) {
             long currentTime = broker.next();
-            statistics.incrementTimeStep();
+            timeSteps++;
 
             if (!initialized) {
                 strategy.initialize(broker.snapshot(symbol), symbol);
@@ -125,11 +118,9 @@ public class TradeExecutor {
                 AccountSnapshot account = broker.snapshot(symbol);
                 TradingDecision decision = strategy.decide(account, symbol, signalTime);
                 decisions.add(new PaperDecision(signalTime, currentTime, decision));
-                statistics.recordDecision(decision);
 
                 if (executeDecision(decision)) {
                     tradeCount++;
-                    statistics.incrementTradeCount();
                 }
 
                 if (config.isVerboseLogging() && !decision.isHold()) {
@@ -138,15 +129,13 @@ public class TradeExecutor {
                 }
 
             } catch (Exception e) {
-                statistics.recordDecisionError(e);
                 log.warn("Error in trading decision at time {}: {}", currentTime, e.getMessage());
             }
 
             signalTime = currentTime;
         }
 
-        log.info("Trade loop completed: {} time steps, {} trades executed", statistics.getTimeSteps(),
-                statistics.getTradeCount());
+        log.info("Trade loop completed: {} time steps, {} trades executed", timeSteps, tradeCount);
     }
 
     private boolean executeDecision(TradingDecision decision) {
@@ -184,17 +173,18 @@ public class TradeExecutor {
             return "Strategy not executed yet";
         }
 
+        int orderCount = tradeRecord.getOrders() == null ? 0 : tradeRecord.getOrders().size();
         return String.format(
-                "Strategy: %s | Symbol: %s | Duration: %dms | Trades: %d | "
+                "Strategy: %s | Symbol: %s | Orders: %d | "
                         + "Initial: %s | Final: %s | Return: %s%%",
-                strategy.getName(), symbol, statistics.getExecutionDuration(), statistics.getTradeCount(),
+                strategy.getName(), symbol, orderCount,
                 DecimalUtils.plain(tradeRecord.getInitialBalance()), DecimalUtils.plain(tradeRecord.getBalance()),
                 DecimalUtils.plain(DecimalUtils.percent(DecimalUtils.subtract(tradeRecord.getBalance(), tradeRecord.getInitialBalance()),
                         tradeRecord.getInitialBalance())));
     }
 
     private ExecutionResult createExecutionResult() {
-        return new ExecutionResult(tradeRecord, statistics, getExecutionSummary());
+        return new ExecutionResult(tradeRecord, getExecutionSummary());
     }
 
 }

@@ -8,26 +8,23 @@ import lombok.Getter;
 
 /**
  * 执行结果
- * 封装交易执行的完整结果，包括交易记录、统计信息和摘要
+ * 封装交易执行的完整结果，包括交易记录和摘要
  */
 @Getter
 public class ExecutionResult {
 
     private final TradeRecord tradeRecord;
-    private final ExecutionStatistics statistics;
     private final String summary;
     private final boolean successful;
 
-    public ExecutionResult(TradeRecord tradeRecord, ExecutionStatistics statistics, String summary) {
+    public ExecutionResult(TradeRecord tradeRecord, String summary) {
         this.tradeRecord = tradeRecord;
-        this.statistics = statistics;
         this.summary = summary;
-        this.successful = (tradeRecord != null && statistics.getErrorCount() == 0);
+        this.successful = tradeRecord != null;
     }
 
-    public ExecutionResult(ExecutionStatistics statistics, String errorMessage) {
+    public ExecutionResult(String errorMessage) {
         this.tradeRecord = null;
-        this.statistics = statistics;
         this.summary = errorMessage;
         this.successful = false;
     }
@@ -85,27 +82,12 @@ public class ExecutionResult {
                     tradeRecord.getRecords() != null ? tradeRecord.getRecords().size() : 0));
         }
 
-        if (statistics != null) {
-            report.append("\n");
-            report.append("=== Execution Statistics ===\n");
-            report.append(String.format("Execution Duration: %dms\n", statistics.getExecutionDuration()));
-            report.append(String.format("Time Steps: %d\n", statistics.getTimeSteps()));
-            report.append(String.format("Decision Distribution: %s\n", statistics.getDecisionDistribution()));
-            report.append(String.format("Trade Success Rate: %s%%\n",
-                    DecimalUtils.plain(DecimalUtils.multiply(statistics.getTradeSuccessRate(), DecimalUtils.HUNDRED))));
-
-            if (statistics.getErrorCount() > 0) {
-                report.append(String.format("Errors Encountered: %d\n", statistics.getErrorCount()));
-            }
-        }
-
         return report.toString();
     }
 
     @Override
     public String toString() {
-        return String.format("ExecutionResult{successful=%s, profit=%s, return=%s%%, duration=%dms}", successful,
-                DecimalUtils.plain(getProfitLoss()), DecimalUtils.plain(getReturnRate()),
-                statistics != null ? statistics.getExecutionDuration() : 0);
+        return String.format("ExecutionResult{successful=%s, profit=%s, return=%s%%}", successful,
+                DecimalUtils.plain(getProfitLoss()), DecimalUtils.plain(getReturnRate()));
     }
 }
