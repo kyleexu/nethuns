@@ -3,11 +3,6 @@ package com.gantenx.nethuns.engine;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.math.BigDecimal;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 import org.junit.jupiter.api.Test;
 import com.gantenx.nethuns.commons.enums.Side;
 import com.gantenx.nethuns.commons.enums.Symbol;
@@ -30,11 +25,11 @@ class TradeEngineTest {
     void buyAndSellIncludeFeesInBalanceAndProfit() {
         TradeEngine engine = newEngine(DecimalUtils.of(1000), DecimalUtils.of("0.001"));
 
-        engine.next();
+        engine.advance(QQQ, candle(T1, 100, 100));
         engine.buy(QQQ, DecimalUtils.ONE);
         assertEquals(0, DecimalUtils.of("899.9").compareTo(engine.getBalance()));
 
-        engine.next();
+        engine.advance(QQQ, candle(T2, 110, 110));
         engine.sell(QQQ, DecimalUtils.ONE);
         TradeRecord record = engine.exit();
 
@@ -52,7 +47,7 @@ class TradeEngineTest {
     @Test
     void sellDoesNotCreateOrderWhenThereIsNoPosition() {
         TradeEngine engine = newEngine(DecimalUtils.of(1000), DecimalUtils.of("0.001"));
-        engine.next();
+        engine.advance(QQQ, candle(T1, 100, 100));
         engine.sell(QQQ, DecimalUtils.ONE);
 
         TradeRecord record = engine.exit();
@@ -63,9 +58,9 @@ class TradeEngineTest {
     @Test
     void sellOrderQuantityMatchesActualFill() {
         TradeEngine engine = newEngine(DecimalUtils.of(1000), DecimalUtils.ZERO);
-        engine.next();
+        engine.advance(QQQ, candle(T1, 100, 100));
         engine.buy(QQQ, DecimalUtils.of(2));
-        engine.next();
+        engine.advance(QQQ, candle(T2, 110, 110));
         engine.sell(QQQ, DecimalUtils.of(5));
 
         TradeRecord record = engine.exit();
@@ -76,12 +71,7 @@ class TradeEngineTest {
     }
 
     private TradeEngine newEngine(BigDecimal initialBalance, BigDecimal feeRate) {
-        Map<Long, Candle> klines = new LinkedHashMap<>();
-        klines.put(T1, candle(T1, 100, 100));
-        klines.put(T2, candle(T2, 110, 110));
-        List<Long> timestamps = Arrays.asList(T1, T2);
-        return new TradeEngine(timestamps, Collections.singletonMap(QQQ, klines),
-                new TradingConfig(initialBalance, FeeMode.RATE, feeRate, DecimalUtils.EPSILON));
+        return new TradeEngine(new TradingConfig(initialBalance, FeeMode.RATE, feeRate, DecimalUtils.EPSILON));
     }
 
     private Candle candle(long timestamp, long open, long close) {

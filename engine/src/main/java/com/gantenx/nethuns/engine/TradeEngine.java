@@ -2,7 +2,6 @@ package com.gantenx.nethuns.engine;
 
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.Map;
 import com.gantenx.nethuns.commons.enums.Proportion;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
@@ -13,98 +12,55 @@ import com.gantenx.nethuns.engine.model.Order;
 import com.gantenx.nethuns.engine.model.Position;
 import com.gantenx.nethuns.engine.model.Trade;
 import com.gantenx.nethuns.engine.model.TradeRecord;
-import com.gantenx.nethuns.engine.provider.KlinePriceProvider;
 import com.gantenx.nethuns.engine.provider.MutableKlinePriceProvider;
-import com.gantenx.nethuns.engine.provider.PriceProvider;
 import com.gantenx.nethuns.engine.result.SellResult;
 
 import lombok.Getter;
 
 /**
- * 重构后的交易引擎
- * 使用组件化架构，职责分离清晰
+ * 本地账本交易引擎。时间序列和 K 线随 {@link #advance} 追加，成交价使用当前 bar 开盘价。
  */
 public class TradeEngine {
 
-    // 组件管理器
     private final TimeManager timeManager;
     private final BalanceManager balanceManager;
     private final FeeCalculator feeCalculator;
-    private final PriceProvider priceProvider;
+    private final MutableKlinePriceProvider priceProvider;
     private final PositionManager positionManager;
     private final OrderManager orderManager;
     @Getter
     private final TradingConfig config;
-    private final MutableKlinePriceProvider mutablePriceProvider;
 
     /**
-     * 构造器
-     *
-     * @param timestamps 交易时间序列
-     * @param klineMap   K线数据
-     */
-    public TradeEngine(List<Long> timestamps, Map<Symbol, Map<Long, Candle>> klineMap) {
-        this(timestamps, klineMap, new TradingConfig());
-    }
-
-    /**
-     * 构造器（带配置）
-     *
-     * @param timestamps 交易时间序列
-     * @param klineMap   K线数据
-     * @param config     交易配置
-     */
-    public TradeEngine(List<Long> timestamps, Map<Symbol, Map<Long, Candle>> klineMap, TradingConfig config) {
-        this.config = config;
-        this.timeManager = new TimeManager(timestamps);
-        this.balanceManager = new BalanceManager(config.getInitialBalance(), config.getEpsilon());
-        this.feeCalculator = new FeeCalculator(config);
-        this.priceProvider = new KlinePriceProvider(klineMap);
-        this.mutablePriceProvider = null;
-        this.positionManager = new PositionManager(config.getEpsilon());
-        this.orderManager = new OrderManager();
-    }
-
-    /**
-     * 仿真盘账本：时间序列和 K 线随行情推进追加。
+     * 空账本。由调用方按 bar 推进。
      */
     public TradeEngine(TradingConfig config) {
         this.config = config;
         this.timeManager = new TimeManager();
         this.balanceManager = new BalanceManager(config.getInitialBalance(), config.getEpsilon());
         this.feeCalculator = new FeeCalculator(config);
-        this.mutablePriceProvider = new MutableKlinePriceProvider();
-        this.priceProvider = this.mutablePriceProvider;
+        this.priceProvider = new MutableKlinePriceProvider();
         this.positionManager = new PositionManager(config.getEpsilon());
         this.orderManager = new OrderManager();
     }
 
     /**
      * 推进到一根新的 K 线，成交价使用该 bar 开盘价。
+     * 同一时间戳可以补上其他标的的 K 线，但不能重复推进同一标的。
      */
     public long advance(Symbol symbol, Candle candle) {
-        if (mutablePriceProvider == null) {
-            throw new IllegalStateException("Only a paper ledger can advance with live bars");
-        }
         if (candle == null) {
             throw new IllegalArgumentException("Candle cannot be null");
         }
-        mutablePriceProvider.put(symbol, candle);
+        if (timeManager.hasStarted() && timeManager.getCurrentTimestamp() == candle.getTimestamp()) {
+            if (priceProvider.hasPrice(symbol, candle.getTimestamp())) {
+                throw new IllegalArgumentException("Timestamps must be in ascending order");
+            }
+            priceProvider.put(symbol, candle);
+            return candle.getTimestamp();
+        }
+        priceProvider.put(symbol, candle);
         timeManager.append(candle.getTimestamp());
-        return timeManager.next();
-    }
-
-    /**
-     * 是否还有下一个交易周期
-     */
-    public boolean hasNext() {
-        return timeManager.hasNext();
-    }
-
-    /**
-     * 开启下一个交易周期
-     */
-    public long next() {
         return timeManager.next();
     }
 
