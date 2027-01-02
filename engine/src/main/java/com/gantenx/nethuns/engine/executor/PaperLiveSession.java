@@ -20,7 +20,6 @@ public class PaperLiveSession {
     private final Runnable refreshIndicators;
     @Getter
     private long lastTimestamp = Long.MIN_VALUE;
-    @Getter
     private boolean started;
 
     public PaperLiveSession(TradeRuntime runtime, Map<Long, Candle> klines, Runnable refreshIndicators) {

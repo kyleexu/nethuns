@@ -36,8 +36,7 @@ class TradeRuntimeMaxTradeCountTest {
         klines.put(T3, new Candle(T3, 30, 30, 30, 30, 1));
         klines.put(T4, new Candle(T4, 40, 41, 40, 41, 1));
 
-        ExecutorConfig config = ExecutorConfig.defaultConfig().setAutoExport(false).setGenerateChart(false)
-                .setVerboseLogging(true).setMaxTradeCount(1);
+        ExecutorConfig config = ExecutorConfig.defaultConfig().setVerboseLogging(true).setMaxTradeCount(1);
         LedgerBroker broker = new LedgerBroker(new TradingConfig());
         TradeRuntime runtime = new TradeRuntime(QQQ, alwaysBuy(klines), config, broker);
 
@@ -60,8 +59,7 @@ class TradeRuntimeMaxTradeCountTest {
         klines.put(T2, new Candle(T2, 11, 20, 11, 20, 1));
         klines.put(T3, new Candle(T3, 30, 30, 30, 30, 1));
 
-        ExecutorConfig config = ExecutorConfig.defaultConfig().setAutoExport(false).setGenerateChart(false)
-                .setVerboseLogging(true).setMaxTradeCount(0);
+        ExecutorConfig config = ExecutorConfig.defaultConfig().setVerboseLogging(true).setMaxTradeCount(0);
         LedgerBroker broker = new LedgerBroker(new TradingConfig());
         TradeRuntime runtime = new TradeRuntime(QQQ, alwaysBuy(klines), config, broker);
 

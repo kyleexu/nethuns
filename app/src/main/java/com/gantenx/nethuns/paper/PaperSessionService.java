@@ -84,16 +84,6 @@ public class PaperSessionService {
         }
     }
 
-    public synchronized PaperSession start(String rawSymbol, String rawStrategyId, Long rawPollSeconds) {
-        return start(rawSymbol, rawStrategyId, rawPollSeconds, null, null, null, null);
-    }
-
-    public synchronized PaperSession start(String rawSymbol, String rawStrategyId, Long rawPollSeconds,
-            BigDecimal rawInitialBalance, String rawFeeTemplateId, String rawFeeMode, BigDecimal rawFeeValue) {
-        return start(rawSymbol, rawStrategyId, rawPollSeconds, rawInitialBalance, rawFeeTemplateId, rawFeeMode, rawFeeValue,
-                null);
-    }
-
     public synchronized PaperSession start(String rawSymbol, String rawStrategyId, Long rawPollSeconds,
             BigDecimal rawInitialBalance, String rawFeeTemplateId, String rawFeeMode, BigDecimal rawFeeValue, String rawPeriod) {
         if (rawStrategyId == null || rawStrategyId.trim().isEmpty()) {
@@ -114,8 +104,7 @@ public class PaperSessionService {
         BacktestRequest request = new BacktestRequest();
         request.setStrategyId(saved.getId());
         strategies.applyTo(request);
-        ExecutorConfig config = ExecutorConfig.defaultConfig().setAutoExport(false).setGenerateChart(false)
-                .setVerboseLogging(true);
+        ExecutorConfig config = ExecutorConfig.defaultConfig().setVerboseLogging(true);
         StrategyCompiler.applyRiskAndSize(request, config);
         BigDecimal addPct = DecimalUtils.of(config.getDefaultAddProportion().getValue());
         final CompiledStrategy compiled = StrategyCompiler.compile(request, liveBars, config);
@@ -474,7 +463,7 @@ public class PaperSessionService {
             BacktestRequest request = new BacktestRequest();
             request.setStrategyId(strategyId);
             strategies.applyTo(request);
-            ExecutorConfig config = ExecutorConfig.defaultConfig().setAutoExport(false).setGenerateChart(false);
+            ExecutorConfig config = ExecutorConfig.defaultConfig();
             StrategyCompiler.applyRiskAndSize(request, config);
             CompiledStrategy compiled = StrategyCompiler.compile(request, bars, config);
             compiled.refresh();

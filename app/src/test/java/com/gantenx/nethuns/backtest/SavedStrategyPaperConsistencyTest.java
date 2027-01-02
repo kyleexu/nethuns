@@ -33,23 +33,34 @@ class SavedStrategyPaperConsistencyTest {
         request.setIndicators(smaIndicators());
         request.setEntry(rule("crossUp", "fast", "slow"));
         request.setExit(rule("gt", "fast", 0));
-        ExecutorConfig config = ExecutorConfig.defaultConfig().setAutoExport(false).setGenerateChart(false)
-                .setVerboseLogging(true);
+        ExecutorConfig config = ExecutorConfig.defaultConfig().setVerboseLogging(true);
         StrategyCompiler.applyRiskAndSize(request, config);
 
         CompiledStrategy backtestCompiled = StrategyCompiler.compile(request, klines, config);
         TradeRuntime backtest = new TradeRuntime(QQQ, backtestCompiled.getStrategy(), config,
                 BrokerFactory.createBacktest(QQQ, klines));
-        TradeRecord backtestRecord = backtest.replay(klines);
+        TradeRecord backtestRecord = feedAndStop(backtest, klines);
 
         CompiledStrategy paperCompiled = StrategyCompiler.compile(request, klines, config);
         TradeRuntime paper = new TradeRuntime(QQQ, paperCompiled.getStrategy(), config,
                 BrokerFactory.createBarDriven(ExecutionSource.PAPER));
-        TradeRecord paperRecord = paper.replay(klines);
+        TradeRecord paperRecord = feedAndStop(paper, klines);
 
         SignalConsistency.Report report =
                 SignalConsistency.compare(backtest.getDecisions(), backtestRecord, paper.getDecisions(), paperRecord);
         assertTrue(report.isConsistent(), String.valueOf(report.getMismatches()));
+    }
+
+    private static TradeRecord feedAndStop(TradeRuntime runtime, Map<Long, Candle> klines) {
+        List<Long> timestamps = new ArrayList<Long>(klines.keySet());
+        timestamps.sort(Long::compareTo);
+        for (Long timestamp : timestamps) {
+            if (runtime.isStopped()) {
+                break;
+            }
+            runtime.onBar(klines.get(timestamp));
+        }
+        return runtime.stop();
     }
 
     private static List<IndicatorSpec> smaIndicators() {

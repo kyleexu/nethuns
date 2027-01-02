@@ -2,7 +2,9 @@ package com.gantenx.nethuns.engine.executor;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import com.gantenx.nethuns.commons.enums.Proportion;
@@ -34,7 +36,7 @@ class TradeRuntimeConsistencyTest {
 
         TradeRuntime runtime = new TradeRuntime(QQQ, breakoutStrategy(klines), quietConfig(),
                 new LedgerBroker(new TradingConfig()));
-        TradeRecord record = runtime.replay(klines);
+        TradeRecord record = feedAndStop(runtime, klines);
 
         assertEquals(2, runtime.getDecisions().size());
         assertEquals(T1, runtime.getDecisions().get(0).getSignalTime());
@@ -60,12 +62,24 @@ class TradeRuntimeConsistencyTest {
         assertTrue(DecimalUtils.isZero(runtime.getBroker().snapshot(QQQ).getQuantity(QQQ)));
     }
 
+    private static TradeRecord feedAndStop(TradeRuntime runtime, Map<Long, Candle> klines) {
+        List<Long> timestamps = new ArrayList<Long>(klines.keySet());
+        timestamps.sort(Long::compareTo);
+        for (Long timestamp : timestamps) {
+            if (runtime.isStopped()) {
+                break;
+            }
+            runtime.onBar(klines.get(timestamp));
+        }
+        return runtime.stop();
+    }
+
     private static Candle candle(long timestamp, long open, long high, long low, long close, long volume) {
         return new Candle(timestamp, open, high, low, close, volume);
     }
 
     private static ExecutorConfig quietConfig() {
-        return ExecutorConfig.defaultConfig().setAutoExport(false).setGenerateChart(false).setVerboseLogging(true);
+        return ExecutorConfig.defaultConfig().setVerboseLogging(true);
     }
 
     private static TradingStrategy breakoutStrategy(final Map<Long, Candle> klines) {

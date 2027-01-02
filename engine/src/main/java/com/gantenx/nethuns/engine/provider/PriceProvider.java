@@ -19,14 +19,6 @@ public interface PriceProvider {
     java.math.BigDecimal getPrice(Symbol symbol, long timestamp);
 
     /**
-     * 检查是否有指定标的的价格数据
-     *
-     * @param symbol 交易标的
-     * @return true如果有价格数据
-     */
-    boolean hasPrice(Symbol symbol);
-
-    /**
      * 检查是否有指定标的在指定时间的价格数据
      *
      * @param symbol    交易标的

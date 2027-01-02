@@ -86,10 +86,6 @@ public class BacktestService {
         return job;
     }
 
-    public java.util.List<BacktestJob> list() {
-        return jobs.list();
-    }
-
     void execute(String jobId, BacktestRequest request) {
         BacktestJob job = jobs.find(jobId);
         if (job == null) {
@@ -187,33 +183,6 @@ public class BacktestService {
                 : request.getInitialBalance();
         return new TradingConfig(balance, FeeMode.from(request.getFeeMode()),
                 request.getFeeValue() == null ? DecimalUtils.of("0.001") : request.getFeeValue(), DecimalUtils.EPSILON);
-    }
-
-    static ReportParams reportMeta(BacktestRequest request, Period period, CompiledStrategy compiled) {
-        ReportParams params = compiled.getParams();
-        params.setStrategyName(compiled.getName());
-        if (request.getStrategyId() != null && !request.getStrategyId().trim().isEmpty()) {
-            params.setStrategyId(request.getStrategyId());
-        }
-        if (request.getStrategyName() != null && !request.getStrategyName().trim().isEmpty()) {
-            params.setStrategyName(request.getStrategyName());
-        }
-        if (request.getInitialBalance() != null) {
-            params.setInitialBalance(request.getInitialBalance());
-        }
-        if (request.getFeeTemplateId() != null) {
-            params.setFeeTemplateId(request.getFeeTemplateId());
-        }
-        if (request.getFeeTemplateName() != null) {
-            params.setFeeTemplateName(request.getFeeTemplateName());
-        }
-        if (request.getFeeMode() != null) {
-            params.setFeeMode(request.getFeeMode());
-        }
-        if (request.getFeeValue() != null) {
-            params.setFeeValue(request.getFeeValue());
-        }
-        return params;
     }
 
     private static String strategyLabel(BacktestRequest request) {

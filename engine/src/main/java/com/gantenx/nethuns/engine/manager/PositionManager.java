@@ -149,23 +149,6 @@ public class PositionManager {
     }
 
     /**
-     * 计算持仓总价值
-     *
-     * @param priceFunction 价格获取函数
-     * @return 持仓总价值
-     */
-    public BigDecimal getTotalPositionValue(java.util.function.Function<Symbol, BigDecimal> priceFunction) {
-        BigDecimal total = DecimalUtils.ZERO;
-        for (Map.Entry<Symbol, List<Position>> entry : positions.entrySet()) {
-            Symbol symbol = entry.getKey();
-            BigDecimal quantity = getTotalQuantity(symbol);
-            BigDecimal price = priceFunction.apply(symbol);
-            total = DecimalUtils.add(total, DecimalUtils.multiply(quantity, price));
-        }
-        return total;
-    }
-
-    /**
      * 执行卖出操作
      */
     private SellResult executeSell(List<Position> positions, BigDecimal sellQuantity, BigDecimal sellPrice,

@@ -2,7 +2,9 @@ package com.gantenx.nethuns.execution;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import com.gantenx.nethuns.commons.enums.Proportion;
@@ -37,11 +39,11 @@ class PaperRuntimeConsistencyTest {
 
         TradeRuntime backtest = new TradeRuntime(QQQ, breakoutStrategy(klines), quietConfig(),
                 BrokerFactory.createBacktest(QQQ, klines));
-        TradeRecord backtestRecord = backtest.replay(klines);
+        TradeRecord backtestRecord = feedAndStop(backtest, klines);
 
         TradeRuntime paper = new TradeRuntime(QQQ, breakoutStrategy(klines), quietConfig(),
                 BrokerFactory.createBarDriven(ExecutionSource.PAPER, new TradingConfig()));
-        TradeRecord record = paper.replay(klines);
+        TradeRecord record = feedAndStop(paper, klines);
 
         SignalConsistency.Report report =
                 SignalConsistency.compare(backtest.getDecisions(), backtestRecord, paper.getDecisions(), record);
@@ -53,12 +55,24 @@ class PaperRuntimeConsistencyTest {
         assertTrue(DecimalUtils.eq(backtestRecord.getBalance(), record.getBalance()));
     }
 
+    private static TradeRecord feedAndStop(TradeRuntime runtime, Map<Long, Candle> klines) {
+        List<Long> timestamps = new ArrayList<Long>(klines.keySet());
+        timestamps.sort(Long::compareTo);
+        for (Long timestamp : timestamps) {
+            if (runtime.isStopped()) {
+                break;
+            }
+            runtime.onBar(klines.get(timestamp));
+        }
+        return runtime.stop();
+    }
+
     private static Candle candle(long timestamp, long open, long high, long low, long close, long volume) {
         return new Candle(timestamp, open, high, low, close, volume);
     }
 
     private static ExecutorConfig quietConfig() {
-        return ExecutorConfig.defaultConfig().setAutoExport(false).setGenerateChart(false).setVerboseLogging(true);
+        return ExecutorConfig.defaultConfig().setVerboseLogging(true);
     }
 
     private static TradingStrategy breakoutStrategy(Map<Long, Candle> klines) {

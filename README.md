@@ -179,8 +179,7 @@ public class RsiStrategy {
         CrossedUpIndicatorRule sellRule = new CrossedUpIndicatorRule(rsiIndicator, 70.0d);
 
         ExecutorConfig config = ExecutorConfig.defaultConfig()
-                .setVerboseLogging(true)
-                .setExportFilePrefix("rsi_strategy_result");
+                .setVerboseLogging(true);
         RuleBasedTradingStrategy strategy =
                 new RuleBasedTradingStrategy("RSI Strategy", buyRule, sellRule, config);
 

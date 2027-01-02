@@ -49,11 +49,6 @@ public abstract class UnimplementedLiveBroker implements Broker {
         throw unimplemented();
     }
 
-    @Override
-    public TradeRecord exit() {
-        throw unimplemented();
-    }
-
     private UnsupportedOperationException unimplemented() {
         return new UnsupportedOperationException(venue + " live order execution is not implemented");
     }

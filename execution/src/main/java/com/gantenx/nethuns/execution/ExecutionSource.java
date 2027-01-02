@@ -9,10 +9,6 @@ public enum ExecutionSource {
     BINANCE,
     FUTU;
 
-    public boolean isBarDriven() {
-        return this != BACKTEST;
-    }
-
     public static ExecutionSource from(String raw) {
         if (raw == null || raw.trim().isEmpty()) {
             throw new IllegalArgumentException("Execution source is required");

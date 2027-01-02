@@ -203,13 +203,6 @@ public class AccountLedger {
     }
 
     /**
-     * 获取持仓总价值
-     */
-    public BigDecimal getPositionAsset() {
-        return positionManager.getTotalPositionValue(this::getCurrentPrice);
-    }
-
-    /**
      * 导出当前账本，不清仓。
      */
     public TradeRecord exportRecord() {
@@ -232,7 +225,7 @@ public class AccountLedger {
     }
 
     /**
-     * 结束交易，清仓并生成交易记录。生产停止路径不再调用。
+     * 结束交易，清仓并生成交易记录。账本测试使用。
      */
     public TradeRecord exit() {
         // 清仓所有持仓
@@ -267,16 +260,5 @@ public class AccountLedger {
     private void validateTrading() {
         // 这里可以添加交易前的验证逻辑
         // 例如检查是否在交易时间内等
-    }
-
-    /**
-     * 获取交易统计信息
-     */
-    public String getStatistics() {
-        return String.format(
-                "AccountLedger Statistics:\n" + "  %s\n" + "  %s\n" + "  %s\n" + "  %s\n" + "  %s\n"
-                        + "  Progress: %s%%",
-                balanceManager.toString(), feeCalculator.toString(), positionManager.toString(),
-                orderManager.toString(), timeManager.toString(), DecimalUtils.plain(timeManager.getProgress()));
     }
 }

@@ -37,7 +37,9 @@ class TradeRuntimeStopTest {
                 DecimalUtils.EPSILON);
         LedgerBroker broker = new LedgerBroker(trading);
         TradeRuntime runtime = new TradeRuntime(QQQ, breakoutStrategy(klines), quietConfig(), broker);
-        runtime.replay(klines);
+        runtime.onBar(klines.get(T1));
+        runtime.onBar(klines.get(T2));
+        runtime.onBar(klines.get(T3));
         TradeRecord record = runtime.stop();
 
         assertTrue(DecimalUtils.gt(broker.currentQuantity(QQQ), DecimalUtils.ZERO));
@@ -52,7 +54,7 @@ class TradeRuntimeStopTest {
     }
 
     private static ExecutorConfig quietConfig() {
-        return ExecutorConfig.defaultConfig().setAutoExport(false).setGenerateChart(false).setVerboseLogging(true);
+        return ExecutorConfig.defaultConfig().setVerboseLogging(true);
     }
 
     private static TradingStrategy breakoutStrategy(final Map<Long, Candle> klines) {

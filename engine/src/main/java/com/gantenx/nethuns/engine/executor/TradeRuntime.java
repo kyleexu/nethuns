@@ -2,8 +2,6 @@ package com.gantenx.nethuns.engine.executor;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
@@ -44,17 +42,6 @@ public class TradeRuntime {
         this.strategy = strategy;
         this.config = config;
         this.broker = broker;
-    }
-
-    public TradeRecord replay(Map<Long, Candle> klineMap) {
-        List<Long> timestamps = klineMap.keySet().stream().sorted().collect(Collectors.toList());
-        for (Long timestamp : timestamps) {
-            if (stopped) {
-                break;
-            }
-            onBar(klineMap.get(timestamp));
-        }
-        return stop();
     }
 
     public void warmBar(Candle candle) {

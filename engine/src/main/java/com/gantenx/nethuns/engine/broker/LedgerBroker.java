@@ -84,11 +84,6 @@ public class LedgerBroker implements Broker {
         return record;
     }
 
-    @Override
-    public TradeRecord exit() {
-        return engine.exit();
-    }
-
     public List<Order> currentOrders() {
         return engine.getOrders();
     }

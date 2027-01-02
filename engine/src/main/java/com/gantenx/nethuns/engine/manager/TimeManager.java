@@ -13,17 +13,7 @@ public class TimeManager {
     private int currentIndex = -1;
 
     /**
-     * 构造器
-     *
-     * @param timestamps 时间戳列表
-     */
-    public TimeManager(List<Long> timestamps) {
-        validateTimestamps(timestamps);
-        this.timestamps = new ArrayList<>(timestamps);
-    }
-
-    /**
-     * 空时间序列，供仿真盘按行情推进。
+     * 空时间序列，供账本按行情推进。
      */
     public TimeManager() {
         this.timestamps = new ArrayList<>();
@@ -80,47 +70,5 @@ public class TimeManager {
 
     public boolean hasStarted() {
         return currentIndex >= 0;
-    }
-
-    /**
-     * 获取总的交易周期数
-     *
-     * @return 总周期数
-     */
-    public int getTotalPeriods() {
-        return timestamps.size();
-    }
-
-    /**
-     * 获取当前进度百分比
-     *
-     * @return 进度百分比 (0-100)
-     */
-    public java.math.BigDecimal getProgress() {
-        if (currentIndex < 0) {
-            return com.gantenx.nethuns.commons.utils.DecimalUtils.ZERO;
-        }
-        return com.gantenx.nethuns.commons.utils.DecimalUtils.percent(
-                com.gantenx.nethuns.commons.utils.DecimalUtils.of(currentIndex + 1),
-                com.gantenx.nethuns.commons.utils.DecimalUtils.of(timestamps.size()));
-    }
-
-    /**
-     * 验证时间戳列表
-     */
-    private void validateTimestamps(List<Long> timestamps) {
-        if (timestamps == null) {
-            throw new IllegalArgumentException("Timestamps cannot be null");
-        }
-        if (timestamps.isEmpty()) {
-            throw new IllegalArgumentException("Timestamps cannot be empty");
-        }
-
-        // 验证时间戳是否按升序排列
-        for (int i = 1; i < timestamps.size(); i++) {
-            if (timestamps.get(i) <= timestamps.get(i - 1)) {
-                throw new IllegalArgumentException("Timestamps must be in ascending order");
-            }
-        }
     }
 }

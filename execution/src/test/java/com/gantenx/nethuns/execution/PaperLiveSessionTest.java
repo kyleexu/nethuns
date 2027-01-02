@@ -41,8 +41,7 @@ class PaperLiveSessionTest {
         RsiIndicator rsi = new RsiIndicator(liveBars);
         CrossedDownIndicatorRule buyRule = new CrossedDownIndicatorRule(rsi, DecimalUtils.of(30));
         CrossedUpIndicatorRule sellRule = new CrossedUpIndicatorRule(rsi, DecimalUtils.of(70));
-        ExecutorConfig config = ExecutorConfig.defaultConfig().setAutoExport(false).setGenerateChart(false)
-                .setVerboseLogging(true);
+        ExecutorConfig config = ExecutorConfig.defaultConfig().setVerboseLogging(true);
         RuleBasedTradingStrategy strategy = new RuleBasedTradingStrategy("rsi-live", buyRule, sellRule, config);
         TradeRuntime runtime =
                 new TradeRuntime(QQQ, strategy, config, BrokerFactory.createBarDriven(ExecutionSource.PAPER));
@@ -80,8 +79,7 @@ class PaperLiveSessionTest {
             BigDecimal close = DecimalUtils.of(100 - i);
             liveBars.put(timestamp, new Candle(timestamp, close, close, close, close, DecimalUtils.ONE));
         }
-        ExecutorConfig config = ExecutorConfig.defaultConfig().setAutoExport(false).setGenerateChart(false)
-                .setVerboseLogging(true);
+        ExecutorConfig config = ExecutorConfig.defaultConfig().setVerboseLogging(true);
         RuleBasedTradingStrategy strategy = new RuleBasedTradingStrategy("rsi-live",
                 new CrossedDownIndicatorRule(new RsiIndicator(liveBars), DecimalUtils.of(30)),
                 new CrossedUpIndicatorRule(new RsiIndicator(liveBars), DecimalUtils.of(70)), config);
@@ -110,8 +108,7 @@ class PaperLiveSessionTest {
         Map<Long, Candle> liveBars = new TreeMap<Long, Candle>();
         liveBars.put(T1, new Candle(T1, DecimalUtils.of(10), DecimalUtils.of(10), DecimalUtils.of(10), DecimalUtils.of(10),
                 DecimalUtils.ONE));
-        ExecutorConfig config = ExecutorConfig.defaultConfig().setAutoExport(false).setGenerateChart(false)
-                .setVerboseLogging(true).setMaxTradeCount(1);
+        ExecutorConfig config = ExecutorConfig.defaultConfig().setVerboseLogging(true).setMaxTradeCount(1);
         TradeRuntime runtime = new TradeRuntime(QQQ, new AlwaysBuyStrategy(), config,
                 BrokerFactory.createBarDriven(ExecutionSource.PAPER));
         PaperLiveSession session = new PaperLiveSession(runtime, liveBars, () -> {

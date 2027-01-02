@@ -24,15 +24,6 @@ public class ExecutorConfig {
     // 默认卖出比例
     private Proportion defaultSellProportion = Proportion.PROPORTION_OF_100;
 
-    // 是否启用自动导出
-    private boolean autoExport = true;
-
-    // 导出文件前缀
-    private String exportFilePrefix = "trade_result";
-
-    // 是否导出回测报告
-    private boolean generateChart = true;
-
     // 是否启用详细日志
     private boolean verboseLogging = false;
 
@@ -70,11 +61,10 @@ public class ExecutorConfig {
     @Override
     public String toString() {
         return String.format(
-                "ExecutorConfig{buyProportion=%s, sellProportion=%s, autoExport=%s, "
-                        + "generateChart=%s, maxTrades=%d, stopLoss=%s%%, takeProfit=%s%%, "
+                "ExecutorConfig{buyProportion=%s, sellProportion=%s, maxTrades=%d, stopLoss=%s%%, takeProfit=%s%%, "
                         + "maxPosition=%s%%, trailStop=%s%%}",
-                defaultBuyProportion, defaultSellProportion, autoExport, generateChart, maxTradeCount,
-                DecimalUtils.plain(stopLossPercentage), DecimalUtils.plain(takeProfitPercentage),
-                DecimalUtils.plain(maxPositionPercentage), DecimalUtils.plain(trailStopPercentage));
+                defaultBuyProportion, defaultSellProportion, maxTradeCount, DecimalUtils.plain(stopLossPercentage),
+                DecimalUtils.plain(takeProfitPercentage), DecimalUtils.plain(maxPositionPercentage),
+                DecimalUtils.plain(trailStopPercentage));
     }
 }

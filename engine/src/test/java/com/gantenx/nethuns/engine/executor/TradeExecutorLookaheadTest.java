@@ -50,7 +50,10 @@ class TradeExecutorLookaheadTest {
         };
 
         TradeRuntime runtime = new TradeRuntime(QQQ, strategy, quietConfig(), new LedgerBroker(new TradingConfig()));
-        TradeRecord record = runtime.replay(klines);
+        runtime.onBar(klines.get(T1));
+        runtime.onBar(klines.get(T2));
+        runtime.onBar(klines.get(T3));
+        TradeRecord record = runtime.stop();
 
         assertFalse(record.getOrders().isEmpty());
         Order buyOrder = record.getOrders().get(0);
@@ -59,6 +62,6 @@ class TradeExecutorLookaheadTest {
     }
 
     private static ExecutorConfig quietConfig() {
-        return ExecutorConfig.defaultConfig().setAutoExport(false).setGenerateChart(false).setVerboseLogging(true);
+        return ExecutorConfig.defaultConfig().setVerboseLogging(true);
     }
 }

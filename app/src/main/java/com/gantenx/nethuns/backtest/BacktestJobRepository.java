@@ -77,10 +77,6 @@ public class BacktestJobRepository {
         return rows.isEmpty() ? null : rows.get(0);
     }
 
-    public List<BacktestJob> list() {
-        return jdbc.query(SELECT + " ORDER BY j.created_at DESC", mapper());
-    }
-
     public void delete(String id) {
         jdbc.update("DELETE FROM backtest_job WHERE id = ?", id);
     }

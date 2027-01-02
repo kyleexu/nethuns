@@ -62,15 +62,6 @@ public class MutableKlinePriceProvider implements PriceProvider {
     }
 
     @Override
-    public boolean hasPrice(Symbol symbol) {
-        if (symbol == null) {
-            return false;
-        }
-        Map<Long, Candle> symbolKlines = klineMap.get(symbol);
-        return symbolKlines != null && !symbolKlines.isEmpty();
-    }
-
-    @Override
     public boolean hasPrice(Symbol symbol, long timestamp) {
         if (symbol == null) {
             return false;
