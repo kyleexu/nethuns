@@ -34,6 +34,7 @@ public class SymbolCatalog {
     public void loadFromDatabase() {
         synchronized (lock) {
             repository.migrateLegacySymbols();
+            repository.seedDisplayNames();
             apply(repository.list(), false);
         }
     }
@@ -45,6 +46,7 @@ public class SymbolCatalog {
      */
     public boolean refresh() {
         synchronized (lock) {
+            repository.seedDisplayNames();
             return apply(repository.list(), true);
         }
     }
@@ -121,7 +123,8 @@ public class SymbolCatalog {
             builder.append(nullToEmpty(row.getQuote())).append('|');
             builder.append(nullToEmpty(row.getSource())).append('|');
             builder.append(row.getPeriods()).append('|');
-            builder.append(row.isEnabled()).append('\n');
+            builder.append(row.isEnabled()).append('|');
+            builder.append(nullToEmpty(row.getDisplayName())).append('\n');
         }
         return builder.toString();
     }

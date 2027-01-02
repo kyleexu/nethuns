@@ -50,6 +50,9 @@ public class SymbolService {
         if (request.getEnabled() == null) {
             symbol.setEnabled(existing.isEnabled());
         }
+        if (request.getDisplayName() == null) {
+            symbol.setDisplayName(existing.getDisplayName());
+        }
         repository.update(symbol);
         publishCatalog();
         return repository.find(id);
@@ -93,8 +96,16 @@ public class SymbolService {
         row.setSource(source);
         row.setPeriods(periods);
         row.setEnabled(enabled);
+        row.setDisplayName(normalizeDisplayName(request.getDisplayName()));
         applyListedStockDefaults(row);
         return row;
+    }
+
+    static String normalizeDisplayName(String raw) {
+        if (raw == null) {
+            return "";
+        }
+        return raw.trim();
     }
 
     static void applyListedStockDefaults(ListedSymbol row) {

@@ -11,6 +11,7 @@ public class ListedSymbol {
     private String source;
     private List<String> periods = new ArrayList<String>();
     private boolean enabled = true;
+    private String displayName = "";
 
     public String getSymbol() {
         return symbol;
@@ -58,5 +59,13 @@ public class ListedSymbol {
 
     public void setEnabled(boolean enabled) {
         this.enabled = enabled;
+    }
+
+    public String getDisplayName() {
+        return displayName;
+    }
+
+    public void setDisplayName(String displayName) {
+        this.displayName = displayName == null ? "" : displayName;
     }
 }

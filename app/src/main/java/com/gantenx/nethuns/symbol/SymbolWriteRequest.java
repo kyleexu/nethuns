@@ -11,6 +11,7 @@ public class SymbolWriteRequest {
     private String source;
     private List<String> periods = new ArrayList<String>();
     private Boolean enabled;
+    private String displayName;
 
     public String getSymbol() {
         return symbol;
@@ -58,5 +59,13 @@ public class SymbolWriteRequest {
 
     public void setEnabled(Boolean enabled) {
         this.enabled = enabled;
+    }
+
+    public String getDisplayName() {
+        return displayName;
+    }
+
+    public void setDisplayName(String displayName) {
+        this.displayName = displayName;
     }
 }

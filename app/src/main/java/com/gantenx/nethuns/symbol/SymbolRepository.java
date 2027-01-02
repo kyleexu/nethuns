@@ -26,9 +26,9 @@ public class SymbolRepository {
 
     public void insert(ListedSymbol symbol) {
         jdbc.update(
-                "INSERT INTO symbol (symbol, base, quote, source, periods, sort_order, enabled) VALUES (?,?,?,?,?,0,?)",
+                "INSERT INTO symbol (symbol, base, quote, source, periods, sort_order, enabled, display_name) VALUES (?,?,?,?,?,0,?,?)",
                 symbol.getSymbol(), symbol.getBase(), symbol.getQuote(), symbol.getSource(),
-                GSON.toJson(symbol.getPeriods()), symbol.isEnabled() ? 1 : 0);
+                GSON.toJson(symbol.getPeriods()), symbol.isEnabled() ? 1 : 0, symbol.getDisplayName());
     }
 
     public ListedSymbol find(String symbol) {
@@ -46,16 +46,29 @@ public class SymbolRepository {
 
     public void update(ListedSymbol symbol) {
         jdbc.update(
-                "UPDATE symbol SET base = ?, quote = ?, source = ?, periods = ?, enabled = ? WHERE symbol = ?",
+                "UPDATE symbol SET base = ?, quote = ?, source = ?, periods = ?, enabled = ?, display_name = ? WHERE symbol = ?",
                 symbol.getBase(), symbol.getQuote(), symbol.getSource(), GSON.toJson(symbol.getPeriods()),
-                symbol.isEnabled() ? 1 : 0, symbol.getSymbol());
+                symbol.isEnabled() ? 1 : 0, symbol.getDisplayName(), symbol.getSymbol());
     }
 
     public void delete(String symbol) {
         jdbc.update("DELETE FROM symbol WHERE symbol = ?", symbol);
     }
 
-    /** Renames legacy FUTU symbols (QQQUSD, 700.HK) and updates dependent rows. */
+    /** Renames legacy FUTU symbols ({@code QQQUSD}, {@code HK00700HKD}) and updates dependent rows. */
+    public void seedDisplayNames() {
+        for (ListedSymbol row : list()) {
+            if (row.getDisplayName() != null && !row.getDisplayName().isEmpty()) {
+                continue;
+            }
+            String name = SymbolDisplayNames.defaultFor(row.getSymbol());
+            if (name == null) {
+                continue;
+            }
+            jdbc.update("UPDATE symbol SET display_name = ? WHERE symbol = ?", name, row.getSymbol());
+        }
+    }
+
     public void migrateLegacySymbols() {
         for (ListedSymbol row : list()) {
             String next = StockSymbols.canonicalFutuSymbol(row.getSymbol(), row.getSource());
@@ -84,6 +97,8 @@ public class SymbolRepository {
                 symbol.setSource(rs.getString("source"));
                 symbol.setPeriods(parsePeriods(rs.getString("periods")));
                 symbol.setEnabled(rs.getInt("enabled") != 0);
+                String displayName = rs.getString("display_name");
+                symbol.setDisplayName(displayName == null ? "" : displayName);
                 return symbol;
             }
         };
