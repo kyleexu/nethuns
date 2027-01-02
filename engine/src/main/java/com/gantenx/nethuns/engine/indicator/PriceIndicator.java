@@ -7,6 +7,9 @@ import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.CollectionUtils;
 import com.gantenx.nethuns.engine.indicator.base.AbstractIndicator;
 
+import lombok.Getter;
+
+@Getter
 public class PriceIndicator extends AbstractIndicator<BigDecimal> {
 
     private final PriceSource source;
@@ -22,10 +25,6 @@ public class PriceIndicator extends AbstractIndicator<BigDecimal> {
         }
         this.source = source;
         super.resultMap = this.calculate();
-    }
-
-    public PriceSource getSource() {
-        return source;
     }
 
     @Override

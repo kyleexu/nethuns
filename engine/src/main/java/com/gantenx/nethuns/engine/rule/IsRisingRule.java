@@ -7,11 +7,14 @@ import com.gantenx.nethuns.commons.utils.CollectionUtils;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.indicator.base.Indicator;
 
+import lombok.Getter;
+
 /**
  * Satisfied when the indicator value is strictly higher than the previous bar.
  */
 public class IsRisingRule extends AbstractRule {
 
+    @Getter
     private final Indicator<BigDecimal> indicator;
     private List<Long> timestamps;
 
@@ -46,7 +49,4 @@ public class IsRisingRule extends AbstractRule {
         return rising ? DecimalUtils.gt(current, previous) : DecimalUtils.lt(current, previous);
     }
 
-    public Indicator<BigDecimal> getIndicator() {
-        return indicator;
-    }
 }

@@ -1,6 +1,10 @@
 package com.gantenx.nethuns.commons.model;
 
+import lombok.Getter;
+import lombok.Setter;
 
+@Getter
+@Setter
 public class Time {
 
     private long timestamp;
@@ -9,11 +13,4 @@ public class Time {
         this.timestamp = timestamp;
     }
 
-    public long getTimestamp() {
-        return timestamp;
-    }
-
-    public void setTimestamp(long timestamp) {
-        this.timestamp = timestamp;
-    }
 }

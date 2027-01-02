@@ -6,6 +6,9 @@ import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.engine.indicator.base.AbstractIndicator;
 import com.gantenx.nethuns.engine.indicator.base.Indicator;
 
+import lombok.Getter;
+
+@Getter
 public class DonchianIndicator extends AbstractIndicator<DonchianDetail> {
 
     private final int period;
@@ -22,18 +25,6 @@ public class DonchianIndicator extends AbstractIndicator<DonchianDetail> {
         super.resultMap = this.calculate();
         this.high = new LineView(klineMap, this, timestamp -> valueOf(timestamp, true));
         this.low = new LineView(klineMap, this, timestamp -> valueOf(timestamp, false));
-    }
-
-    public int getPeriod() {
-        return period;
-    }
-
-    public Indicator<BigDecimal> getHigh() {
-        return high;
-    }
-
-    public Indicator<BigDecimal> getLow() {
-        return low;
     }
 
     @Override

@@ -1,5 +1,8 @@
 package com.gantenx.nethuns.engine.rule;
 
+import lombok.Getter;
+
+@Getter
 public class NotRule extends AbstractRule {
 
     private final Rule ruleToNegate;
@@ -20,7 +23,4 @@ public class NotRule extends AbstractRule {
         return satisfied;
     }
 
-    public Rule getRuleToNegate() {
-        return ruleToNegate;
-    }
 }

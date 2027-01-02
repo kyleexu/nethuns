@@ -1,5 +1,8 @@
 package com.gantenx.nethuns.commons.enums;
 
+import lombok.Getter;
+
+@Getter
 public enum Period {
     CSV("csv", 1000L * 3600 * 24),
     D_1("1d", 1000L * 3600 * 24),
@@ -17,14 +20,6 @@ public enum Period {
     Period(String desc, long millisecond) {
         this.desc = desc;
         this.millisecond = millisecond;
-    }
-
-    public String getDesc() {
-        return desc;
-    }
-
-    public long getMillisecond() {
-        return millisecond;
     }
 
     public static Period getPeriod(long time) {

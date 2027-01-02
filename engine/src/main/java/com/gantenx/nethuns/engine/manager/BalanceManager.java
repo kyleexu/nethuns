@@ -4,13 +4,17 @@ import java.math.BigDecimal;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.exception.InsufficientFundsException;
 
+import lombok.Getter;
+
 /**
  * 余额管理器
  * 负责管理交易账户余额和资金操作
  */
 public class BalanceManager {
 
+    @Getter
     private BigDecimal balance;
+    @Getter
     private final BigDecimal initialBalance;
     private final BigDecimal epsilon;
 
@@ -67,24 +71,6 @@ public class BalanceManager {
     public void add(BigDecimal amount) {
         validateAmount(amount);
         balance = DecimalUtils.add(balance, amount);
-    }
-
-    /**
-     * 获取当前余额
-     *
-     * @return 当前余额
-     */
-    public BigDecimal getBalance() {
-        return balance;
-    }
-
-    /**
-     * 获取初始余额
-     *
-     * @return 初始余额
-     */
-    public BigDecimal getInitialBalance() {
-        return initialBalance;
     }
 
     /**

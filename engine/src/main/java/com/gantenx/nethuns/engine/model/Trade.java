@@ -1,9 +1,13 @@
 package com.gantenx.nethuns.engine.model;
 
-
 import java.math.BigDecimal;
 import com.gantenx.nethuns.commons.enums.Symbol;
 
+import lombok.Getter;
+import lombok.Setter;
+
+@Getter
+@Setter
 public class Trade {
     private long id;
     private Symbol symbol;
@@ -30,115 +34,4 @@ public class Trade {
     private BigDecimal revenue;
     private BigDecimal cost;
 
-    public BigDecimal getCost() {
-        return cost;
-    }
-
-    public void setCost(BigDecimal cost) {
-        this.cost = cost;
-    }
-
-    public BigDecimal getRevenue() {
-        return revenue;
-    }
-
-    public void setRevenue(BigDecimal revenue) {
-        this.revenue = revenue;
-    }
-
-    public long getId() {
-        return id;
-    }
-
-    public void setId(long id) {
-        this.id = id;
-    }
-
-    public Symbol getSymbol() {
-        return symbol;
-    }
-
-    public void setSymbol(Symbol symbol) {
-        this.symbol = symbol;
-    }
-
-    public long getHoldDays() {
-        return holdDays;
-    }
-
-    public void setHoldDays(long holdDays) {
-        this.holdDays = holdDays;
-    }
-
-    public long getBuyOrderId() {
-        return buyOrderId;
-    }
-
-    public void setBuyOrderId(long buyOrderId) {
-        this.buyOrderId = buyOrderId;
-    }
-
-    public long getSellOrderId() {
-        return sellOrderId;
-    }
-
-    public void setSellOrderId(long sellOrderId) {
-        this.sellOrderId = sellOrderId;
-    }
-
-    public long getBuyTime() {
-        return buyTime;
-    }
-
-    public void setBuyTime(long buyTime) {
-        this.buyTime = buyTime;
-    }
-
-    public long getSellTime() {
-        return sellTime;
-    }
-
-    public void setSellTime(long sellTime) {
-        this.sellTime = sellTime;
-    }
-
-    public BigDecimal getBuyPrice() {
-        return buyPrice;
-    }
-
-    public void setBuyPrice(BigDecimal buyPrice) {
-        this.buyPrice = buyPrice;
-    }
-
-    public BigDecimal getSellPrice() {
-        return sellPrice;
-    }
-
-    public void setSellPrice(BigDecimal sellPrice) {
-        this.sellPrice = sellPrice;
-    }
-
-    public BigDecimal getQuantity() {
-        return quantity;
-    }
-
-    public void setQuantity(BigDecimal quantity) {
-        this.quantity = quantity;
-    }
-
-    public BigDecimal getProfit() {
-        return profit;
-    }
-
-    public void setProfit(BigDecimal profit) {
-        this.profit = profit;
-    }
-
-    public BigDecimal getProfitRate() {
-        return profitRate;
-    }
-
-    public void setProfitRate(BigDecimal profitRate) {
-        this.profitRate = profitRate;
-    }
 }

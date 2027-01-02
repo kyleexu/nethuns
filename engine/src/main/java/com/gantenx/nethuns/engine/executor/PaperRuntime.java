@@ -15,6 +15,8 @@ import com.gantenx.nethuns.engine.executor.strategy.TradingStrategy;
 import com.gantenx.nethuns.engine.model.TradeRecord;
 import lombok.extern.slf4j.Slf4j;
 
+import lombok.Getter;
+
 /**
  * 仿真盘运行时。决策时点和回测相同：上一根收盘出信号，当前 bar 开盘价成交。
  */
@@ -24,8 +26,10 @@ public class PaperRuntime {
     private final Symbol symbol;
     private final TradingStrategy strategy;
     private final ExecutorConfig config;
+    @Getter
     private final Broker broker;
 
+    @Getter
     private final List<PaperDecision> decisions = new ArrayList<>();
     private Long signalTime;
     private boolean initialized;
@@ -83,14 +87,6 @@ public class PaperRuntime {
             tradeCount++;
         }
         signalTime = currentTime;
-    }
-
-    public Broker getBroker() {
-        return broker;
-    }
-
-    public List<PaperDecision> getDecisions() {
-        return decisions;
     }
 
     private boolean executeDecision(TradingDecision decision) {

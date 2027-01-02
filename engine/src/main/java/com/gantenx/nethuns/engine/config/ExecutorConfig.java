@@ -4,10 +4,17 @@ import java.math.BigDecimal;
 import com.gantenx.nethuns.commons.enums.Proportion;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
 
+import lombok.Getter;
+import lombok.Setter;
+import lombok.experimental.Accessors;
+
 /**
  * 交易执行器配置
  * 定义交易执行的各种参数和策略配置
  */
+@Getter
+@Setter
+@Accessors(chain = true)
 public class ExecutorConfig {
 
     // 默认买入比例
@@ -51,114 +58,8 @@ public class ExecutorConfig {
      */
     public ExecutorConfig() {}
 
-    // Getters and Setters
-
-    public Proportion getDefaultBuyProportion() {
-        return defaultBuyProportion;
-    }
-
-    public ExecutorConfig setDefaultBuyProportion(Proportion defaultBuyProportion) {
-        this.defaultBuyProportion = defaultBuyProportion;
-        return this;
-    }
-
     public Proportion getDefaultAddProportion() {
         return defaultAddProportion == null ? defaultBuyProportion : defaultAddProportion;
-    }
-
-    public ExecutorConfig setDefaultAddProportion(Proportion defaultAddProportion) {
-        this.defaultAddProportion = defaultAddProportion;
-        return this;
-    }
-
-    public Proportion getDefaultSellProportion() {
-        return defaultSellProportion;
-    }
-
-    public ExecutorConfig setDefaultSellProportion(Proportion defaultSellProportion) {
-        this.defaultSellProportion = defaultSellProportion;
-        return this;
-    }
-
-    public boolean isAutoExport() {
-        return autoExport;
-    }
-
-    public ExecutorConfig setAutoExport(boolean autoExport) {
-        this.autoExport = autoExport;
-        return this;
-    }
-
-    public String getExportFilePrefix() {
-        return exportFilePrefix;
-    }
-
-    public ExecutorConfig setExportFilePrefix(String exportFilePrefix) {
-        this.exportFilePrefix = exportFilePrefix;
-        return this;
-    }
-
-    public boolean isGenerateChart() {
-        return generateChart;
-    }
-
-    public ExecutorConfig setGenerateChart(boolean generateChart) {
-        this.generateChart = generateChart;
-        return this;
-    }
-
-    public boolean isVerboseLogging() {
-        return verboseLogging;
-    }
-
-    public ExecutorConfig setVerboseLogging(boolean verboseLogging) {
-        this.verboseLogging = verboseLogging;
-        return this;
-    }
-
-    public int getMaxTradeCount() {
-        return maxTradeCount;
-    }
-
-    public ExecutorConfig setMaxTradeCount(int maxTradeCount) {
-        this.maxTradeCount = maxTradeCount;
-        return this;
-    }
-
-    public BigDecimal getStopLossPercentage() {
-        return stopLossPercentage;
-    }
-
-    public ExecutorConfig setStopLossPercentage(BigDecimal stopLossPercentage) {
-        this.stopLossPercentage = stopLossPercentage;
-        return this;
-    }
-
-    public BigDecimal getTakeProfitPercentage() {
-        return takeProfitPercentage;
-    }
-
-    public ExecutorConfig setTakeProfitPercentage(BigDecimal takeProfitPercentage) {
-        this.takeProfitPercentage = takeProfitPercentage;
-        return this;
-    }
-
-    public BigDecimal getMaxPositionPercentage() {
-        return maxPositionPercentage;
-    }
-
-    public ExecutorConfig setMaxPositionPercentage(BigDecimal maxPositionPercentage) {
-        this.maxPositionPercentage = maxPositionPercentage;
-        return this;
-    }
-
-    public BigDecimal getTrailStopPercentage() {
-        return trailStopPercentage;
-    }
-
-    public ExecutorConfig setTrailStopPercentage(BigDecimal trailStopPercentage) {
-        this.trailStopPercentage = trailStopPercentage;
-        return this;
     }
 
     /**

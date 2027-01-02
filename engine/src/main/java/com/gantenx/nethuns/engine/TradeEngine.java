@@ -18,6 +18,8 @@ import com.gantenx.nethuns.engine.provider.MutableKlinePriceProvider;
 import com.gantenx.nethuns.engine.provider.PriceProvider;
 import com.gantenx.nethuns.engine.result.SellResult;
 
+import lombok.Getter;
+
 /**
  * 重构后的交易引擎
  * 使用组件化架构，职责分离清晰
@@ -31,6 +33,7 @@ public class TradeEngine {
     private final PriceProvider priceProvider;
     private final PositionManager positionManager;
     private final OrderManager orderManager;
+    @Getter
     private final TradingConfig config;
     private final MutableKlinePriceProvider mutablePriceProvider;
 
@@ -286,13 +289,6 @@ public class TradeEngine {
     private void validateTrading() {
         // 这里可以添加交易前的验证逻辑
         // 例如检查是否在交易时间内等
-    }
-
-    /**
-     * 获取配置信息
-     */
-    public TradingConfig getConfig() {
-        return config;
     }
 
     /**

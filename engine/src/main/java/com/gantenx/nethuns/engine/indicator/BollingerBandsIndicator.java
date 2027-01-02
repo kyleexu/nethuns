@@ -8,6 +8,9 @@ import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.indicator.base.AbstractIndicator;
 import com.gantenx.nethuns.engine.indicator.base.Indicator;
 
+import lombok.Getter;
+
+@Getter
 public class BollingerBandsIndicator extends AbstractIndicator<BollingerDetail> {
 
     public enum Band {
@@ -37,26 +40,6 @@ public class BollingerBandsIndicator extends AbstractIndicator<BollingerDetail> 
         this.middle = new BandIndicator(klineMap, this, Band.MIDDLE);
         this.upper = new BandIndicator(klineMap, this, Band.UPPER);
         this.lower = new BandIndicator(klineMap, this, Band.LOWER);
-    }
-
-    public int getPeriod() {
-        return period;
-    }
-
-    public BigDecimal getMultiplier() {
-        return multiplier;
-    }
-
-    public Indicator<BigDecimal> getMiddle() {
-        return middle;
-    }
-
-    public Indicator<BigDecimal> getUpper() {
-        return upper;
-    }
-
-    public Indicator<BigDecimal> getLower() {
-        return lower;
     }
 
     @Override

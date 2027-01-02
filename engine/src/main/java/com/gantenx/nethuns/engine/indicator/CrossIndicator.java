@@ -7,6 +7,9 @@ import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.indicator.base.AbstractIndicator;
 import com.gantenx.nethuns.engine.indicator.base.Indicator;
 
+import lombok.Getter;
+
+@Getter
 public class CrossIndicator extends AbstractIndicator<Boolean> {
 
     private final Indicator<BigDecimal> up;
@@ -65,14 +68,6 @@ public class CrossIndicator extends AbstractIndicator<Boolean> {
         }
 
         return resultMap;
-    }
-
-    public Indicator<BigDecimal> getLow() {
-        return low;
-    }
-
-    public Indicator<BigDecimal> getUp() {
-        return up;
     }
 
     @Override

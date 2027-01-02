@@ -6,16 +6,21 @@ import java.util.Map;
 import com.gantenx.nethuns.commons.model.Candle;
 import lombok.extern.slf4j.Slf4j;
 
+import lombok.Getter;
+
 /**
  * 持续仿真盘会话：先用已收盘 K 线预热指标，不产生成交，再只推进更新的已收盘 bar。
  */
 @Slf4j
 public class PaperLiveSession {
 
+    @Getter
     private final PaperRuntime runtime;
     private final Map<Long, Candle> klines;
     private final Runnable refreshIndicators;
+    @Getter
     private long lastTimestamp = Long.MIN_VALUE;
+    @Getter
     private boolean started;
 
     public PaperLiveSession(PaperRuntime runtime, Map<Long, Candle> klines, Runnable refreshIndicators) {
@@ -65,15 +70,4 @@ public class PaperLiveSession {
         return added;
     }
 
-    public PaperRuntime getRuntime() {
-        return runtime;
-    }
-
-    public long getLastTimestamp() {
-        return lastTimestamp;
-    }
-
-    public boolean isStarted() {
-        return started;
-    }
 }

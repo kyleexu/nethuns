@@ -9,6 +9,8 @@ import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.model.Position;
 import com.gantenx.nethuns.engine.rule.Rule;
 
+import lombok.Getter;
+
 /**
  * 基于规则的交易策略实现
  * 使用买入规则和卖出规则来制定交易决策
@@ -17,9 +19,13 @@ public class RuleBasedTradingStrategy implements TradingStrategy {
 
     private static final BigDecimal CONFIDENCE = DecimalUtils.of("0.8");
 
+    @Getter
     private final String name;
+    @Getter
     private final Rule entryRule;
+    @Getter
     private final Rule exitRule;
+    @Getter
     private final ExecutorConfig config;
     private BigDecimal peakPrice;
 
@@ -32,11 +38,6 @@ public class RuleBasedTradingStrategy implements TradingStrategy {
 
     public RuleBasedTradingStrategy(Rule entryRule, Rule exitRule, ExecutorConfig config) {
         this("RuleBasedStrategy", entryRule, exitRule, config);
-    }
-
-    @Override
-    public String getName() {
-        return name;
     }
 
     @Override
@@ -170,15 +171,4 @@ public class RuleBasedTradingStrategy implements TradingStrategy {
                 DecimalUtils.plain(config.getTrailStopPercentage()), DecimalUtils.plain(config.getMaxPositionPercentage()));
     }
 
-    public Rule getEntryRule() {
-        return entryRule;
-    }
-
-    public Rule getExitRule() {
-        return exitRule;
-    }
-
-    public ExecutorConfig getConfig() {
-        return config;
-    }
 }

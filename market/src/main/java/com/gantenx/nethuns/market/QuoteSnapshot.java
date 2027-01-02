@@ -2,6 +2,9 @@ package com.gantenx.nethuns.market;
 
 import java.math.BigDecimal;
 
+import lombok.Getter;
+
+@Getter
 public class QuoteSnapshot {
 
     private final String symbol;
@@ -25,42 +28,6 @@ public class QuoteSnapshot {
         this.prevClose = prevClose;
         this.ts = ts;
         this.stale = stale;
-    }
-
-    public String getSymbol() {
-        return symbol;
-    }
-
-    public String getSource() {
-        return source;
-    }
-
-    public BigDecimal getLast() {
-        return last;
-    }
-
-    public BigDecimal getOpen() {
-        return open;
-    }
-
-    public BigDecimal getHigh() {
-        return high;
-    }
-
-    public BigDecimal getLow() {
-        return low;
-    }
-
-    public BigDecimal getPrevClose() {
-        return prevClose;
-    }
-
-    public long getTs() {
-        return ts;
-    }
-
-    public boolean isStale() {
-        return stale;
     }
 
     public QuoteSnapshot withStale(boolean stale) {

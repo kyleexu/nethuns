@@ -1,23 +1,13 @@
 package com.gantenx.nethuns.indicator;
 
+import lombok.Getter;
+import lombok.Setter;
+
+@Getter
+@Setter
 public class IndicatorInput {
 
     private String alias;
     private String indicatorId;
 
-    public String getAlias() {
-        return alias;
-    }
-
-    public void setAlias(String alias) {
-        this.alias = alias;
-    }
-
-    public String getIndicatorId() {
-        return indicatorId;
-    }
-
-    public void setIndicatorId(String indicatorId) {
-        this.indicatorId = indicatorId;
-    }
 }

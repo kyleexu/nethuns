@@ -4,10 +4,13 @@ import java.math.BigDecimal;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.model.TradeRecord;
 
+import lombok.Getter;
+
 /**
  * 执行结果
  * 封装交易执行的完整结果，包括交易记录、统计信息和摘要
  */
+@Getter
 public class ExecutionResult {
 
     private final TradeRecord tradeRecord;
@@ -27,24 +30,6 @@ public class ExecutionResult {
         this.statistics = statistics;
         this.summary = errorMessage;
         this.successful = false;
-    }
-
-    // Getters
-
-    public TradeRecord getTradeRecord() {
-        return tradeRecord;
-    }
-
-    public ExecutionStatistics getStatistics() {
-        return statistics;
-    }
-
-    public String getSummary() {
-        return summary;
-    }
-
-    public boolean isSuccessful() {
-        return successful;
     }
 
     /**

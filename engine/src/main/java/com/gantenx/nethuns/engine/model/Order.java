@@ -1,11 +1,15 @@
 package com.gantenx.nethuns.engine.model;
 
-
 import java.math.BigDecimal;
 import com.gantenx.nethuns.commons.enums.Side;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Time;
 
+import lombok.Getter;
+import lombok.Setter;
+
+@Getter
+@Setter
 public class Order extends Time {
     private final Symbol symbol; // 标的符号
     private final Side type; // "buy" or "sell"
@@ -21,38 +25,6 @@ public class Order extends Time {
         this.type = side;
         this.price = price;
         this.quantity = quantity;
-    }
-
-    public Side getType() {
-        return type;
-    }
-
-    public BigDecimal getPrice() {
-        return price;
-    }
-
-    public BigDecimal getQuantity() {
-        return quantity;
-    }
-
-    public BigDecimal getFee() {
-        return fee;
-    }
-
-    public void setFee(BigDecimal fee) {
-        this.fee = fee;
-    }
-
-    public Symbol getSymbol() {
-        return this.symbol;
-    }
-
-    public long getOrderId() {
-        return orderId;
-    }
-
-    public void setOrderId(long orderId) {
-        this.orderId = orderId;
     }
 
     @Override

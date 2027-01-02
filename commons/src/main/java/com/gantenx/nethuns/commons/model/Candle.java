@@ -3,6 +3,11 @@ package com.gantenx.nethuns.commons.model;
 import java.math.BigDecimal;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
 
+import lombok.Getter;
+import lombok.Setter;
+
+@Getter
+@Setter
 public class Candle extends Time {
     private BigDecimal open;
     private BigDecimal high;
@@ -27,43 +32,4 @@ public class Candle extends Time {
         this(timestamp, DecimalUtils.of(open), DecimalUtils.of(high), DecimalUtils.of(low), DecimalUtils.of(close), DecimalUtils.of(volume));
     }
 
-    public BigDecimal getOpen() {
-        return open;
-    }
-
-    public void setOpen(BigDecimal open) {
-        this.open = open;
-    }
-
-    public BigDecimal getHigh() {
-        return high;
-    }
-
-    public void setHigh(BigDecimal high) {
-        this.high = high;
-    }
-
-    public BigDecimal getLow() {
-        return low;
-    }
-
-    public void setLow(BigDecimal low) {
-        this.low = low;
-    }
-
-    public BigDecimal getClose() {
-        return close;
-    }
-
-    public void setClose(BigDecimal close) {
-        this.close = close;
-    }
-
-    public BigDecimal getVolume() {
-        return volume;
-    }
-
-    public void setVolume(BigDecimal volume) {
-        this.volume = volume;
-    }
 }

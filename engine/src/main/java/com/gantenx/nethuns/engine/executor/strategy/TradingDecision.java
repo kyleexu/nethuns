@@ -4,10 +4,13 @@ import java.math.BigDecimal;
 import com.gantenx.nethuns.commons.enums.Proportion;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
 
+import lombok.Getter;
+
 /**
  * 交易决策结果
  * 封装策略产生的交易决策和相关参数
  */
+@Getter
 public class TradingDecision {
 
     /**
@@ -64,24 +67,6 @@ public class TradingDecision {
      */
     public static TradingDecision hold(String reason) {
         return new TradingDecision(Action.HOLD, null, reason, DecimalUtils.ONE);
-    }
-
-    // Getters
-
-    public Action getAction() {
-        return action;
-    }
-
-    public Proportion getProportion() {
-        return proportion;
-    }
-
-    public String getReason() {
-        return reason;
-    }
-
-    public BigDecimal getConfidence() {
-        return confidence;
     }
 
     // 便利方法

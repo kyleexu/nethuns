@@ -1,5 +1,6 @@
 package com.gantenx.nethuns.engine.rule;
 
+import lombok.Getter;
 
 /**
  * An AND combination of two {@link Rule rules}.
@@ -11,6 +12,7 @@ package com.gantenx.nethuns.engine.rule;
  * <b>Warning:</b> The second rule is not tested if the first rule is not
  * satisfied.
  */
+@Getter
 public class AndRule extends AbstractRule {
 
     private final Rule rule1;
@@ -25,20 +27,6 @@ public class AndRule extends AbstractRule {
     public AndRule(Rule rule1, Rule rule2) {
         this.rule1 = rule1;
         this.rule2 = rule2;
-    }
-
-    /**
-     * @return the first rule
-     */
-    public Rule getRule1() {
-        return rule1;
-    }
-
-    /**
-     * @return the second rule
-     */
-    public Rule getRule2() {
-        return rule2;
     }
 
     @Override

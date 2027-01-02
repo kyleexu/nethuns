@@ -20,6 +20,8 @@ import com.gantenx.nethuns.engine.result.ExecutionResult;
 import com.gantenx.nethuns.engine.result.ExecutionStatistics;
 import lombok.extern.slf4j.Slf4j;
 
+import lombok.Getter;
+
 /**
  * 交易执行器
  * 负责策略回测执行
@@ -28,15 +30,22 @@ import lombok.extern.slf4j.Slf4j;
 public class TradeExecutor {
 
     private final Broker broker;
+    @Getter
     private final TradingStrategy strategy;
+    @Getter
     private final ExecutorConfig config;
 
+    @Getter
     private final Symbol symbol;
+    @Getter
     private final Map<Long, Candle> klineMap;
 
     private TradeRecord tradeRecord;
+    @Getter
     private ExecutionStatistics statistics;
+    @Getter
     private boolean executed = false;
+    @Getter
     private final List<PaperDecision> decisions = new ArrayList<>();
 
     public TradeExecutor(Map<Long, Candle> klineMap, Symbol symbol, TradingStrategy strategy, ExecutorConfig config) {
@@ -170,10 +179,6 @@ public class TradeExecutor {
         return tradeRecord;
     }
 
-    public ExecutionStatistics getStatistics() {
-        return statistics;
-    }
-
     public String getExecutionSummary() {
         if (!executed) {
             return "Strategy not executed yet";
@@ -192,27 +197,4 @@ public class TradeExecutor {
         return new ExecutionResult(tradeRecord, statistics, getExecutionSummary());
     }
 
-    public Symbol getSymbol() {
-        return symbol;
-    }
-
-    public TradingStrategy getStrategy() {
-        return strategy;
-    }
-
-    public List<PaperDecision> getDecisions() {
-        return decisions;
-    }
-
-    public ExecutorConfig getConfig() {
-        return config;
-    }
-
-    public boolean isExecuted() {
-        return executed;
-    }
-
-    public Map<Long, Candle> getKlineMap() {
-        return klineMap;
-    }
 }

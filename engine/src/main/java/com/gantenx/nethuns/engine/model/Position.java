@@ -1,12 +1,16 @@
 package com.gantenx.nethuns.engine.model;
 
-
 import java.math.BigDecimal;
 import java.util.List;
 import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
 
+import lombok.Getter;
+import lombok.Setter;
+
+@Getter
+@Setter
 public class Position {
     // 买入的时候的订单id
     private long orderId;
@@ -20,46 +24,6 @@ public class Position {
     private long timestamp;
     private Symbol symbol;
 
-    public Symbol getSymbol() {
-        return symbol;
-    }
-
-    public void setSymbol(Symbol symbol) {
-        this.symbol = symbol;
-    }
-
-    public long getOrderId() {
-        return orderId;
-    }
-
-    public void setOrderId(long orderId) {
-        this.orderId = orderId;
-    }
-
-    public void setPrice(BigDecimal price) {
-        this.price = price;
-    }
-
-    public void setQuantity(BigDecimal quantity) {
-        this.quantity = quantity;
-    }
-
-    public BigDecimal getBuyFee() {
-        return buyFee;
-    }
-
-    public void setBuyFee(BigDecimal buyFee) {
-        this.buyFee = buyFee;
-    }
-
-    public long getTimestamp() {
-        return timestamp;
-    }
-
-    public void setTimestamp(long timestamp) {
-        this.timestamp = timestamp;
-    }
-
     public Position(Symbol symbol, long orderId, BigDecimal price, BigDecimal quantity, long timestamp) {
         this(symbol, orderId, price, quantity, DecimalUtils.ZERO, timestamp);
     }
@@ -72,15 +36,6 @@ public class Position {
         this.buyFee = buyFee;
         this.timestamp = timestamp;
     }
-
-    public BigDecimal getPrice() {
-        return price;
-    }
-
-    public BigDecimal getQuantity() {
-        return quantity;
-    }
-
 
     /**
      * 计算持仓的平均价格

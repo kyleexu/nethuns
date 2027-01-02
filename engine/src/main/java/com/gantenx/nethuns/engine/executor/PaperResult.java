@@ -4,9 +4,12 @@ import java.util.Collections;
 import java.util.List;
 import com.gantenx.nethuns.engine.model.TradeRecord;
 
+import lombok.Getter;
+
 /**
  * 仿真盘一次运行的结果。
  */
+@Getter
 public class PaperResult {
 
     private final TradeRecord tradeRecord;
@@ -19,15 +22,4 @@ public class PaperResult {
         this.liquidated = liquidated;
     }
 
-    public TradeRecord getTradeRecord() {
-        return tradeRecord;
-    }
-
-    public List<PaperDecision> getDecisions() {
-        return decisions;
-    }
-
-    public boolean isLiquidated() {
-        return liquidated;
-    }
 }

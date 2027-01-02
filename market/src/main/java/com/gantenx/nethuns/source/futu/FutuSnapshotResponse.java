@@ -4,6 +4,9 @@ import java.math.BigDecimal;
 import java.util.List;
 import com.google.gson.annotations.SerializedName;
 
+import lombok.Getter;
+
+@Getter
 public class FutuSnapshotResponse {
 
     @SerializedName("ret_code")
@@ -12,27 +15,14 @@ public class FutuSnapshotResponse {
     private String retMsg;
     private Data data;
 
-    public Integer getRetCode() {
-        return retCode;
-    }
-
-    public String getRetMsg() {
-        return retMsg;
-    }
-
-    public Data getData() {
-        return data;
-    }
-
+    @Getter
     public static class Data {
         @SerializedName("snapshot_list")
         private List<Snapshot> snapshotList;
 
-        public List<Snapshot> getSnapshotList() {
-            return snapshotList;
-        }
     }
 
+    @Getter
     public static class Snapshot {
         private String code;
         @SerializedName("last_price")
@@ -46,28 +36,5 @@ public class FutuSnapshotResponse {
         @SerializedName("low_price")
         private BigDecimal lowPrice;
 
-        public String getCode() {
-            return code;
-        }
-
-        public BigDecimal getLastPrice() {
-            return lastPrice;
-        }
-
-        public BigDecimal getOpenPrice() {
-            return openPrice;
-        }
-
-        public BigDecimal getPrevClosePrice() {
-            return prevClosePrice;
-        }
-
-        public BigDecimal getHighPrice() {
-            return highPrice;
-        }
-
-        public BigDecimal getLowPrice() {
-            return lowPrice;
-        }
     }
 }

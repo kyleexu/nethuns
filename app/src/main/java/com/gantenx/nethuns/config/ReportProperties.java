@@ -2,6 +2,11 @@ package com.gantenx.nethuns.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
+import lombok.Getter;
+import lombok.Setter;
+
+@Getter
+@Setter
 @ConfigurationProperties(prefix = "nethuns")
 public class ReportProperties {
 
@@ -20,53 +25,12 @@ public class ReportProperties {
      */
     private final Postgres postgres = new Postgres();
 
-    public Postgres getPostgres() {
-        return postgres;
-    }
-
-    public String getExportDir() {
-        return exportDir;
-    }
-
-    public void setExportDir(String exportDir) {
-        this.exportDir = exportDir;
-    }
-
-    public String getCorsOrigins() {
-        return corsOrigins;
-    }
-
-    public void setCorsOrigins(String corsOrigins) {
-        this.corsOrigins = corsOrigins;
-    }
-
+    @Getter
+    @Setter
     public static class Postgres {
         private String url = "";
         private String username = "";
         private String password = "";
 
-        public String getUrl() {
-            return url;
-        }
-
-        public void setUrl(String url) {
-            this.url = url;
-        }
-
-        public String getUsername() {
-            return username;
-        }
-
-        public void setUsername(String username) {
-            this.username = username;
-        }
-
-        public String getPassword() {
-            return password;
-        }
-
-        public void setPassword(String password) {
-            this.password = password;
-        }
-    }
+            }
 }

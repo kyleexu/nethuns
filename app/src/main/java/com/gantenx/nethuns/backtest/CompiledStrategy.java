@@ -6,11 +6,17 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import com.gantenx.nethuns.engine.executor.strategy.RuleBasedTradingStrategy;
 
+import lombok.Getter;
+
 public class CompiledStrategy {
 
+    @Getter
     private final String name;
+    @Getter
     private final RuleBasedTradingStrategy strategy;
+    @Getter
     private final Map<String, Map<Long, BigDecimal>> chartIndicators;
+    @Getter
     private final ReportParams params;
     private final Runnable refresh;
 
@@ -30,22 +36,6 @@ public class CompiledStrategy {
             @Override
             public void run() {}
         } : refresh;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public RuleBasedTradingStrategy getStrategy() {
-        return strategy;
-    }
-
-    public Map<String, Map<Long, BigDecimal>> getChartIndicators() {
-        return chartIndicators;
-    }
-
-    public ReportParams getParams() {
-        return params;
     }
 
     public void refresh() {

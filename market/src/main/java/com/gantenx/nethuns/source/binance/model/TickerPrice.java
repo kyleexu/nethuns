@@ -1,5 +1,8 @@
 package com.gantenx.nethuns.source.binance.model;
 
+import lombok.Getter;
+
+@Getter
 public class TickerPrice {
 
     private String symbol;
@@ -10,31 +13,4 @@ public class TickerPrice {
     private String lowPrice;
     private String prevClosePrice;
 
-    public String getSymbol() {
-        return symbol;
-    }
-
-    public String getPrice() {
-        return price;
-    }
-
-    public String getLastPrice() {
-        return lastPrice;
-    }
-
-    public String getOpenPrice() {
-        return openPrice;
-    }
-
-    public String getHighPrice() {
-        return highPrice;
-    }
-
-    public String getLowPrice() {
-        return lowPrice;
-    }
-
-    public String getPrevClosePrice() {
-        return prevClosePrice;
-    }
 }

@@ -3,10 +3,13 @@ package com.gantenx.nethuns.engine.config;
 import java.math.BigDecimal;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
 
+import lombok.Getter;
+
 /**
  * 交易引擎配置类
  * 集中管理所有交易相关的配置参数
  */
+@Getter
 public class TradingConfig {
 
     private final BigDecimal initialBalance;
@@ -44,24 +47,8 @@ public class TradingConfig {
         this.epsilon = epsilon;
     }
 
-    public BigDecimal getInitialBalance() {
-        return initialBalance;
-    }
-
-    public FeeMode getFeeMode() {
-        return feeMode;
-    }
-
-    public BigDecimal getFeeValue() {
-        return feeValue;
-    }
-
     public BigDecimal getFeeRate() {
         return feeMode == FeeMode.RATE ? feeValue : DecimalUtils.ZERO;
-    }
-
-    public BigDecimal getEpsilon() {
-        return epsilon;
     }
 
     @Override

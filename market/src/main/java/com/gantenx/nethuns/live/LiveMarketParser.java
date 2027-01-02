@@ -15,6 +15,8 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 
+import lombok.Getter;
+
 public final class LiveMarketParser {
 
     private LiveMarketParser() {}
@@ -245,6 +247,7 @@ public final class LiveMarketParser {
         return value == null ? fallback : value;
     }
 
+    @Getter
     public static final class CandleEvent {
         private final String symbol;
         private final String period;
@@ -254,18 +257,6 @@ public final class LiveMarketParser {
             this.symbol = symbol;
             this.period = period;
             this.candle = candle;
-        }
-
-        public String getSymbol() {
-            return symbol;
-        }
-
-        public String getPeriod() {
-            return period;
-        }
-
-        public Candle getCandle() {
-            return candle;
         }
     }
 }

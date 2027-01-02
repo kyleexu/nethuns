@@ -5,6 +5,9 @@ import java.util.Map;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.engine.indicator.base.AbstractIndicator;
 
+import lombok.Getter;
+
+@Getter
 public class CciIndicator extends AbstractIndicator<BigDecimal> {
 
     private final int period;
@@ -17,10 +20,6 @@ public class CciIndicator extends AbstractIndicator<BigDecimal> {
         super(klineMap);
         this.period = IndicatorSupport.requirePeriod(period);
         super.resultMap = this.calculate();
-    }
-
-    public int getPeriod() {
-        return period;
     }
 
     @Override

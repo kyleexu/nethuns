@@ -4,6 +4,9 @@ import java.math.BigDecimal;
 import com.gantenx.nethuns.engine.indicator.ConstantIndicator;
 import com.gantenx.nethuns.engine.indicator.base.Indicator;
 
+import lombok.Getter;
+
+@Getter
 abstract class ComparedIndicatorRule extends AbstractRule {
 
     private final Indicator<BigDecimal> first;
@@ -31,14 +34,6 @@ abstract class ComparedIndicatorRule extends AbstractRule {
         boolean satisfied = left != null && right != null && compare(left, right);
         traceIsSatisfied(timestamp, satisfied);
         return satisfied;
-    }
-
-    public Indicator<BigDecimal> getFirst() {
-        return first;
-    }
-
-    public Indicator<BigDecimal> getSecond() {
-        return second;
     }
 
     abstract boolean compare(BigDecimal left, BigDecimal right);

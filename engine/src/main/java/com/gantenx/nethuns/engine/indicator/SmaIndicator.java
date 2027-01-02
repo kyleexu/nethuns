@@ -7,6 +7,9 @@ import com.gantenx.nethuns.commons.utils.CollectionUtils;
 import com.gantenx.nethuns.engine.indicator.base.AbstractIndicator;
 import com.gantenx.nethuns.engine.indicator.base.Indicator;
 
+import lombok.Getter;
+
+@Getter
 public class SmaIndicator extends AbstractIndicator<BigDecimal> {
 
     private final Indicator<BigDecimal> source;
@@ -21,14 +24,6 @@ public class SmaIndicator extends AbstractIndicator<BigDecimal> {
         this.source = source;
         this.period = IndicatorSupport.requirePeriod(period);
         super.resultMap = this.calculate();
-    }
-
-    public int getPeriod() {
-        return period;
-    }
-
-    public Indicator<BigDecimal> getSource() {
-        return source;
     }
 
     @Override

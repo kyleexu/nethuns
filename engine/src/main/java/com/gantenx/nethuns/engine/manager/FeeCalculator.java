@@ -5,10 +5,13 @@ import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.config.FeeMode;
 import com.gantenx.nethuns.engine.config.TradingConfig;
 
+import lombok.Getter;
+
 /**
  * 费用计算器
  * 负责所有交易费用相关的计算
  */
+@Getter
 public class FeeCalculator {
 
     private final FeeMode feeMode;
@@ -64,18 +67,6 @@ public class FeeCalculator {
             throw new IllegalArgumentException("Fee must be a non-negative valid number: " + fee);
         }
         totalFees = DecimalUtils.add(totalFees, fee);
-    }
-
-    public BigDecimal getTotalFees() {
-        return totalFees;
-    }
-
-    public FeeMode getFeeMode() {
-        return feeMode;
-    }
-
-    public BigDecimal getFeeValue() {
-        return feeValue;
     }
 
     public BigDecimal getFeeRate() {

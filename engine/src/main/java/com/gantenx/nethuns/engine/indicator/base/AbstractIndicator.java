@@ -6,11 +6,16 @@ import java.util.Map;
 import com.gantenx.nethuns.commons.model.Candle;
 import lombok.extern.slf4j.Slf4j;
 
+import lombok.Getter;
+
 @Slf4j
 public abstract class AbstractIndicator<T> implements Indicator<T> {
 
+    @Getter
     private final Map<Long, Candle> klineMap;
+    @Getter(lombok.AccessLevel.PROTECTED)
     private final List<Long> timestamps = new ArrayList<>();
+    @Getter
     protected Map<Long, T> resultMap;
 
     protected AbstractIndicator(Map<Long, Candle> klineMap) {
@@ -31,17 +36,8 @@ public abstract class AbstractIndicator<T> implements Indicator<T> {
     }
 
     @Override
-    public Map<Long, Candle> getKlineMap() {
-        return klineMap;
-    }
-
-    @Override
     public String toString() {
         return getClass().getSimpleName();
-    }
-
-    protected List<Long> getTimestamps() {
-        return timestamps;
     }
 
     protected abstract Map<Long, T> calculate();
@@ -51,7 +47,4 @@ public abstract class AbstractIndicator<T> implements Indicator<T> {
         return resultMap.get(timestamp);
     }
 
-    public Map<Long, T> getResultMap() {
-        return resultMap;
-    }
 }

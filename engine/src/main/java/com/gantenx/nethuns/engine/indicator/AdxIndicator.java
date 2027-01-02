@@ -6,6 +6,9 @@ import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.engine.indicator.base.AbstractIndicator;
 import com.gantenx.nethuns.engine.indicator.base.Indicator;
 
+import lombok.Getter;
+
+@Getter
 public class AdxIndicator extends AbstractIndicator<AdxDetail> {
 
     private final int period;
@@ -24,22 +27,6 @@ public class AdxIndicator extends AbstractIndicator<AdxDetail> {
         this.adx = new LineView(klineMap, this, timestamp -> valueOf(timestamp, "adx"));
         this.plusDi = new LineView(klineMap, this, timestamp -> valueOf(timestamp, "plus"));
         this.minusDi = new LineView(klineMap, this, timestamp -> valueOf(timestamp, "minus"));
-    }
-
-    public int getPeriod() {
-        return period;
-    }
-
-    public Indicator<BigDecimal> getAdx() {
-        return adx;
-    }
-
-    public Indicator<BigDecimal> getPlusDi() {
-        return plusDi;
-    }
-
-    public Indicator<BigDecimal> getMinusDi() {
-        return minusDi;
     }
 
     @Override

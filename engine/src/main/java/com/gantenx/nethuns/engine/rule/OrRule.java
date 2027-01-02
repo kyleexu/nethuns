@@ -1,5 +1,8 @@
 package com.gantenx.nethuns.engine.rule;
 
+import lombok.Getter;
+
+@Getter
 public class OrRule extends AbstractRule {
 
     private final Rule rule1;
@@ -29,17 +32,4 @@ public class OrRule extends AbstractRule {
         return satisfied;
     }
 
-    /**
-     * @return the first rule
-     */
-    public Rule getRule1() {
-        return rule1;
-    }
-
-    /**
-     * @return the second rule
-     */
-    public Rule getRule2() {
-        return rule2;
-    }
 }

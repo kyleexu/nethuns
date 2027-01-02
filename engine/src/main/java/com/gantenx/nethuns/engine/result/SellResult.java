@@ -7,10 +7,13 @@ import java.util.List;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.model.Trade;
 
+import lombok.Getter;
+
 /**
  * 卖出操作结果
  * 包含卖出生成的交易记录和实际卖出数量
  */
+@Getter
 public class SellResult {
 
     private final List<Trade> trades;
@@ -43,15 +46,6 @@ public class SellResult {
      */
     public List<Trade> getTrades() {
         return new ArrayList<>(trades);
-    }
-
-    /**
-     * 获取实际卖出数量
-     *
-     * @return 实际卖出数量
-     */
-    public BigDecimal getSoldQuantity() {
-        return soldQuantity;
     }
 
     /**

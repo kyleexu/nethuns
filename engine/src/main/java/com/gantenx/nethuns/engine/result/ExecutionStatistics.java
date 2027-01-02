@@ -6,6 +6,8 @@ import java.util.List;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.executor.strategy.TradingDecision;
 
+import lombok.Getter;
+
 /**
  * 执行统计信息
  * 记录交易执行过程中的各种统计数据
@@ -14,11 +16,17 @@ public class ExecutionStatistics {
 
     private long startTime = 0;
     private long endTime = 0;
+    @Getter
     private int timeSteps = 0;
+    @Getter
     private int tradeCount = 0;
+    @Getter
     private int buyDecisions = 0;
+    @Getter
     private int sellDecisions = 0;
+    @Getter
     private int holdDecisions = 0;
+    @Getter
     private int errorCount = 0;
 
     private final List<Exception> errors = new ArrayList<>();
@@ -82,40 +90,14 @@ public class ExecutionStatistics {
         tradeCount++;
     }
 
-    // Getters
-
     public long getExecutionDuration() {
         if (startTime == 0)
             return 0;
         return (endTime > 0 ? endTime : System.currentTimeMillis()) - startTime;
     }
 
-    public int getTimeSteps() {
-        return timeSteps;
-    }
-
-    public int getTradeCount() {
-        return tradeCount;
-    }
-
-    public int getBuyDecisions() {
-        return buyDecisions;
-    }
-
-    public int getSellDecisions() {
-        return sellDecisions;
-    }
-
-    public int getHoldDecisions() {
-        return holdDecisions;
-    }
-
     public int getTotalDecisions() {
         return buyDecisions + sellDecisions + holdDecisions;
-    }
-
-    public int getErrorCount() {
-        return errorCount;
     }
 
     public List<Exception> getErrors() {

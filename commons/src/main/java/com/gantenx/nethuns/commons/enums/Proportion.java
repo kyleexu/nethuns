@@ -1,5 +1,8 @@
 package com.gantenx.nethuns.commons.enums;
 
+import lombok.Getter;
+
+@Getter
 public enum Proportion {
     PROPORTION_OF_100(100),
     PROPORTION_OF_95(95),
@@ -27,10 +30,6 @@ public enum Proportion {
 
     Proportion(int value) {
         this.value = value;
-    }
-
-    public int getValue() {
-        return value;
     }
 
     public static Proportion fromValue(int value) {

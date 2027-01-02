@@ -6,12 +6,15 @@ import java.util.List;
 import java.util.Map;
 import com.gantenx.nethuns.commons.model.Candle;
 
+import lombok.Getter;
+
 /**
  * Satisfied only on the bar where the inner rule first becomes true.
  * If the first bar is already true, that bar counts as the rising edge.
  */
 public class RisingEdgeRule extends AbstractRule {
 
+    @Getter
     private final Rule inner;
     private final Map<Long, Candle> klineMap;
 
@@ -41,10 +44,6 @@ public class RisingEdgeRule extends AbstractRule {
         boolean satisfied = previous == null || !inner.isSatisfied(previous);
         traceIsSatisfied(timestamp, satisfied);
         return satisfied;
-    }
-
-    public Rule getInner() {
-        return inner;
     }
 
     private Long previousTimestamp(long timestamp) {

@@ -7,12 +7,16 @@ import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.model.Position;
 
+import lombok.Getter;
+
 /**
  * 策略可见的账户快照。回测和实盘都应提供同一组只读字段。
  */
 public class AccountSnapshot {
 
+    @Getter
     private final BigDecimal balance;
+    @Getter
     private final Symbol symbol;
     private final BigDecimal quantity;
     private final BigDecimal currentPrice;
@@ -25,14 +29,6 @@ public class AccountSnapshot {
         this.quantity = quantity;
         this.currentPrice = currentPrice;
         this.positions = positions == null ? Collections.emptyList() : Collections.unmodifiableList(positions);
-    }
-
-    public BigDecimal getBalance() {
-        return balance;
-    }
-
-    public Symbol getSymbol() {
-        return symbol;
     }
 
     public BigDecimal getQuantity(Symbol requested) {

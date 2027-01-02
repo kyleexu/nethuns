@@ -7,6 +7,8 @@ import com.gantenx.nethuns.engine.executor.strategy.TradingDecision;
 import com.gantenx.nethuns.engine.model.Order;
 import com.gantenx.nethuns.engine.model.TradeRecord;
 
+import lombok.Getter;
+
 /**
  * 比较回测和仿真盘的信号、订单和期末资金。
  */
@@ -69,6 +71,7 @@ public final class SignalConsistency {
         return leftReason.equals(rightReason);
     }
 
+    @Getter
     public static class Report {
         private final List<String> mismatches;
 
@@ -78,10 +81,6 @@ public final class SignalConsistency {
 
         public boolean isConsistent() {
             return mismatches.isEmpty();
-        }
-
-        public List<String> getMismatches() {
-            return mismatches;
         }
     }
 }

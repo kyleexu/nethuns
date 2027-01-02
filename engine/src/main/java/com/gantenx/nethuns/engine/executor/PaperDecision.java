@@ -2,9 +2,12 @@ package com.gantenx.nethuns.engine.executor;
 
 import com.gantenx.nethuns.engine.executor.strategy.TradingDecision;
 
+import lombok.Getter;
+
 /**
  * 仿真盘在某个信号时点做出的决策，以及对应的成交 bar。
  */
+@Getter
 public class PaperDecision {
 
     private final long signalTime;
@@ -17,15 +20,4 @@ public class PaperDecision {
         this.decision = decision;
     }
 
-    public long getSignalTime() {
-        return signalTime;
-    }
-
-    public long getFillTime() {
-        return fillTime;
-    }
-
-    public TradingDecision getDecision() {
-        return decision;
-    }
 }

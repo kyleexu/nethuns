@@ -15,6 +15,8 @@ import com.gantenx.nethuns.engine.model.Trade;
 import com.gantenx.nethuns.engine.model.TradeRecord;
 import lombok.extern.slf4j.Slf4j;
 
+import lombok.Getter;
+
 /**
  * 仿真执行：使用本地账本按当前行情模拟成交，不向交易所或券商下单。
  */
@@ -22,6 +24,7 @@ import lombok.extern.slf4j.Slf4j;
 public class PaperBroker implements Broker {
 
     private final TradeEngine engine;
+    @Getter
     private boolean started;
 
     public PaperBroker(TradingConfig config) {
@@ -34,10 +37,6 @@ public class PaperBroker implements Broker {
         started = true;
         log.info("PAPER bar symbol={} time={} open={} close={}", symbol, timestamp, candle.getOpen(), candle.getClose());
         return timestamp;
-    }
-
-    public boolean isStarted() {
-        return started;
     }
 
     @Override

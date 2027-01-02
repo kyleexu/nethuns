@@ -3,9 +3,12 @@ package com.gantenx.nethuns.commons.enums;
 import java.util.Locale;
 import java.util.Objects;
 
+import lombok.Getter;
+
 /**
  * A listed instrument. Instances are built from database rows, not from a fixed enum.
  */
+@Getter
 public final class Symbol {
 
     private final String name;
@@ -24,26 +27,6 @@ public final class Symbol {
 
     public String name() {
         return name;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public String getBase() {
-        return base;
-    }
-
-    public String getQuote() {
-        return quote;
-    }
-
-    public From getFrom() {
-        return from;
-    }
-
-    public String getPath() {
-        return path;
     }
 
     @Override

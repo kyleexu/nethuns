@@ -1,5 +1,10 @@
 package com.gantenx.nethuns.controller;
 
+import lombok.Getter;
+import lombok.Setter;
+
+@Getter
+@Setter
 public class ErrorBody {
 
     private String error;
@@ -10,11 +15,4 @@ public class ErrorBody {
         return body;
     }
 
-    public String getError() {
-        return error;
-    }
-
-    public void setError(String error) {
-        this.error = error;
-    }
 }

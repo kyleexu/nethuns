@@ -7,6 +7,9 @@ import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.engine.indicator.base.AbstractIndicator;
 import com.gantenx.nethuns.engine.indicator.base.Indicator;
 
+import lombok.Getter;
+
+@Getter
 public class MacdIndicator extends AbstractIndicator<MacdDetail> {
 
     public enum Line {
@@ -35,30 +38,6 @@ public class MacdIndicator extends AbstractIndicator<MacdDetail> {
         this.macdLine = new LineIndicator(klineMap, this, Line.MACD);
         this.signalLine = new LineIndicator(klineMap, this, Line.SIGNAL);
         this.histogram = new LineIndicator(klineMap, this, Line.HISTOGRAM);
-    }
-
-    public int getFastPeriod() {
-        return fastPeriod;
-    }
-
-    public int getSlowPeriod() {
-        return slowPeriod;
-    }
-
-    public int getSignalPeriod() {
-        return signalPeriod;
-    }
-
-    public Indicator<BigDecimal> getMacdLine() {
-        return macdLine;
-    }
-
-    public Indicator<BigDecimal> getSignalLine() {
-        return signalLine;
-    }
-
-    public Indicator<BigDecimal> getHistogram() {
-        return histogram;
     }
 
     @Override

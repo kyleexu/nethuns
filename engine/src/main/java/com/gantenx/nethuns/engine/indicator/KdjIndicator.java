@@ -6,6 +6,9 @@ import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.engine.indicator.base.AbstractIndicator;
 import com.gantenx.nethuns.engine.indicator.base.Indicator;
 
+import lombok.Getter;
+
+@Getter
 public class KdjIndicator extends AbstractIndicator<KdjDetail> {
 
     private final int period;
@@ -28,30 +31,6 @@ public class KdjIndicator extends AbstractIndicator<KdjDetail> {
         this.k = new LineView(klineMap, this, timestamp -> valueOf(timestamp, "k"));
         this.d = new LineView(klineMap, this, timestamp -> valueOf(timestamp, "d"));
         this.j = new LineView(klineMap, this, timestamp -> valueOf(timestamp, "j"));
-    }
-
-    public int getPeriod() {
-        return period;
-    }
-
-    public int getKPeriod() {
-        return kPeriod;
-    }
-
-    public int getDPeriod() {
-        return dPeriod;
-    }
-
-    public Indicator<BigDecimal> getK() {
-        return k;
-    }
-
-    public Indicator<BigDecimal> getD() {
-        return d;
-    }
-
-    public Indicator<BigDecimal> getJ() {
-        return j;
     }
 
     @Override
