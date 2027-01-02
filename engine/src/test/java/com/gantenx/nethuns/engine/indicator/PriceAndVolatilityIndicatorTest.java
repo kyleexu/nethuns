@@ -8,6 +8,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
+import com.gantenx.nethuns.commons.enums.PriceSource;
 
 class PriceAndVolatilityIndicatorTest {
 

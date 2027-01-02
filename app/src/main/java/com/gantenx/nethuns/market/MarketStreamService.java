@@ -7,7 +7,7 @@ import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import com.gantenx.nethuns.live.MarketStreamSupervisor;
-import com.gantenx.nethuns.symbol.service.SymbolCatalog;
+import com.gantenx.nethuns.symbol.SymbolCatalog;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j

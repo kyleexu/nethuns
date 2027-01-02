@@ -15,6 +15,8 @@ import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.config.TradingConfig;
 import com.gantenx.nethuns.engine.executor.strategy.TradingDecision;
 import com.gantenx.nethuns.engine.executor.strategy.TradingStrategy;
+import com.gantenx.nethuns.commons.enums.BrokerKind;
+import com.gantenx.nethuns.commons.enums.TradeMode;
 
 class TradeEventProxyTest {
 

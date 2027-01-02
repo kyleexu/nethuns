@@ -7,6 +7,7 @@ import com.gantenx.nethuns.engine.indicator.base.AbstractIndicator;
 import com.gantenx.nethuns.engine.indicator.base.Indicator;
 
 import lombok.Getter;
+import com.gantenx.nethuns.commons.enums.PriceSource;
 
 @Getter
 public class EmaIndicator extends AbstractIndicator<BigDecimal> {

@@ -6,6 +6,8 @@ import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.config.TradingConfig;
 import com.gantenx.nethuns.engine.executor.strategy.TradingStrategy;
 import lombok.Getter;
+import com.gantenx.nethuns.commons.enums.BrokerKind;
+import com.gantenx.nethuns.commons.enums.TradeMode;
 
 /**
  * New 事件载荷。代理用它创建该任务的执行器和 Broker。

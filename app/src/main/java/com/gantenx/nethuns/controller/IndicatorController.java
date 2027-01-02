@@ -1,6 +1,8 @@
 package com.gantenx.nethuns.controller;
 
 import java.util.List;
+
+import com.gantenx.nethuns.controller.model.IdResponse;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -11,12 +13,12 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import com.gantenx.nethuns.strategy.model.IndicatorSpec;
-import com.gantenx.nethuns.model.IndicatorChart;
-import com.gantenx.nethuns.model.IndicatorCheck;
+import com.gantenx.nethuns.model.indicator.IndicatorChart;
+import com.gantenx.nethuns.model.indicator.IndicatorCheck;
 import com.gantenx.nethuns.indicator.IndicatorService;
-import com.gantenx.nethuns.model.IndicatorUsage;
-import com.gantenx.nethuns.model.IndicatorWriteRequest;
-import com.gantenx.nethuns.model.SavedIndicator;
+import com.gantenx.nethuns.model.indicator.IndicatorUsage;
+import com.gantenx.nethuns.model.indicator.IndicatorWriteRequest;
+import com.gantenx.nethuns.model.indicator.SavedIndicator;
 
 @RestController
 @RequestMapping("/api/indicators")

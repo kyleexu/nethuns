@@ -3,8 +3,8 @@ package com.gantenx.nethuns.job;
 import java.util.List;
 import java.util.UUID;
 
-import com.gantenx.nethuns.model.Job;
-import com.gantenx.nethuns.model.JobStart;
+import com.gantenx.nethuns.model.job.Job;
+import com.gantenx.nethuns.model.job.JobStart;
 import org.springframework.stereotype.Service;
 import com.gantenx.nethuns.strategy.model.StrategyRun;
 import com.gantenx.nethuns.strategy.model.CompiledStrategy;
@@ -12,18 +12,18 @@ import com.gantenx.nethuns.commons.enums.JobStatus;
 import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
-import com.gantenx.nethuns.engine.config.FeeMode;
+import com.gantenx.nethuns.commons.enums.FeeMode;
 import com.gantenx.nethuns.engine.config.TradingConfig;
-import com.gantenx.nethuns.engine.executor.BrokerKind;
+import com.gantenx.nethuns.commons.enums.BrokerKind;
 import com.gantenx.nethuns.engine.executor.TradeEvent;
 import com.gantenx.nethuns.engine.executor.TradeEventProxy;
-import com.gantenx.nethuns.engine.executor.TradeMode;
+import com.gantenx.nethuns.commons.enums.TradeMode;
 import com.gantenx.nethuns.engine.executor.TradeNew;
-import com.gantenx.nethuns.model.FeeTemplate;
+import com.gantenx.nethuns.model.fee.FeeTemplate;
 import com.gantenx.nethuns.fee.FeeTemplateService;
 import com.gantenx.nethuns.strategy.service.StrategyService;
-import com.gantenx.nethuns.symbol.model.ListedSymbol;
-import com.gantenx.nethuns.symbol.service.SymbolCatalog;
+import com.gantenx.nethuns.model.symbol.ListedSymbol;
+import com.gantenx.nethuns.symbol.SymbolCatalog;
 
 /**
  * 回测、仿真、实盘共用的启动与创建。

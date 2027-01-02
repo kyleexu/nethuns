@@ -2,7 +2,7 @@ package com.gantenx.nethuns.engine.manager;
 
 import java.math.BigDecimal;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
-import com.gantenx.nethuns.engine.exception.InsufficientFundsException;
+import com.gantenx.nethuns.commons.InsufficientFundsException;
 
 import lombok.Getter;
 

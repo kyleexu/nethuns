@@ -3,7 +3,7 @@ package com.gantenx.nethuns.engine.manager;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.Test;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
-import com.gantenx.nethuns.engine.config.FeeMode;
+import com.gantenx.nethuns.commons.enums.FeeMode;
 import com.gantenx.nethuns.engine.config.TradingConfig;
 
 class FeeCalculatorTest {

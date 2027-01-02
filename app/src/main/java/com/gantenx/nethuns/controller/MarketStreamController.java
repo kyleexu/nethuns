@@ -1,5 +1,6 @@
 package com.gantenx.nethuns.controller;
 
+import com.gantenx.nethuns.controller.model.QuoteView;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -8,10 +9,9 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.enums.Symbol;
-import com.gantenx.nethuns.model.QuoteView;
 import com.gantenx.nethuns.market.QuoteService;
 import com.gantenx.nethuns.market.Stream;
-import com.gantenx.nethuns.symbol.service.SymbolCatalog;
+import com.gantenx.nethuns.symbol.SymbolCatalog;
 
 @RestController
 @RequestMapping("/api")

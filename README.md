@@ -29,7 +29,7 @@ Nethuns 是一个基于 Java 的量化回测工具，主要用于按规则在历
 
 ```
 nethuns/
-├── commons/          # 公共模型和工具
+├── commons/          # 公共模型、枚举、异常和工具
 ├── market/           # 行情接入：Binance / Futu / CSV
 ├── engine/           # 指标、规则、Broker 接口、回测运行
 ├── execution/        # 回测 / 仿真 / Binance / Futu 执行器
@@ -45,6 +45,8 @@ nethuns/
 - 常量定义（交易对、时间周期等）
 - 通用工具类（JSON、日期、集合操作等）
 - 数据模型（K线等）
+- 枚举（任务模式、状态、Broker 种类、执行源等）
+- 异常类
 
 #### 📊 Market 模块
 - Binance API 集成（REST 和 WebSocket）
@@ -73,6 +75,7 @@ nethuns/
 #### 🎯 App 模块
 - Spring Boot 应用程序入口
 - 读取 `NETHUNS_EXECUTION`，由 `GET /api/execution` 报告当前执行源
+- 业务对象和表映射对象的转换在 `com.gantenx.nethuns.model.converter`
 - 具体交易策略实现
 - REST API 控制器
 - 应用配置和日志

@@ -10,8 +10,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import com.gantenx.nethuns.auth.AuthFilter;
 import com.gantenx.nethuns.auth.AuthService;
-import com.gantenx.nethuns.model.LoginRequest;
-import com.gantenx.nethuns.model.LoginResponse;
+import com.gantenx.nethuns.model.auth.LoginRequest;
+import com.gantenx.nethuns.model.auth.LoginResponse;
 
 @RestController
 @RequestMapping("/api/auth")

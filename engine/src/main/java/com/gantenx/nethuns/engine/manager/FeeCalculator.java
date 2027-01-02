@@ -2,7 +2,7 @@ package com.gantenx.nethuns.engine.manager;
 
 import java.math.BigDecimal;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
-import com.gantenx.nethuns.engine.config.FeeMode;
+import com.gantenx.nethuns.commons.enums.FeeMode;
 import com.gantenx.nethuns.engine.config.TradingConfig;
 
 import lombok.Getter;

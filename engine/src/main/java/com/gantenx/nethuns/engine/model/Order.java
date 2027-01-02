@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import com.gantenx.nethuns.commons.enums.Side;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Time;
-import com.gantenx.nethuns.engine.executor.BrokerKind;
+import com.gantenx.nethuns.commons.enums.BrokerKind;
 
 import lombok.Getter;
 import lombok.Setter;

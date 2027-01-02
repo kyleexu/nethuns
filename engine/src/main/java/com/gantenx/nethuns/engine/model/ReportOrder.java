@@ -1,7 +1,7 @@
 package com.gantenx.nethuns.engine.model;
 
 import java.math.BigDecimal;
-import com.gantenx.nethuns.engine.executor.BrokerKind;
+import com.gantenx.nethuns.commons.enums.BrokerKind;
 
 import lombok.Data;
 

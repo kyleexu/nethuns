@@ -15,8 +15,8 @@ import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DateUtils;
 import com.gantenx.nethuns.live.LiveMarketHub;
 import com.gantenx.nethuns.live.MarketStreamSupervisor;
-import com.gantenx.nethuns.model.QuoteView;
-import com.gantenx.nethuns.model.StreamCandle;
+import com.gantenx.nethuns.controller.model.QuoteView;
+import com.gantenx.nethuns.model.market.StreamCandle;
 
 /**
  * 一条浏览器连接。发送离开上游 socket 线程，第一次失败就停。

@@ -8,7 +8,7 @@ import com.gantenx.nethuns.commons.enums.Side;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
-import com.gantenx.nethuns.engine.config.FeeMode;
+import com.gantenx.nethuns.commons.enums.FeeMode;
 import com.gantenx.nethuns.engine.config.TradingConfig;
 import com.gantenx.nethuns.engine.model.Order;
 import com.gantenx.nethuns.engine.model.Trade;

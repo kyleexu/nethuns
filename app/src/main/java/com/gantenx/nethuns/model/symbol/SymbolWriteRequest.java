@@ -1,0 +1,23 @@
+package com.gantenx.nethuns.model.symbol;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import lombok.Data;
+
+@Data
+public class SymbolWriteRequest {
+
+    private String symbol;
+    private String base;
+    private String quote;
+    private String source;
+    private List<String> periods = new ArrayList<String>();
+    private Boolean enabled;
+    private String displayName;
+
+    public void setPeriods(List<String> periods) {
+        this.periods = periods == null ? new ArrayList<String>() : periods;
+    }
+
+}

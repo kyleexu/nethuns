@@ -5,7 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import com.gantenx.nethuns.execution.ExecutionSource;
+import com.gantenx.nethuns.commons.enums.ExecutionSource;
 
 /**
  * 读取 app 启动时的执行源。优先系统属性，其次环境变量和 .env。

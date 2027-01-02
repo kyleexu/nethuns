@@ -12,35 +12,35 @@ import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
-import com.gantenx.nethuns.controller.IdResponse;
+import com.gantenx.nethuns.controller.model.IdResponse;
 import com.gantenx.nethuns.engine.broker.AccountSnapshot;
 import com.gantenx.nethuns.engine.broker.LedgerBroker;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.executor.PaperLiveSession;
 import com.gantenx.nethuns.engine.executor.TradeEvent;
 import com.gantenx.nethuns.engine.executor.TradeEventProxy;
-import com.gantenx.nethuns.engine.executor.TradeMode;
+import com.gantenx.nethuns.commons.enums.TradeMode;
 import com.gantenx.nethuns.engine.model.Order;
 import com.gantenx.nethuns.engine.model.Position;
 import com.gantenx.nethuns.engine.model.ReportTrade;
 import com.gantenx.nethuns.engine.model.Trade;
 import com.gantenx.nethuns.engine.model.TradeRecord;
-import com.gantenx.nethuns.model.FeeTemplate;
+import com.gantenx.nethuns.model.fee.FeeTemplate;
 import com.gantenx.nethuns.fee.FeeTemplateService;
-import com.gantenx.nethuns.model.Job;
-import com.gantenx.nethuns.model.JobOrder;
-import com.gantenx.nethuns.model.JobPosition;
+import com.gantenx.nethuns.model.job.Job;
+import com.gantenx.nethuns.model.job.JobOrder;
+import com.gantenx.nethuns.model.job.JobPosition;
 import com.gantenx.nethuns.market.MarketData;
 import com.gantenx.nethuns.persistence.JobRepository;
 
-import static com.gantenx.nethuns.job.Converter.toJob;
-import static com.gantenx.nethuns.job.Converter.toJobs;
-import static com.gantenx.nethuns.job.Converter.toRow;
-import static com.gantenx.nethuns.job.Converter.tradeRows;
+import static com.gantenx.nethuns.model.converter.JobConverter.toJob;
+import static com.gantenx.nethuns.model.converter.JobConverter.toJobs;
+import static com.gantenx.nethuns.model.converter.JobConverter.toRow;
+import com.gantenx.nethuns.engine.export.ReportPayloadBuilder;
 import com.gantenx.nethuns.strategy.model.CompiledStrategy;
 import com.gantenx.nethuns.strategy.model.SavedStrategy;
 import com.gantenx.nethuns.strategy.service.StrategyService;
-import com.gantenx.nethuns.symbol.service.SymbolCatalog;
+import com.gantenx.nethuns.symbol.SymbolCatalog;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -455,6 +455,12 @@ public final class PaperLauncher {
         job.setReturnPct(DecimalUtils.multiply(DecimalUtils.subtract(DecimalUtils.divide(equity, initialBalance), DecimalUtils.ONE),
                 DecimalUtils.HUNDRED));
         return job;
+    }
+
+    private static List<ReportTrade> tradeRows(List<Trade> trades) {
+        TradeRecord record = new TradeRecord();
+        record.setRecords(trades);
+        return ReportPayloadBuilder.tradeRows(record);
     }
 
     private static List<JobOrder> orderRows(List<Order> orders) {

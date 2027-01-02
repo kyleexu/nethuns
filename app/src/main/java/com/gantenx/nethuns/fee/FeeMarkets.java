@@ -2,7 +2,7 @@ package com.gantenx.nethuns.fee;
 
 import com.gantenx.nethuns.commons.enums.From;
 import com.gantenx.nethuns.commons.enums.Symbol;
-import com.gantenx.nethuns.symbol.model.ListedSymbol;
+import com.gantenx.nethuns.model.symbol.ListedSymbol;
 
 public final class FeeMarkets {
 

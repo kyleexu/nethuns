@@ -1,16 +1,17 @@
 package com.gantenx.nethuns.controller;
 
+import com.gantenx.nethuns.controller.model.ErrorBody;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-import com.gantenx.nethuns.auth.AuthNotConfiguredException;
-import com.gantenx.nethuns.auth.UnauthorizedException;
-import com.gantenx.nethuns.fee.FeeTemplateNotFoundException;
-import com.gantenx.nethuns.indicator.IndicatorNotFoundException;
+import com.gantenx.nethuns.commons.AuthNotConfiguredException;
+import com.gantenx.nethuns.commons.UnauthorizedException;
+import com.gantenx.nethuns.commons.FeeTemplateNotFoundException;
+import com.gantenx.nethuns.commons.IndicatorNotFoundException;
 import com.gantenx.nethuns.commons.JobNotFoundException;
-import com.gantenx.nethuns.report.ReportNotFoundException;
-import com.gantenx.nethuns.strategy.service.StrategyNotFoundException;
+import com.gantenx.nethuns.commons.ReportNotFoundException;
+import com.gantenx.nethuns.commons.StrategyNotFoundException;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {

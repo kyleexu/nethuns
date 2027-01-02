@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
 
 import lombok.Getter;
+import com.gantenx.nethuns.commons.enums.FeeMode;
 
 /**
  * 交易引擎配置类

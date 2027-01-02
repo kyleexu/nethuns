@@ -36,7 +36,7 @@ import com.gantenx.nethuns.commons.utils.DateUtils;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.market.MarketData;
 import com.gantenx.nethuns.market.QuoteSnapshot;
-import com.gantenx.nethuns.symbol.service.SymbolCatalog;
+import com.gantenx.nethuns.symbol.SymbolCatalog;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.when;

@@ -1,13 +1,13 @@
 package com.gantenx.nethuns.market;
 
-import com.gantenx.nethuns.model.QuoteView;
+import com.gantenx.nethuns.controller.model.QuoteView;
 import java.math.BigDecimal;
 import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.stereotype.Service;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.live.LiveMarketHub;
-import com.gantenx.nethuns.symbol.service.SymbolCatalog;
+import com.gantenx.nethuns.symbol.SymbolCatalog;
 
 @Service
 public class QuoteService {

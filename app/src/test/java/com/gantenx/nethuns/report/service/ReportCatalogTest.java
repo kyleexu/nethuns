@@ -1,7 +1,7 @@
 package com.gantenx.nethuns.report.service;
 
-import com.gantenx.nethuns.model.Report;
-import com.gantenx.nethuns.model.ReportSummary;
+import com.gantenx.nethuns.model.report.Report;
+import com.gantenx.nethuns.model.report.ReportSummary;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -14,7 +14,7 @@ import javax.sql.DataSource;
 
 import com.gantenx.nethuns.report.ReportCatalog;
 import com.gantenx.nethuns.report.ReportIds;
-import com.gantenx.nethuns.report.ReportNotFoundException;
+import com.gantenx.nethuns.commons.ReportNotFoundException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -46,7 +46,7 @@ import com.gantenx.nethuns.persistence.SymbolRepository;
 import com.gantenx.nethuns.strategy.model.SavedStrategy;
 import com.gantenx.nethuns.strategy.service.StrategyService;
 import com.gantenx.nethuns.strategy.model.StrategyWriteRequest;
-import com.gantenx.nethuns.symbol.service.SymbolCatalog;
+import com.gantenx.nethuns.symbol.SymbolCatalog;
 import com.gantenx.nethuns.strategy.model.IndicatorSpec;
 import com.gantenx.nethuns.strategy.model.RuleSpec;
 

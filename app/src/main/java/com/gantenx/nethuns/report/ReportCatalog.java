@@ -1,7 +1,7 @@
 package com.gantenx.nethuns.report;
 
-import com.gantenx.nethuns.model.Report;
-import com.gantenx.nethuns.model.ReportSummary;
+import com.gantenx.nethuns.model.report.Report;
+import com.gantenx.nethuns.model.report.ReportSummary;
 import java.math.BigDecimal;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -12,15 +12,15 @@ import java.util.Map;
 import com.gantenx.nethuns.job.JobDates;
 import org.springframework.stereotype.Service;
 import com.gantenx.nethuns.market.MarketData;
-import com.gantenx.nethuns.engine.executor.TradeMode;
-import com.gantenx.nethuns.model.Job;
+import com.gantenx.nethuns.commons.enums.TradeMode;
+import com.gantenx.nethuns.model.job.Job;
 import com.gantenx.nethuns.commons.enums.JobStatus;
 import com.gantenx.nethuns.persistence.JobRepository;
 import com.gantenx.nethuns.engine.model.ReportTrade;
 import com.gantenx.nethuns.job.JobOrderStore;
-import static com.gantenx.nethuns.job.Converter.toJob;
-import static com.gantenx.nethuns.job.Converter.toJobs;
-import static com.gantenx.nethuns.job.Converter.toRow;
+import static com.gantenx.nethuns.model.converter.JobConverter.toJob;
+import static com.gantenx.nethuns.model.converter.JobConverter.toJobs;
+import static com.gantenx.nethuns.model.converter.JobConverter.toRow;
 import com.gantenx.nethuns.strategy.model.CompiledStrategy;
 import com.gantenx.nethuns.strategy.model.StrategyRun;
 import com.gantenx.nethuns.strategy.model.ReportParams;
@@ -37,11 +37,12 @@ import com.gantenx.nethuns.engine.model.Order;
 import com.gantenx.nethuns.engine.model.ReportOrder;
 import com.gantenx.nethuns.engine.model.Summary;
 import com.gantenx.nethuns.engine.model.TradeRecord;
-import com.gantenx.nethuns.model.FeeTemplate;
+import com.gantenx.nethuns.model.fee.FeeTemplate;
 import com.gantenx.nethuns.fee.FeeTemplateService;
 import com.gantenx.nethuns.strategy.service.StrategyService;
-import com.gantenx.nethuns.symbol.service.SymbolCatalog;
+import com.gantenx.nethuns.symbol.SymbolCatalog;
 import lombok.extern.slf4j.Slf4j;
+import com.gantenx.nethuns.commons.ReportNotFoundException;
 
 @Slf4j
 @Service

@@ -1,6 +1,8 @@
 package com.gantenx.nethuns.controller;
 
 import java.util.List;
+
+import com.gantenx.nethuns.controller.model.IdResponse;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;

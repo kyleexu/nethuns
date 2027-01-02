@@ -4,7 +4,6 @@ import com.gantenx.nethuns.strategy.model.SavedStrategy;
 import com.gantenx.nethuns.strategy.model.StrategyRun;
 import com.gantenx.nethuns.strategy.model.StrategyWriteRequest;
 import java.math.BigDecimal;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -13,15 +12,12 @@ import org.springframework.stereotype.Service;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
+import com.gantenx.nethuns.model.converter.StrategyConverter;
 import com.gantenx.nethuns.persistence.StrategyRepository;
-import com.gantenx.nethuns.persistence.StrategyRow;
-import com.gantenx.nethuns.strategy.model.StrategySpec;
-import com.google.gson.Gson;
+import com.gantenx.nethuns.commons.StrategyNotFoundException;
 
 @Service
 public class StrategyService {
-
-    private static final Gson GSON = new Gson();
 
     private final StrategyRepository strategies;
 
@@ -30,15 +26,11 @@ public class StrategyService {
     }
 
     public List<SavedStrategy> list() {
-        List<SavedStrategy> rows = new ArrayList<SavedStrategy>();
-        for (StrategyRow row : strategies.list()) {
-            rows.add(toStrategy(row));
-        }
-        return rows;
+        return StrategyConverter.toStrategies(strategies.list());
     }
 
     public SavedStrategy get(String id) {
-        SavedStrategy strategy = toStrategy(strategies.find(id));
+        SavedStrategy strategy = StrategyConverter.toStrategy(strategies.find(id));
         if (strategy == null) {
             throw new StrategyNotFoundException("strategy not found");
         }
@@ -51,7 +43,7 @@ public class StrategyService {
         strategy.setId(UUID.randomUUID().toString().replace("-", "").substring(0, 16));
         strategy.setCreatedAt(now);
         strategy.setUpdatedAt(now);
-        strategies.insert(toRow(strategy));
+        strategies.insert(StrategyConverter.toRow(strategy));
         return strategy;
     }
 
@@ -61,7 +53,7 @@ public class StrategyService {
         strategy.setId(existing.getId());
         strategy.setCreatedAt(existing.getCreatedAt());
         strategy.setUpdatedAt(System.currentTimeMillis());
-        strategies.update(toRow(strategy));
+        strategies.update(StrategyConverter.toRow(strategy));
         return strategy;
     }
 
@@ -162,51 +154,5 @@ public class StrategyService {
                     DecimalUtils.subtract(close, DecimalUtils.ONE), close, DecimalUtils.of(1000)));
         }
         return klines;
-    }
-
-    private static StrategyRow toRow(SavedStrategy strategy) {
-        StrategyRow row = new StrategyRow();
-        row.setId(strategy.getId());
-        row.setName(strategy.getName());
-        row.setSpecJson(GSON.toJson(strategy.toSpec()));
-        row.setBuyPct(strategy.getBuyPct());
-        row.setAddPct(strategy.getAddPct());
-        row.setSellPct(strategy.getSellPct());
-        row.setMaxPositionPct(strategy.getMaxPositionPct());
-        row.setStopLossPct(strategy.getStopLossPct());
-        row.setTakeProfitPct(strategy.getTakeProfitPct());
-        row.setTrailStopPct(strategy.getTrailStopPct());
-        row.setCreatedAt(strategy.getCreatedAt());
-        row.setUpdatedAt(strategy.getUpdatedAt());
-        return row;
-    }
-
-    private static SavedStrategy toStrategy(StrategyRow row) {
-        if (row == null) {
-            return null;
-        }
-        SavedStrategy strategy = new SavedStrategy();
-        strategy.setId(row.getId());
-        strategy.setName(row.getName());
-        StrategySpec spec = GSON.fromJson(row.getSpecJson(), StrategySpec.class);
-        if (spec != null) {
-            strategy.setIndicators(spec.getIndicators());
-            strategy.setEntry(spec.getEntry());
-            strategy.setExit(spec.getExit());
-        }
-        BigDecimal buyPct = row.getBuyPct();
-        strategy.setBuyPct(buyPct == null ? DecimalUtils.HUNDRED : buyPct);
-        BigDecimal addPct = row.getAddPct();
-        strategy.setAddPct(addPct == null ? strategy.getBuyPct() : addPct);
-        BigDecimal sellPct = row.getSellPct();
-        strategy.setSellPct(sellPct == null ? DecimalUtils.HUNDRED : sellPct);
-        BigDecimal maxPositionPct = row.getMaxPositionPct();
-        strategy.setMaxPositionPct(maxPositionPct == null ? DecimalUtils.HUNDRED : maxPositionPct);
-        strategy.setStopLossPct(row.getStopLossPct());
-        strategy.setTakeProfitPct(row.getTakeProfitPct());
-        strategy.setTrailStopPct(row.getTrailStopPct());
-        strategy.setCreatedAt(row.getCreatedAt());
-        strategy.setUpdatedAt(row.getUpdatedAt());
-        return strategy;
     }
 }

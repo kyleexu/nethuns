@@ -5,8 +5,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
-import com.gantenx.nethuns.model.JobOrder;
-import com.gantenx.nethuns.model.JobPosition;
+import com.gantenx.nethuns.model.job.JobOrder;
+import com.gantenx.nethuns.model.job.JobPosition;
 
 /**
  * 从订单还原仍未平掉的持仓。

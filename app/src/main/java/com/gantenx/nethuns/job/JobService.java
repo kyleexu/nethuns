@@ -1,6 +1,6 @@
 package com.gantenx.nethuns.job;
 
-import com.gantenx.nethuns.report.ReportNotFoundException;
+import com.gantenx.nethuns.commons.ReportNotFoundException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -16,12 +16,12 @@ import javax.annotation.PostConstruct;
 import javax.annotation.PreDestroy;
 
 import com.gantenx.nethuns.fee.FeeTemplateService;
-import com.gantenx.nethuns.model.Job;
-import com.gantenx.nethuns.model.JobChart;
-import com.gantenx.nethuns.model.JobOrder;
-import com.gantenx.nethuns.model.JobStart;
+import com.gantenx.nethuns.model.job.Job;
+import com.gantenx.nethuns.model.job.JobChart;
+import com.gantenx.nethuns.model.job.JobOrder;
+import com.gantenx.nethuns.model.job.JobStart;
 import com.gantenx.nethuns.persistence.JobRepository;
-import static com.gantenx.nethuns.job.Converter.toJob;
+import static com.gantenx.nethuns.model.converter.JobConverter.toJob;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import com.gantenx.nethuns.strategy.model.CompiledStrategy;
@@ -34,15 +34,15 @@ import com.gantenx.nethuns.commons.model.ChartCandle;
 import com.gantenx.nethuns.commons.model.IndicatorPoint;
 import com.gantenx.nethuns.commons.model.IndicatorSeries;
 import com.gantenx.nethuns.commons.utils.DateUtils;
-import com.gantenx.nethuns.controller.IdResponse;
+import com.gantenx.nethuns.controller.model.IdResponse;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.executor.TradeEventProxy;
-import com.gantenx.nethuns.engine.executor.TradeMode;
+import com.gantenx.nethuns.commons.enums.TradeMode;
 import com.gantenx.nethuns.engine.model.ReportOrder;
 import com.gantenx.nethuns.market.MarketData;
 import com.gantenx.nethuns.report.ReportCatalog;
 import com.gantenx.nethuns.strategy.service.StrategyService;
-import com.gantenx.nethuns.symbol.service.SymbolCatalog;
+import com.gantenx.nethuns.symbol.SymbolCatalog;
 import lombok.extern.slf4j.Slf4j;
 
 /**

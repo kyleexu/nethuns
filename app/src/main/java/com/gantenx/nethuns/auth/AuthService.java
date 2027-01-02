@@ -1,7 +1,7 @@
 package com.gantenx.nethuns.auth;
 
 import com.gantenx.nethuns.config.AuthProperties;
-import com.gantenx.nethuns.model.LoginResponse;
+import com.gantenx.nethuns.model.auth.LoginResponse;
 import java.security.SecureRandom;
 import java.util.List;
 import javax.annotation.PostConstruct;
@@ -9,6 +9,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import com.gantenx.nethuns.persistence.AccountRow;
 import com.gantenx.nethuns.persistence.AuthTokenRow;
+import com.gantenx.nethuns.commons.UnauthorizedException;
+import com.gantenx.nethuns.commons.AuthNotConfiguredException;
 
 @Service
 public class AuthService {

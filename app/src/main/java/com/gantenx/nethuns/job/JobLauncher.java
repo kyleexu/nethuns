@@ -11,19 +11,19 @@ import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.executor.TradeEvent;
 import com.gantenx.nethuns.engine.executor.TradeEventProxy;
-import com.gantenx.nethuns.engine.executor.TradeMode;
+import com.gantenx.nethuns.commons.enums.TradeMode;
 import com.gantenx.nethuns.engine.executor.TradeRuntime;
 import com.gantenx.nethuns.engine.model.TradeRecord;
-import com.gantenx.nethuns.model.Job;
-import com.gantenx.nethuns.model.JobStart;
+import com.gantenx.nethuns.model.job.Job;
+import com.gantenx.nethuns.model.job.JobStart;
 import com.gantenx.nethuns.market.MarketData;
 import com.gantenx.nethuns.persistence.JobRepository;
-import static com.gantenx.nethuns.job.Converter.toRow;
+import static com.gantenx.nethuns.model.converter.JobConverter.toRow;
 import com.gantenx.nethuns.report.ReportCatalog;
 import com.gantenx.nethuns.strategy.model.CompiledStrategy;
 import com.gantenx.nethuns.strategy.service.StrategyCompiler;
 import com.gantenx.nethuns.strategy.model.StrategyRun;
-import com.gantenx.nethuns.symbol.service.SymbolCatalog;
+import com.gantenx.nethuns.symbol.SymbolCatalog;
 import lombok.extern.slf4j.Slf4j;
 
 /**

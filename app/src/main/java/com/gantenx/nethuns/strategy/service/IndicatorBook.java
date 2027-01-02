@@ -21,7 +21,7 @@ import com.gantenx.nethuns.engine.indicator.KdjIndicator;
 import com.gantenx.nethuns.engine.indicator.MacdIndicator;
 import com.gantenx.nethuns.engine.indicator.ObvIndicator;
 import com.gantenx.nethuns.engine.indicator.PriceIndicator;
-import com.gantenx.nethuns.engine.indicator.PriceSource;
+import com.gantenx.nethuns.commons.enums.PriceSource;
 import com.gantenx.nethuns.engine.indicator.RocIndicator;
 import com.gantenx.nethuns.engine.indicator.RsiIndicator;
 import com.gantenx.nethuns.engine.indicator.SmaIndicator;
