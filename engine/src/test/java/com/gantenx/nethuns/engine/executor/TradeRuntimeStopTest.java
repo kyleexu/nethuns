@@ -37,10 +37,11 @@ class TradeRuntimeStopTest {
                 DecimalUtils.EPSILON);
         LedgerBroker broker = new LedgerBroker(trading);
         TradeRuntime runtime = new TradeRuntime(QQQ, breakoutStrategy(klines), quietConfig(), broker);
-        runtime.onBar(klines.get(T1));
-        runtime.onBar(klines.get(T2));
-        runtime.onBar(klines.get(T3));
-        TradeRecord record = runtime.stop();
+        runtime.onEvent(TradeEvent.bar(klines.get(T1)));
+        runtime.onEvent(TradeEvent.bar(klines.get(T2)));
+        runtime.onEvent(TradeEvent.bar(klines.get(T3)));
+        runtime.onEvent(TradeEvent.stop());
+        TradeRecord record = runtime.getTradeRecord();
 
         assertTrue(DecimalUtils.gt(broker.currentQuantity(QQQ), DecimalUtils.ZERO));
         assertEquals(0, DecimalUtils.of(31).compareTo(record.getStopPrice()));

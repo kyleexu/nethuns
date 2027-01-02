@@ -57,7 +57,7 @@ nethuns/
 - 交易规则引擎（上穿、下穿、大于、小于、上升、下降，以及与或非组合）
 - Broker 接口与 LedgerBroker：策略与成交解耦，回测和模拟盘共用本地账本
 - HTML 回测报告导出
-- TradeRuntime：回测和模拟盘共用执行器
+- TradeRuntime：回测和模拟盘共用执行器，通过 `TradeEventConsumer.onEvent` 消费 `TradeEvent`
 
 #### 💹 Execution 模块
 - BinanceBroker / FutuBroker：实盘执行占位，下单尚未实现
@@ -187,9 +187,9 @@ public class RsiStrategy {
         List<Long> timestamps = new ArrayList<Long>(klineMap.keySet());
         timestamps.sort(Long::compareTo);
         for (Long timestamp : timestamps) {
-            runtime.onBar(klineMap.get(timestamp));
+            runtime.onEvent(TradeEvent.bar(klineMap.get(timestamp)));
         }
-        runtime.stop();
+        runtime.onEvent(TradeEvent.stop());
     }
 }
 ```

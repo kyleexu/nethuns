@@ -15,6 +15,7 @@ import com.gantenx.nethuns.engine.broker.AccountSnapshot;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.config.TradingConfig;
 import com.gantenx.nethuns.engine.executor.SignalConsistency;
+import com.gantenx.nethuns.engine.executor.TradeEvent;
 import com.gantenx.nethuns.engine.executor.TradeRuntime;
 import com.gantenx.nethuns.engine.executor.strategy.TradingDecision;
 import com.gantenx.nethuns.engine.executor.strategy.TradingStrategy;
@@ -62,9 +63,10 @@ class PaperRuntimeConsistencyTest {
             if (runtime.isStopped()) {
                 break;
             }
-            runtime.onBar(klines.get(timestamp));
+            runtime.onEvent(TradeEvent.bar(klines.get(timestamp)));
         }
-        return runtime.stop();
+        runtime.onEvent(TradeEvent.stop());
+        return runtime.getTradeRecord();
     }
 
     private static Candle candle(long timestamp, long open, long high, long low, long close, long volume) {

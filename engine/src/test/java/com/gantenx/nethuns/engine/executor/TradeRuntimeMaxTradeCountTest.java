@@ -40,14 +40,15 @@ class TradeRuntimeMaxTradeCountTest {
         LedgerBroker broker = new LedgerBroker(new TradingConfig());
         TradeRuntime runtime = new TradeRuntime(QQQ, alwaysBuy(klines), config, broker);
 
-        runtime.onBar(klines.get(T1));
-        runtime.onBar(klines.get(T2));
-        runtime.onBar(klines.get(T3));
+        runtime.onEvent(TradeEvent.bar(klines.get(T1)));
+        runtime.onEvent(TradeEvent.bar(klines.get(T2)));
+        runtime.onEvent(TradeEvent.bar(klines.get(T3)));
         assertTrue(runtime.isStopped());
         assertEquals(1, runtime.getDecisions().size());
-        assertThrows(IllegalStateException.class, () -> runtime.onBar(klines.get(T4)));
+        assertThrows(IllegalStateException.class, () -> runtime.onEvent(TradeEvent.bar(klines.get(T4))));
 
-        TradeRecord record = runtime.stop();
+        runtime.onEvent(TradeEvent.stop());
+        TradeRecord record = runtime.getTradeRecord();
         assertEquals(0, DecimalUtils.of(30).compareTo(record.getStopPrice()));
         assertTrue(DecimalUtils.gt(broker.currentQuantity(QQQ), DecimalUtils.ZERO));
     }
@@ -63,9 +64,9 @@ class TradeRuntimeMaxTradeCountTest {
         LedgerBroker broker = new LedgerBroker(new TradingConfig());
         TradeRuntime runtime = new TradeRuntime(QQQ, alwaysBuy(klines), config, broker);
 
-        runtime.onBar(klines.get(T1));
-        runtime.onBar(klines.get(T2));
-        runtime.onBar(klines.get(T3));
+        runtime.onEvent(TradeEvent.bar(klines.get(T1)));
+        runtime.onEvent(TradeEvent.bar(klines.get(T2)));
+        runtime.onEvent(TradeEvent.bar(klines.get(T3)));
         assertEquals(2, runtime.getDecisions().size());
         assertFalse(runtime.isStopped());
     }

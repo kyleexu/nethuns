@@ -14,6 +14,7 @@ import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.config.TradingConfig;
 import com.gantenx.nethuns.engine.executor.SignalConsistency;
+import com.gantenx.nethuns.engine.executor.TradeEvent;
 import com.gantenx.nethuns.engine.executor.TradeRuntime;
 import com.gantenx.nethuns.engine.model.TradeRecord;
 import com.gantenx.nethuns.execution.BrokerFactory;
@@ -59,9 +60,10 @@ class SavedStrategyPaperConsistencyTest {
             if (runtime.isStopped()) {
                 break;
             }
-            runtime.onBar(klines.get(timestamp));
+            runtime.onEvent(TradeEvent.bar(klines.get(timestamp)));
         }
-        return runtime.stop();
+        runtime.onEvent(TradeEvent.stop());
+        return runtime.getTradeRecord();
     }
 
     private static List<IndicatorSpec> smaIndicators() {

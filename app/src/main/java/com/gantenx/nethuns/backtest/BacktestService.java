@@ -19,6 +19,7 @@ import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.config.FeeMode;
 import com.gantenx.nethuns.engine.config.TradingConfig;
 import com.gantenx.nethuns.engine.broker.Broker;
+import com.gantenx.nethuns.engine.executor.TradeEvent;
 import com.gantenx.nethuns.engine.executor.TradeRuntime;
 import com.gantenx.nethuns.engine.model.TradeRecord;
 import com.gantenx.nethuns.execution.BrokerFactory;
@@ -115,9 +116,10 @@ public class BacktestService {
                 if (runtime.isStopped()) {
                     break;
                 }
-                runtime.onBar(klineMap.get(timestamp));
+                runtime.onEvent(TradeEvent.bar(klineMap.get(timestamp)));
             }
-            TradeRecord tradeRecord = runtime.stop();
+            runtime.onEvent(TradeEvent.stop());
+            TradeRecord tradeRecord = runtime.getTradeRecord();
             reports.save(jobId, request, period, compiled, tradeRecord, klineMap);
             job.setStatus("SUCCEEDED");
             job.setError(null);

@@ -55,8 +55,8 @@ class TradeRuntimeConsistencyTest {
 
         TradeRuntime runtime =
                 new TradeRuntime(QQQ, breakoutStrategy(klines), quietConfig(), new LedgerBroker(new TradingConfig()));
-        runtime.warmBar(klines.get(T1));
-        runtime.warmBar(klines.get(T2));
+        runtime.onEvent(TradeEvent.warm(klines.get(T1)));
+        runtime.onEvent(TradeEvent.warm(klines.get(T2)));
 
         assertTrue(runtime.getDecisions().isEmpty());
         assertTrue(DecimalUtils.isZero(runtime.getBroker().snapshot(QQQ).getQuantity(QQQ)));
@@ -69,9 +69,10 @@ class TradeRuntimeConsistencyTest {
             if (runtime.isStopped()) {
                 break;
             }
-            runtime.onBar(klines.get(timestamp));
+            runtime.onEvent(TradeEvent.bar(klines.get(timestamp)));
         }
-        return runtime.stop();
+        runtime.onEvent(TradeEvent.stop());
+        return runtime.getTradeRecord();
     }
 
     private static Candle candle(long timestamp, long open, long high, long low, long close, long volume) {

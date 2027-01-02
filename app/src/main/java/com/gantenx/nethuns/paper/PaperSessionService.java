@@ -34,6 +34,7 @@ import com.gantenx.nethuns.engine.broker.LedgerBroker;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.config.TradingConfig;
 import com.gantenx.nethuns.engine.executor.PaperLiveSession;
+import com.gantenx.nethuns.engine.executor.TradeEvent;
 import com.gantenx.nethuns.engine.executor.TradeRuntime;
 import com.gantenx.nethuns.engine.export.ReportPayloadBuilder;
 import com.gantenx.nethuns.engine.model.Order;
@@ -162,7 +163,7 @@ public class PaperSessionService {
                 paper.worker.interrupt();
                 paper.worker = null;
             }
-            paper.session.getRuntime().stop();
+            paper.session.getRuntime().onEvent(TradeEvent.stop());
             persist(paper, "STOPPED");
             live.remove(id);
             repository.markStopped(id);
@@ -323,7 +324,8 @@ public class PaperSessionService {
         body.setQuantity(paper.broker.currentQuantity(paper.symbol));
         BigDecimal lastPrice = snapshot.getCurrentPrice(paper.symbol);
         if ("STOPPED".equals(status)) {
-            TradeRecord stopped = paper.session.getRuntime().stop();
+            paper.session.getRuntime().onEvent(TradeEvent.stop());
+            TradeRecord stopped = paper.session.getRuntime().getTradeRecord();
             if (stopped.getStopPrice() != null && DecimalUtils.isPositive(stopped.getStopPrice())) {
                 lastPrice = stopped.getStopPrice();
             }
@@ -369,7 +371,8 @@ public class PaperSessionService {
     private PaperSession valuedSnapshot(LivePaper paper, String status) {
         PaperSession session = withEquity(liveSnapshot(paper, status));
         if ("STOPPED".equals(status) && paper.session != null) {
-            TradeRecord stopped = paper.session.getRuntime().stop();
+            paper.session.getRuntime().onEvent(TradeEvent.stop());
+            TradeRecord stopped = paper.session.getRuntime().getTradeRecord();
             if (stopped.getBalance() != null) {
                 session.setEquity(stopped.getBalance());
                 BigDecimal initialBalance = session.getInitialBalance();

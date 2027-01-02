@@ -50,10 +50,11 @@ class TradeExecutorLookaheadTest {
         };
 
         TradeRuntime runtime = new TradeRuntime(QQQ, strategy, quietConfig(), new LedgerBroker(new TradingConfig()));
-        runtime.onBar(klines.get(T1));
-        runtime.onBar(klines.get(T2));
-        runtime.onBar(klines.get(T3));
-        TradeRecord record = runtime.stop();
+        runtime.onEvent(TradeEvent.bar(klines.get(T1)));
+        runtime.onEvent(TradeEvent.bar(klines.get(T2)));
+        runtime.onEvent(TradeEvent.bar(klines.get(T3)));
+        runtime.onEvent(TradeEvent.stop());
+        TradeRecord record = runtime.getTradeRecord();
 
         assertFalse(record.getOrders().isEmpty());
         Order buyOrder = record.getOrders().get(0);

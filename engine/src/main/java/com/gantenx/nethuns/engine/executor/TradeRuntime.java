@@ -20,7 +20,7 @@ import lombok.Getter;
  * 停止时按最后一根已接受 bar 的收盘价估值，不平仓。
  */
 @Slf4j
-public class TradeRuntime {
+public class TradeRuntime implements TradeEventConsumer {
 
     private final Symbol symbol;
     private final TradingStrategy strategy;
@@ -44,13 +44,40 @@ public class TradeRuntime {
         this.broker = broker;
     }
 
-    public void warmBar(Candle candle) {
+    @Override
+    public void onEvent(TradeEvent event) {
+        if (event == null || event.getType() == null) {
+            throw new IllegalArgumentException("Trade event is required");
+        }
+        switch (event.getType()) {
+            case WARM:
+                warmBar(event.getCandle());
+                return;
+            case BAR:
+                onBar(event.getCandle());
+                return;
+            case STOP:
+                stop();
+                return;
+            default:
+                throw new IllegalArgumentException("Unsupported trade event: " + event.getType());
+        }
+    }
+
+    public TradeRecord getTradeRecord() {
+        if (tradeRecord == null) {
+            throw new IllegalStateException("Trade runtime has not stopped");
+        }
+        return tradeRecord;
+    }
+
+    private void warmBar(Candle candle) {
         ensureOpen();
         advanceAndInitialize(candle);
         signalTime = candle.getTimestamp();
     }
 
-    public void onBar(Candle candle) {
+    private void onBar(Candle candle) {
         ensureOpen();
         long currentTime = advanceAndInitialize(candle);
         if (config.getMaxTradeCount() > 0 && tradeCount >= config.getMaxTradeCount()) {
@@ -79,7 +106,7 @@ public class TradeRuntime {
         signalTime = currentTime;
     }
 
-    public TradeRecord stop() {
+    private TradeRecord stop() {
         if (tradeRecord != null) {
             return tradeRecord;
         }

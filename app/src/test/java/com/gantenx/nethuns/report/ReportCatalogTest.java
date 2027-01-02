@@ -28,6 +28,7 @@ import com.gantenx.nethuns.config.DatabaseConfig;
 import com.gantenx.nethuns.config.TestDatabase;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.config.TradingConfig;
+import com.gantenx.nethuns.engine.executor.TradeEvent;
 import com.gantenx.nethuns.engine.executor.TradeRuntime;
 import com.gantenx.nethuns.engine.model.TradeRecord;
 import com.gantenx.nethuns.execution.BrokerFactory;
@@ -203,9 +204,10 @@ class ReportCatalogTest {
             if (runtime.isStopped()) {
                 break;
             }
-            runtime.onBar(klines.get(timestamp));
+            runtime.onEvent(TradeEvent.bar(klines.get(timestamp)));
         }
-        return runtime.stop();
+        runtime.onEvent(TradeEvent.stop());
+        return runtime.getTradeRecord();
     }
 
     private static Map<Long, Candle> sampleKlines() {

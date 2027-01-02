@@ -36,7 +36,7 @@ public class PaperLiveSession {
         List<Long> timestamps = new ArrayList<>(klines.keySet());
         timestamps.sort(Long::compareTo);
         for (Long timestamp : timestamps) {
-            runtime.warmBar(klines.get(timestamp));
+            runtime.onEvent(TradeEvent.warm(klines.get(timestamp)));
             lastTimestamp = timestamp;
         }
         started = true;
@@ -65,7 +65,7 @@ public class PaperLiveSession {
         Candle candle = completedBars.get(next);
         klines.put(next, candle);
         refreshIndicators.run();
-        runtime.onBar(candle);
+        runtime.onEvent(TradeEvent.bar(candle));
         lastTimestamp = next;
         log.info("PAPER live advanced: timestamp={} close={} balance={}", next, candle.getClose(),
                 runtime.getBroker().getBalance());
