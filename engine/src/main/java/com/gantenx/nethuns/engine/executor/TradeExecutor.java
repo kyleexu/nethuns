@@ -16,7 +16,6 @@ import com.gantenx.nethuns.engine.exception.ExecutionException;
 import com.gantenx.nethuns.engine.executor.strategy.TradingDecision;
 import com.gantenx.nethuns.engine.executor.strategy.TradingStrategy;
 import com.gantenx.nethuns.engine.model.TradeRecord;
-import com.gantenx.nethuns.engine.result.ExecutionResult;
 import lombok.extern.slf4j.Slf4j;
 
 import lombok.Getter;
@@ -63,10 +62,10 @@ public class TradeExecutor {
                 broker.getClass().getSimpleName(), config);
     }
 
-    public ExecutionResult execute() {
+    public TradeRecord execute() {
         if (executed) {
             log.warn("Trade executor has already been executed, returning cached result");
-            return createExecutionResult();
+            return tradeRecord;
         }
 
         log.info("Starting strategy execution: {}", strategy.getName());
@@ -78,9 +77,9 @@ public class TradeExecutor {
             this.tradeRecord = broker.exit();
             this.executed = true;
 
-            log.info("Strategy execution completed successfully: {}", getExecutionSummary());
+            log.info("Strategy execution completed successfully: {}", executionSummary());
 
-            return createExecutionResult();
+            return tradeRecord;
 
         } catch (Exception e) {
             log.error("Strategy execution failed: {}", strategy.getName(), e);
@@ -168,11 +167,7 @@ public class TradeExecutor {
         return tradeRecord;
     }
 
-    public String getExecutionSummary() {
-        if (!executed) {
-            return "Strategy not executed yet";
-        }
-
+    private String executionSummary() {
         int orderCount = tradeRecord.getOrders() == null ? 0 : tradeRecord.getOrders().size();
         return String.format(
                 "Strategy: %s | Symbol: %s | Orders: %d | "
@@ -181,10 +176,6 @@ public class TradeExecutor {
                 DecimalUtils.plain(tradeRecord.getInitialBalance()), DecimalUtils.plain(tradeRecord.getBalance()),
                 DecimalUtils.plain(DecimalUtils.percent(DecimalUtils.subtract(tradeRecord.getBalance(), tradeRecord.getInitialBalance()),
                         tradeRecord.getInitialBalance())));
-    }
-
-    private ExecutionResult createExecutionResult() {
-        return new ExecutionResult(tradeRecord, getExecutionSummary());
     }
 
 }
