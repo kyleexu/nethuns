@@ -1,4 +1,4 @@
-package com.gantenx.nethuns.backtest;
+package com.gantenx.nethuns.strategy;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -16,13 +16,12 @@ import com.gantenx.nethuns.engine.rule.CrossedDownIndicatorRule;
 import com.gantenx.nethuns.engine.rule.CrossedUpIndicatorRule;
 import com.gantenx.nethuns.engine.rule.RisingEdgeRule;
 import com.gantenx.nethuns.engine.rule.Rule;
-import com.gantenx.nethuns.strategy.StrategyPercents;
 
 public final class StrategyCompiler {
 
     private StrategyCompiler() {}
 
-    public static CompiledStrategy compile(BacktestRequest request, Map<Long, Candle> klineMap,
+    public static CompiledStrategy compile(StrategyRun request, Map<Long, Candle> klineMap,
             ExecutorConfig config) {
         if (request == null || !request.hasRuleSpec()) {
             return compileDefaultRsi(request, klineMap, config);
@@ -50,7 +49,7 @@ public final class StrategyCompiler {
         return new CompiledStrategy(name, strategy, book.chartSeries(), params, refreshRules(book, entry, exit));
     }
 
-    public static void applyRiskAndSize(BacktestRequest request, ExecutorConfig config) {
+    public static void applyRiskAndSize(StrategyRun request, ExecutorConfig config) {
         if (request == null || config == null) {
             return;
         }
@@ -78,7 +77,7 @@ public final class StrategyCompiler {
         return StrategyPercents.proportion(pct);
     }
 
-    private static ReportParams sizeParams(BacktestRequest request, ExecutorConfig config) {
+    private static ReportParams sizeParams(StrategyRun request, ExecutorConfig config) {
         ReportParams params = new ReportParams();
         params.setStopLossPct(config.getStopLossPercentage());
         params.setTakeProfitPct(config.getTakeProfitPercentage());
@@ -118,7 +117,7 @@ public final class StrategyCompiler {
         };
     }
 
-    private static String compiledName(BacktestRequest request) {
+    private static String compiledName(StrategyRun request) {
         if (request.getStrategyName() != null && !request.getStrategyName().trim().isEmpty()) {
             return request.getStrategyName().trim();
         }
@@ -129,7 +128,7 @@ public final class StrategyCompiler {
         return request.getStrategy().trim();
     }
 
-    private static CompiledStrategy compileDefaultRsi(BacktestRequest request, Map<Long, Candle> klineMap,
+    private static CompiledStrategy compileDefaultRsi(StrategyRun request, Map<Long, Candle> klineMap,
             ExecutorConfig config) {
         int period = request != null && request.getRsiPeriod() != null ? request.getRsiPeriod() : Constants.RSI_PERIOD;
         BigDecimal buy = request != null && request.getRsiBuy() != null ? request.getRsiBuy() : DecimalUtils.of(30);

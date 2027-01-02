@@ -8,48 +8,48 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import com.gantenx.nethuns.paper.PaperChart;
-import com.gantenx.nethuns.paper.PaperSession;
-import com.gantenx.nethuns.paper.PaperSessionService;
-import com.gantenx.nethuns.paper.PaperStartRequest;
+import com.gantenx.nethuns.job.Job;
+import com.gantenx.nethuns.job.JobChart;
+import com.gantenx.nethuns.job.JobService;
+import com.gantenx.nethuns.job.JobStart;
 
 @RestController
 @RequestMapping("/api/papers")
 public class PaperController {
 
-    private final PaperSessionService paper;
+    private final JobService jobs;
 
-    public PaperController(PaperSessionService paper) {
-        this.paper = paper;
+    public PaperController(JobService jobs) {
+        this.jobs = jobs;
     }
 
     @GetMapping
-    public List<PaperSession> list() {
-        return paper.list();
+    public List<Job> list() {
+        return jobs.listPaper();
     }
 
     @PostMapping
-    public PaperSession start(@RequestBody(required = false) PaperStartRequest body) {
-        return paper.start(body);
+    public Job start(@RequestBody(required = false) JobStart body) {
+        return jobs.startPaper(body);
     }
 
     @GetMapping("/{id}")
-    public PaperSession detail(@PathVariable("id") String id) {
-        return paper.get(id);
+    public Job detail(@PathVariable("id") String id) {
+        return jobs.getPaper(id);
     }
 
     @GetMapping("/{id}/chart")
-    public PaperChart chart(@PathVariable("id") String id) {
-        return paper.chart(id);
+    public JobChart chart(@PathVariable("id") String id) {
+        return jobs.paperChart(id);
     }
 
     @PostMapping("/{id}/stop")
-    public PaperSession stop(@PathVariable("id") String id) {
-        return paper.stop(id);
+    public Job stop(@PathVariable("id") String id) {
+        return jobs.stopPaper(id);
     }
 
     @DeleteMapping("/{id}")
     public IdResponse delete(@PathVariable("id") String id) {
-        return paper.delete(id);
+        return jobs.deletePaper(id);
     }
 }

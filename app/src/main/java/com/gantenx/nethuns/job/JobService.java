@@ -1,4 +1,4 @@
-package com.gantenx.nethuns.paper;
+package com.gantenx.nethuns.job;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -9,21 +9,18 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
-import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import javax.annotation.PostConstruct;
 import javax.annotation.PreDestroy;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import com.gantenx.nethuns.live.LiveMarketHub;
-import com.gantenx.nethuns.live.MarketStreamSupervisor;
-import com.gantenx.nethuns.market.MarketData;
-import com.gantenx.nethuns.market.QuoteSnapshot;
-import com.gantenx.nethuns.backtest.BacktestRequest;
-import com.gantenx.nethuns.backtest.CompiledStrategy;
-import com.gantenx.nethuns.backtest.StrategyCompiler;
+import com.gantenx.nethuns.strategy.CompiledStrategy;
+import com.gantenx.nethuns.strategy.StrategyCompiler;
+import com.gantenx.nethuns.strategy.StrategyRun;
 import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
@@ -36,13 +33,11 @@ import com.gantenx.nethuns.controller.IdResponse;
 import com.gantenx.nethuns.engine.broker.AccountSnapshot;
 import com.gantenx.nethuns.engine.broker.LedgerBroker;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
-import com.gantenx.nethuns.engine.config.TradingConfig;
-import com.gantenx.nethuns.engine.executor.BrokerKind;
 import com.gantenx.nethuns.engine.executor.PaperLiveSession;
 import com.gantenx.nethuns.engine.executor.TradeEvent;
 import com.gantenx.nethuns.engine.executor.TradeEventProxy;
 import com.gantenx.nethuns.engine.executor.TradeMode;
-import com.gantenx.nethuns.engine.executor.TradeNew;
+import com.gantenx.nethuns.engine.executor.TradeRuntime;
 import com.gantenx.nethuns.engine.export.ReportPayloadBuilder;
 import com.gantenx.nethuns.engine.model.Order;
 import com.gantenx.nethuns.engine.model.Position;
@@ -50,76 +45,113 @@ import com.gantenx.nethuns.engine.model.ReportOrder;
 import com.gantenx.nethuns.engine.model.ReportTrade;
 import com.gantenx.nethuns.engine.model.Trade;
 import com.gantenx.nethuns.engine.model.TradeRecord;
-import com.gantenx.nethuns.fee.FeeTemplate;
 import com.gantenx.nethuns.fee.FeeTemplateService;
+import com.gantenx.nethuns.live.LiveMarketHub;
+import com.gantenx.nethuns.live.MarketStreamSupervisor;
+import com.gantenx.nethuns.market.MarketData;
+import com.gantenx.nethuns.market.QuoteSnapshot;
+import com.gantenx.nethuns.report.ReportCatalog;
 import com.gantenx.nethuns.strategy.SavedStrategy;
 import com.gantenx.nethuns.strategy.StrategyService;
-import com.gantenx.nethuns.symbol.ListedSymbol;
 import com.gantenx.nethuns.symbol.SymbolCatalog;
 import lombok.extern.slf4j.Slf4j;
 
+/**
+ * 回测、仿真、实盘共用的任务运行。
+ */
 @Slf4j
 @Service
-public class PaperSessionService {
+public class JobService {
 
     private static final int LIVE_LOOKBACK_DAYS = 180;
-    private static final long DEFAULT_POLL_SECONDS = 60L;
     private final MarketData marketData;
-    private final PaperSessionRepository repository;
+    private final JobRepository jobs;
+    private final ReportCatalog reports;
     private final SymbolCatalog symbols;
     private final StrategyService strategies;
-    private final FeeTemplateService fees;
     private final TradeEventProxy proxy;
+    private final JobStarter starter;
     private final ConcurrentHashMap<String, LivePaper> live = new ConcurrentHashMap<String, LivePaper>();
+    private final ExecutorService executor = Executors.newCachedThreadPool();
     private final boolean restoreOnStart;
 
-    public PaperSessionService(MarketData marketData, PaperSessionRepository repository, SymbolCatalog symbols,
-            StrategyService strategies, FeeTemplateService fees, TradeEventProxy proxy,
+    public JobService(MarketData marketData, JobRepository jobs, ReportCatalog reports, SymbolCatalog symbols,
+            StrategyService strategies, TradeEventProxy proxy, JobStarter starter,
             @Value("${nethuns.paper.restore:true}") boolean restoreOnStart) {
         this.marketData = marketData;
-        this.repository = repository;
+        this.jobs = jobs;
+        this.reports = reports;
         this.symbols = symbols;
         this.strategies = strategies;
-        this.fees = fees;
         this.proxy = proxy;
+        this.starter = starter;
         this.restoreOnStart = restoreOnStart;
     }
 
     @PostConstruct
     public void restore() {
         if (restoreOnStart) {
-            repository.markStopped();
+            jobs.markPaperStopped();
         }
     }
 
-    public synchronized PaperSession start(PaperStartRequest request) {
-        PaperStartRequest body = request == null ? new PaperStartRequest() : request;
-        SavedStrategy strategy = requireStrategy(body.getStrategyId());
-        ListedSymbol listed = resolveListed(body.getSymbol());
-        Symbol symbol = symbols.requireMarketSymbol(listed.getSymbol());
-        Period period = symbols.requirePeriod(symbol.name(), body.getPeriod());
-        FeeTemplate template = fees.resolve(listed, body.getFeeTemplateId());
-        TradingConfig trading = fees.tradingConfig(body.getInitialBalance(), template);
-        Map<Long, Candle> liveBars = completedLiveBars(symbol, period);
+    public Job submitBacktest(JobStart request) {
+        PreparedJob prepared = starter.prepare(JobStart.backtest(request));
+        Job job = prepared.getJob();
+        job.setType(TradeMode.BACKTEST);
+        jobs.insert(job);
+        startBacktestWorker(job.getId(), prepared.getStrategyRequest());
+        return job;
+    }
 
-        BacktestRequest strategyRequest = strategyRequest(strategy);
+    public Job getBacktest(String id) {
+        Job job = jobs.find(id, TradeMode.BACKTEST);
+        if (job == null) {
+            throw new com.gantenx.nethuns.report.ReportNotFoundException("backtest job not found");
+        }
+        return job;
+    }
+
+    void executeBacktest(String jobId, StrategyRun request) {
+        Job job = jobs.find(jobId, TradeMode.BACKTEST);
+        if (job == null) {
+            return;
+        }
+        try {
+            runBacktest(jobId, request);
+            job.setStatus(JobStatus.SUCCEEDED);
+            job.setError(null);
+        } catch (Exception e) {
+            log.error("Backtest job {} failed", jobId, e);
+            releaseIfCreated(jobId);
+            job.setStatus(JobStatus.FAILED);
+            job.setError(e.getMessage());
+        }
+        job.setUpdatedAt(System.currentTimeMillis());
+        jobs.updateStatus(job);
+    }
+
+    public synchronized Job startPaper(JobStart request) {
+        PreparedJob prepared = starter.prepare(JobStart.paper(request));
+        Job job = prepared.getJob();
+        Map<Long, Candle> liveBars = completedLiveBars(prepared.getSymbol(), prepared.getPeriod());
+
+        StrategyRun strategyRequest = prepared.getStrategyRequest();
         ExecutorConfig config = ExecutorConfig.defaultConfig().setVerboseLogging(true);
         StrategyCompiler.applyRiskAndSize(strategyRequest, config);
         CompiledStrategy compiled = StrategyCompiler.compile(strategyRequest, liveBars, config);
 
-        String jobId = newJobId();
-        createTask(jobId, symbol, period, trading, compiled, config);
-        PaperLiveSession session = warmSession(jobId, liveBars, compiled);
-        LivePaper paper = runningPaper(jobId, strategy, symbol, period, pollSeconds(body.getPollSeconds()), trading,
-                template, strategyRequest, config, session);
-        persist(paper, "RUNNING");
+        starter.create(prepared, compiled, config);
+        PaperLiveSession session = warmSession(job.getId(), liveBars, compiled);
+        LivePaper paper = runningPaper(prepared, config, session);
+        persist(paper, JobStatus.RUNNING);
         live.put(paper.id, paper);
         attachMarket(paper);
-        startWorker(paper);
-        return valuedSnapshot(paper, "RUNNING");
+        startPaperWorker(paper);
+        return valuedSnapshot(paper, JobStatus.RUNNING);
     }
 
-    public synchronized PaperSession stop(String id) {
+    public synchronized Job stopPaper(String id) {
         LivePaper paper = live.get(id);
         if (paper != null) {
             paper.running = false;
@@ -129,31 +161,31 @@ public class PaperSessionService {
             }
             proxy.onEvent(TradeEvent.stop(id));
             detachMarket(paper);
-            persist(paper, "STOPPED");
+            persist(paper, JobStatus.STOPPED);
             live.remove(id);
-            repository.markStopped(id);
-            PaperSession stopped = valuedSnapshot(paper, "STOPPED");
+            jobs.markPaperStopped(id);
+            Job stopped = valuedSnapshot(paper, JobStatus.STOPPED);
             proxy.release(id);
             return stopped;
         }
-        PaperSession stored = require(id);
-        if ("RUNNING".equals(stored.getStatus())) {
-            repository.markStopped(id);
-            stored.setStatus("STOPPED");
+        Job stored = requirePaper(id);
+        if (stored.getStatus() == JobStatus.RUNNING) {
+            jobs.markPaperStopped(id);
+            stored.setStatus(JobStatus.STOPPED);
         }
         return stored;
     }
 
-    public List<PaperSession> list() {
-        List<PaperSession> sessions = repository.list();
-        List<PaperSession> rows = new ArrayList<PaperSession>();
-        for (PaperSession stored : sessions) {
+    public List<Job> listPaper() {
+        List<Job> sessions = jobs.list(TradeMode.PAPER);
+        List<Job> rows = new ArrayList<Job>();
+        for (Job stored : sessions) {
             LivePaper paper = live.get(stored.getId());
             if (paper != null && paper.running) {
-                rows.add(summary(liveSnapshot(paper, "RUNNING")));
+                rows.add(summary(liveSnapshot(paper, JobStatus.RUNNING)));
             } else {
-                if ("RUNNING".equals(stored.getStatus())) {
-                    stored.setStatus("STOPPED");
+                if (stored.getStatus() == JobStatus.RUNNING) {
+                    stored.setStatus(JobStatus.STOPPED);
                 }
                 rows.add(summary(fillStrategy(stored)));
             }
@@ -161,8 +193,8 @@ public class PaperSessionService {
         return rows;
     }
 
-    public PaperChart chart(String id) {
-        PaperSession session = get(id);
+    public JobChart paperChart(String id) {
+        Job session = getPaper(id);
         String symbolName = session.getSymbol();
         Symbol symbol = symbols.requireMarketSymbol(symbolName);
         String periodText = session.getPeriod() == null ? "1d" : session.getPeriod();
@@ -183,7 +215,7 @@ public class PaperSessionService {
             }
             candles.add(candleRow(entry.getKey(), entry.getValue()));
         }
-        PaperChart body = new PaperChart();
+        JobChart body = new JobChart();
         body.setSymbol(symbol.name());
         body.setPeriod(period.getDesc());
         body.setStartedAt(startedAt);
@@ -193,44 +225,148 @@ public class PaperSessionService {
         return body;
     }
 
-    public PaperSession get(String id) {
+    public Job getPaper(String id) {
         LivePaper paper = live.get(id);
         if (paper != null && paper.running) {
-            return valuedSnapshot(paper, "RUNNING");
+            return valuedSnapshot(paper, JobStatus.RUNNING);
         }
-        return withEquity(fillStrategy(require(id)));
+        return withEquity(fillStrategy(requirePaper(id)));
     }
 
-    public synchronized IdResponse delete(String id) {
+    public synchronized IdResponse deletePaper(String id) {
         LivePaper paper = live.get(id);
         if (paper != null && paper.running) {
             throw new IllegalStateException("paper session is still running");
         }
-        require(id);
-        repository.delete(id);
+        requirePaper(id);
+        jobs.delete(id, TradeMode.PAPER);
         live.remove(id);
         return IdResponse.of(id);
     }
 
-    private PaperSession require(String id) {
-        PaperSession stored = repository.load(id);
-        if (stored == null) {
-            throw new PaperSessionNotFoundException("paper session not found");
+    static int lookbackDays(Period period) {
+        if (period == Period.H_4) {
+            return 30;
         }
-        if ("RUNNING".equals(stored.getStatus())) {
-            stored.setStatus("STOPPED");
+        if (period == Period.H_1) {
+            return 14;
+        }
+        if (period == Period.M_30 || period == Period.M_15) {
+            return 7;
+        }
+        if (period == Period.M_1) {
+            return 1;
+        }
+        return LIVE_LOOKBACK_DAYS;
+    }
+
+    public static Map<Long, Candle> completedBars(Map<Long, Candle> klineMap, Period period, long now) {
+        Map<Long, Candle> completed = new TreeMap<Long, Candle>();
+        if (klineMap == null) {
+            return completed;
+        }
+        for (Map.Entry<Long, Candle> entry : klineMap.entrySet()) {
+            if (completed(entry.getValue(), period, now)) {
+                completed.put(entry.getKey(), entry.getValue());
+            }
+        }
+        return completed;
+    }
+
+    static boolean completed(Candle candle, Period period, long now) {
+        if (candle == null) {
+            return false;
+        }
+        if (period == null || period == Period.D_1 || period == Period.CSV) {
+            long today = LocalDate.now(ZoneOffset.UTC).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli();
+            return candle.getTimestamp() < today;
+        }
+        return candle.getTimestamp() + period.getMillisecond() <= now;
+    }
+
+    private void runBacktest(String jobId, StrategyRun request) {
+        Symbol symbol = symbols.requireMarketSymbol(request.getSymbol());
+        Period period = symbols.requirePeriod(request.getSymbol(), request.getPeriod());
+        Map<Long, Candle> klineMap = loadKlines(symbol, period, request);
+        ExecutorConfig config = ExecutorConfig.defaultConfig();
+        StrategyCompiler.applyRiskAndSize(request, config);
+        CompiledStrategy compiled = StrategyCompiler.compile(request, klineMap, config);
+        starter.create(prepared(jobId, request), compiled, config);
+        TradeRuntime runtime = proxy.runtime(jobId);
+        feedBars(jobId, runtime, klineMap);
+        proxy.onEvent(TradeEvent.stop(jobId));
+        TradeRecord tradeRecord = runtime.getTradeRecord();
+        proxy.release(jobId);
+        reports.save(jobId, request, period, compiled, tradeRecord, klineMap);
+    }
+
+    private PreparedJob prepared(String jobId, StrategyRun request) {
+        JobStart start = new JobStart();
+        start.setSymbol(request.getSymbol());
+        start.setPeriod(request.getPeriod());
+        start.setStrategyId(request.getStrategyId());
+        start.setInitialBalance(request.getInitialBalance());
+        start.setFeeTemplateId(request.getFeeTemplateId());
+        start.setStartDate(request.getStartDate());
+        start.setEndDate(request.getEndDate());
+        PreparedJob prepared = starter.prepare(JobStart.backtest(start));
+        prepared.getJob().setId(jobId);
+        return prepared;
+    }
+
+    private Map<Long, Candle> loadKlines(Symbol symbol, Period period, StrategyRun request) {
+        Map<Long, Candle> klineMap = marketData.getKLineMap(symbol, period, JobDates.parseDate(request.getStartDate()),
+                JobDates.parseDate(request.getEndDate()));
+        if (klineMap == null || klineMap.isEmpty()) {
+            throw new IllegalStateException("no kline data for " + symbol);
+        }
+        return klineMap;
+    }
+
+    private void feedBars(String jobId, TradeRuntime runtime, Map<Long, Candle> klineMap) {
+        List<Long> timestamps = new ArrayList<Long>(klineMap.keySet());
+        timestamps.sort(Long::compareTo);
+        for (Long timestamp : timestamps) {
+            if (runtime.isStopped()) {
+                break;
+            }
+            proxy.onEvent(TradeEvent.bar(jobId, klineMap.get(timestamp)));
+        }
+    }
+
+    private void releaseIfCreated(String jobId) {
+        if (proxy.created(jobId)) {
+            proxy.release(jobId);
+        }
+    }
+
+    private void startBacktestWorker(final String jobId, final StrategyRun request) {
+        executor.submit(new Runnable() {
+            @Override
+            public void run() {
+                executeBacktest(jobId, request);
+            }
+        });
+    }
+
+    private Job requirePaper(String id) {
+        Job stored = jobs.loadPaper(id);
+        if (stored == null) {
+            throw new JobNotFoundException("paper session not found");
+        }
+        if (stored.getStatus() == JobStatus.RUNNING) {
+            stored.setStatus(JobStatus.STOPPED);
         }
         return fillStrategy(stored);
     }
 
-    private PaperSession fillStrategy(PaperSession session) {
+    private Job fillStrategy(Job session) {
         if (session == null || session.getStrategyId() == null || session.getStrategyId().trim().isEmpty()) {
             return session;
         }
         try {
             SavedStrategy saved = strategies.get(session.getStrategyId());
             session.setStrategy(saved.getName());
-            session.setStrategyName(saved.getName());
             session.setBuyPct(saved.getBuyPct());
             session.setAddPct(saved.getAddPct() == null ? saved.getBuyPct() : saved.getAddPct());
             session.setSellPct(saved.getSellPct());
@@ -268,10 +404,10 @@ public class PaperSessionService {
                         paper.session.ingest(fetchCompletedBars(paper.symbol, paper.period));
                     }
                     if (paper.session.getRuntime().isStopped()) {
-                        stop(paper.id);
+                        stopPaper(paper.id);
                         break;
                     }
-                    persist(paper, "RUNNING");
+                    persist(paper, JobStatus.RUNNING);
                 } catch (RuntimeException e) {
                     log.warn("PAPER live advance failed, will retry: {}", e.getMessage());
                 }
@@ -347,29 +483,29 @@ public class PaperSessionService {
         }
     }
 
-    private void persist(LivePaper paper, String status) {
+    private void persist(LivePaper paper, JobStatus status) {
         if (paper.broker == null || paper.session == null) {
             return;
         }
-        PaperSession snapshot = valuedSnapshot(paper, status);
-        repository.saveSnapshot(snapshot, paper.broker.currentOrders(), paper.broker.currentTrades());
+        Job snapshot = valuedSnapshot(paper, status);
+        jobs.savePaperSnapshot(snapshot, paper.broker.currentOrders(), paper.broker.currentTrades());
     }
 
-    private PaperSession liveSnapshot(LivePaper paper, String status) {
+    private Job liveSnapshot(LivePaper paper, JobStatus status) {
         AccountSnapshot snapshot = paper.broker.snapshot(paper.symbol);
-        PaperSession body = new PaperSession();
+        Job body = new Job();
         body.setId(paper.id);
+        body.setType(TradeMode.PAPER);
         body.setStatus(status);
         body.setSymbol(paper.symbol.name());
         body.setStrategyId(paper.strategyId);
         body.setStrategy(paper.strategyName);
-        body.setStrategyName(paper.strategyName);
         body.setPeriod(paper.period == null ? "1d" : paper.period.getDesc());
         body.setPollSeconds(paper.pollSeconds);
         body.setBalance(paper.broker.getBalance());
         body.setQuantity(paper.broker.currentQuantity(paper.symbol));
         BigDecimal lastPrice = snapshot.getCurrentPrice(paper.symbol);
-        if ("STOPPED".equals(status)) {
+        if (status == JobStatus.STOPPED) {
             proxy.onEvent(TradeEvent.stop(paper.id));
             TradeRecord stopped = paper.session.getRuntime().getTradeRecord();
             if (stopped.getStopPrice() != null && DecimalUtils.isPositive(stopped.getStopPrice())) {
@@ -380,7 +516,7 @@ public class PaperSessionService {
         body.setLastTimestamp(paper.session.getLastTimestamp());
         body.setStartedAt(paper.startedAt);
         body.setUpdatedAt(System.currentTimeMillis());
-        if ("STOPPED".equals(status)) {
+        if (status == JobStatus.STOPPED) {
             body.setEndedAt(body.getUpdatedAt());
         }
         body.setInitialBalance(paper.initialBalance);
@@ -406,17 +542,17 @@ public class PaperSessionService {
         return body;
     }
 
-    private PaperSession summary(PaperSession session) {
-        PaperSession row = withEquity(session);
-        row.setOrders(new ArrayList<PaperOrder>());
+    private Job summary(Job session) {
+        Job row = withEquity(session);
+        row.setOrders(new ArrayList<JobOrder>());
         row.setTrades(new ArrayList<ReportTrade>());
-        row.setPositions(new ArrayList<PaperPosition>());
+        row.setPositions(new ArrayList<JobPosition>());
         return row;
     }
 
-    private PaperSession valuedSnapshot(LivePaper paper, String status) {
-        PaperSession session = withEquity(liveSnapshot(paper, status));
-        if ("STOPPED".equals(status) && paper.session != null) {
+    private Job valuedSnapshot(LivePaper paper, JobStatus status) {
+        Job session = withEquity(liveSnapshot(paper, status));
+        if (status == JobStatus.STOPPED && paper.session != null) {
             proxy.onEvent(TradeEvent.stop(paper.id));
             TradeRecord stopped = paper.session.getRuntime().getTradeRecord();
             if (stopped.getBalance() != null) {
@@ -433,7 +569,7 @@ public class PaperSessionService {
         return session;
     }
 
-    private PaperSession withEquity(PaperSession session) {
+    private Job withEquity(Job session) {
         BigDecimal balance = DecimalUtils.nz(session.getBalance());
         BigDecimal quantity = DecimalUtils.nz(session.getQuantity());
         BigDecimal lastPrice = DecimalUtils.nz(session.getLastPrice());
@@ -455,58 +591,14 @@ public class PaperSessionService {
         return completedBars(marketData.getKLineMap(symbol, period, start, end), period, end);
     }
 
-    static int lookbackDays(Period period) {
-        if (period == Period.H_4) {
-            return 30;
-        }
-        if (period == Period.H_1) {
-            return 14;
-        }
-        if (period == Period.M_30 || period == Period.M_15) {
-            return 7;
-        }
-        if (period == Period.M_1) {
-            return 1;
-        }
-        return LIVE_LOOKBACK_DAYS;
-    }
-
-    static Map<Long, Candle> completedBars(Map<Long, Candle> klineMap, Period period, long now) {
-        Map<Long, Candle> completed = new TreeMap<Long, Candle>();
-        if (klineMap == null) {
-            return completed;
-        }
-        for (Map.Entry<Long, Candle> entry : klineMap.entrySet()) {
-            if (completed(entry.getValue(), period, now)) {
-                completed.put(entry.getKey(), entry.getValue());
-            }
-        }
-        return completed;
-    }
-
-    static Map<Long, Candle> completedDailyBars(Map<Long, Candle> klineMap) {
-        return completedBars(klineMap, Period.D_1, System.currentTimeMillis());
-    }
-
-    static boolean completed(Candle candle, Period period, long now) {
-        if (candle == null) {
-            return false;
-        }
-        if (period == null || period == Period.D_1 || period == Period.CSV) {
-            long today = LocalDate.now(ZoneOffset.UTC).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli();
-            return candle.getTimestamp() < today;
-        }
-        return candle.getTimestamp() + period.getMillisecond() <= now;
-    }
-
-    private List<IndicatorSeries> indicatorRows(PaperSession session, Map<Long, Candle> bars, List<ChartCandle> candles) {
+    private List<IndicatorSeries> indicatorRows(Job session, Map<Long, Candle> bars, List<ChartCandle> candles) {
         List<IndicatorSeries> rows = new ArrayList<IndicatorSeries>();
         String strategyId = session.getStrategyId();
         if (strategyId == null || strategyId.trim().isEmpty() || bars.isEmpty()) {
             return rows;
         }
         try {
-            BacktestRequest request = new BacktestRequest();
+            StrategyRun request = new StrategyRun();
             request.setStrategyId(strategyId);
             strategies.applyTo(request);
             ExecutorConfig config = ExecutorConfig.defaultConfig();
@@ -556,37 +648,41 @@ public class PaperSessionService {
         return row;
     }
 
-    private static List<ReportOrder> chartOrders(List<PaperOrder> orders) {
+    private static List<ReportOrder> chartOrders(List<JobOrder> orders) {
         List<ReportOrder> rows = new ArrayList<ReportOrder>();
         if (orders == null) {
             return rows;
         }
-        for (PaperOrder order : orders) {
+        for (JobOrder order : orders) {
             ReportOrder row = new ReportOrder();
-            row.setT(order.getT());
-            row.setDate(DateUtils.getDate(order.getT()));
+            row.setT(order.getTimestamp());
+            row.setDate(DateUtils.getDate(order.getTimestamp()));
             row.setSide(order.getSide());
             row.setPrice(order.getPrice());
             row.setQuantity(order.getQuantity());
             row.setFee(order.getFee());
+            row.setBroker(order.getBroker());
+            row.setRefOrderId(order.getRefOrderId());
             rows.add(row);
         }
         return rows;
     }
 
-    private static List<PaperOrder> orderRows(List<Order> orders) {
-        List<PaperOrder> rows = new ArrayList<PaperOrder>();
+    private static List<JobOrder> orderRows(List<Order> orders) {
+        List<JobOrder> rows = new ArrayList<JobOrder>();
         if (orders == null) {
             return rows;
         }
         for (Order order : orders) {
-            PaperOrder row = new PaperOrder();
+            JobOrder row = new JobOrder();
             row.setOrderId(order.getOrderId());
-            row.setT(order.getTimestamp());
+            row.setTimestamp(order.getTimestamp());
             row.setSide(order.getType().name());
             row.setPrice(order.getPrice());
             row.setQuantity(order.getQuantity());
             row.setFee(order.getFee());
+            row.setBroker(order.getBroker());
+            row.setRefOrderId(order.getRefOrderId());
             rows.add(row);
         }
         return rows;
@@ -598,13 +694,13 @@ public class PaperSessionService {
         return ReportPayloadBuilder.tradeRows(record);
     }
 
-    private static List<PaperPosition> positionRows(List<Position> positions) {
-        List<PaperPosition> rows = new ArrayList<PaperPosition>();
+    private static List<JobPosition> positionRows(List<Position> positions) {
+        List<JobPosition> rows = new ArrayList<JobPosition>();
         if (positions == null) {
             return rows;
         }
         for (Position position : positions) {
-            PaperPosition row = new PaperPosition();
+            JobPosition row = new JobPosition();
             row.setOrderId(position.getOrderId());
             row.setPrice(position.getPrice());
             row.setQuantity(position.getQuantity());
@@ -615,55 +711,12 @@ public class PaperSessionService {
         return rows;
     }
 
-    private SavedStrategy requireStrategy(String strategyId) {
-        if (strategyId == null || strategyId.trim().isEmpty()) {
-            throw new IllegalArgumentException("strategyId is required");
-        }
-        return strategies.get(strategyId.trim());
-    }
-
-    private ListedSymbol resolveListed(String rawSymbol) {
-        if (rawSymbol == null || rawSymbol.trim().isEmpty()) {
-            return firstListedSymbol();
-        }
-        return symbols.require(rawSymbol);
-    }
-
-    private ListedSymbol firstListedSymbol() {
-        List<ListedSymbol> listed = symbols.listEnabled();
-        if (listed.isEmpty()) {
-            throw new IllegalArgumentException("symbol is required");
-        }
-        return listed.get(0);
-    }
-
-    private static long pollSeconds(Long rawPollSeconds) {
-        return rawPollSeconds == null || rawPollSeconds <= 0 ? DEFAULT_POLL_SECONDS : rawPollSeconds;
-    }
-
     private Map<Long, Candle> completedLiveBars(Symbol symbol, Period period) {
         Map<Long, Candle> liveBars = new TreeMap<Long, Candle>(fetchCompletedBars(symbol, period));
         if (liveBars.isEmpty()) {
             throw new IllegalStateException("No completed bars available for paper live session");
         }
         return liveBars;
-    }
-
-    private BacktestRequest strategyRequest(SavedStrategy strategy) {
-        BacktestRequest request = new BacktestRequest();
-        request.setStrategyId(strategy.getId());
-        strategies.applyTo(request);
-        return request;
-    }
-
-    private static String newJobId() {
-        return UUID.randomUUID().toString().replace("-", "").substring(0, 16);
-    }
-
-    private void createTask(String jobId, Symbol symbol, Period period, TradingConfig trading,
-            CompiledStrategy compiled, ExecutorConfig config) {
-        proxy.onEvent(TradeEvent.create(new TradeNew(jobId, TradeMode.PAPER, symbol, period, trading,
-                compiled.getStrategy(), config, BrokerKind.MOCK)));
     }
 
     private PaperLiveSession warmSession(String jobId, Map<Long, Candle> liveBars, final CompiledStrategy compiled) {
@@ -677,22 +730,22 @@ public class PaperSessionService {
         return session;
     }
 
-    private LivePaper runningPaper(String jobId, SavedStrategy strategy, Symbol symbol, Period period, long pollSeconds,
-            TradingConfig trading, FeeTemplate template, BacktestRequest request, ExecutorConfig config,
-            PaperLiveSession session) {
+    private LivePaper runningPaper(PreparedJob prepared, ExecutorConfig config, PaperLiveSession session) {
+        Job job = prepared.getJob();
+        StrategyRun request = prepared.getStrategyRequest();
         LivePaper paper = new LivePaper();
-        paper.id = jobId;
-        paper.strategyId = strategy.getId();
-        paper.strategyName = strategy.getName();
-        paper.symbol = symbol;
-        paper.period = period;
-        paper.pollSeconds = pollSeconds;
-        paper.startedAt = System.currentTimeMillis();
-        paper.initialBalance = trading.getInitialBalance();
-        paper.feeTemplateId = template.getId();
-        paper.feeTemplateName = template.getName();
-        paper.feeMode = trading.getFeeMode().name();
-        paper.feeValue = trading.getFeeValue();
+        paper.id = job.getId();
+        paper.strategyId = job.getStrategyId();
+        paper.strategyName = job.getStrategy();
+        paper.symbol = prepared.getSymbol();
+        paper.period = prepared.getPeriod();
+        paper.pollSeconds = prepared.getPollSeconds();
+        paper.startedAt = job.getCreatedAt();
+        paper.initialBalance = prepared.getTrading().getInitialBalance();
+        paper.feeTemplateId = prepared.getFeeTemplate().getId();
+        paper.feeTemplateName = prepared.getFeeTemplate().getName();
+        paper.feeMode = prepared.getTrading().getFeeMode().name();
+        paper.feeValue = prepared.getTrading().getFeeValue();
         paper.addPct = DecimalUtils.of(config.getDefaultAddProportion().getValue());
         paper.buyPct = request.getBuyPct();
         paper.sellPct = request.getSellPct();
@@ -700,13 +753,13 @@ public class PaperSessionService {
         paper.stopLossPct = request.getStopLossPct();
         paper.takeProfitPct = request.getTakeProfitPct();
         paper.trailStopPct = request.getTrailStopPct();
-        paper.broker = (LedgerBroker) proxy.runtime(jobId).getBroker();
+        paper.broker = (LedgerBroker) proxy.runtime(job.getId()).getBroker();
         paper.session = session;
         paper.running = true;
         return paper;
     }
 
-    private void startWorker(final LivePaper paper) {
+    private void startPaperWorker(final LivePaper paper) {
         paper.worker = new Thread(new Runnable() {
             @Override
             public void run() {
@@ -719,9 +772,10 @@ public class PaperSessionService {
 
     @PreDestroy
     public void shutdown() {
+        executor.shutdownNow();
         for (String id : new ArrayList<String>(live.keySet())) {
             try {
-                stop(id);
+                stopPaper(id);
             } catch (RuntimeException e) {
                 log.warn("PAPER live shutdown failed: {}", e.getMessage());
             }

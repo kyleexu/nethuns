@@ -21,6 +21,7 @@ public class DatabaseConfig {
         DataSource dataSource = postgresDataSource(properties.getPostgres());
         ResourceDatabasePopulator populator = new ResourceDatabasePopulator(new ClassPathResource("schema.sql"));
         populator.execute(dataSource);
+        OrderTradeMigration.apply(dataSource);
         return dataSource;
     }
 

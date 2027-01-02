@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import com.gantenx.nethuns.market.MarketData;
-import com.gantenx.nethuns.backtest.BacktestService;
+import com.gantenx.nethuns.job.JobDates;
 import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
@@ -45,9 +45,9 @@ public class MarketController {
             @RequestParam("start") String start, @RequestParam("end") String end) {
         Symbol symbol = symbols.requireMarketSymbol(rawSymbol);
         Period period = symbols.requirePeriod(rawSymbol, rawPeriod);
-        long startTs = BacktestService.parseDate(start);
+        long startTs = JobDates.parseDate(start);
         // Inclusive end-of-day so REST history covers the whole requested end date.
-        long endTs = BacktestService.parseDate(end) + Period.D_1.getMillisecond() - 1L;
+        long endTs = JobDates.parseDate(end) + Period.D_1.getMillisecond() - 1L;
         Map<Long, Candle> klineMap = new TreeMap<Long, Candle>(marketData.getKLineMap(symbol, period, startTs, endTs));
         List<ChartCandle> candles = new ArrayList<ChartCandle>();
         for (Map.Entry<Long, Candle> entry : klineMap.entrySet()) {

@@ -2,7 +2,7 @@ package com.gantenx.nethuns.report;
 
 import java.util.ArrayList;
 import java.util.List;
-import com.gantenx.nethuns.backtest.ReportParams;
+import com.gantenx.nethuns.strategy.ReportParams;
 import com.gantenx.nethuns.commons.model.ChartCandle;
 import com.gantenx.nethuns.commons.model.IndicatorSeries;
 import com.gantenx.nethuns.commons.model.SeriesPoint;
@@ -13,7 +13,7 @@ import com.gantenx.nethuns.engine.model.Summary;
 import lombok.Data;
 
 @Data
-public class BacktestReport {
+public class Report {
 
     private String id;
     private String status;

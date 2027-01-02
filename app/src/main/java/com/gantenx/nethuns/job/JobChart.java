@@ -1,15 +1,14 @@
-package com.gantenx.nethuns.paper;
+package com.gantenx.nethuns.job;
 
 import java.util.ArrayList;
 import java.util.List;
 import com.gantenx.nethuns.commons.model.ChartCandle;
 import com.gantenx.nethuns.commons.model.IndicatorSeries;
 import com.gantenx.nethuns.engine.model.ReportOrder;
-
 import lombok.Data;
 
 @Data
-public class PaperChart {
+public class JobChart {
 
     private String symbol;
     private String period;

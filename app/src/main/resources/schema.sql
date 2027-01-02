@@ -1,6 +1,7 @@
 -- PostgreSQL schema.
-CREATE TABLE IF NOT EXISTS backtest_job (
+CREATE TABLE IF NOT EXISTS job (
   id TEXT PRIMARY KEY,
+  type TEXT NOT NULL,
   status TEXT NOT NULL,
   error TEXT,
   symbol TEXT,
@@ -8,7 +9,12 @@ CREATE TABLE IF NOT EXISTS backtest_job (
   period TEXT,
   start_date TEXT,
   end_date TEXT,
+  poll_seconds BIGINT,
   initial_balance NUMERIC,
+  balance NUMERIC,
+  quantity NUMERIC,
+  last_price NUMERIC,
+  last_timestamp BIGINT,
   final_balance NUMERIC,
   return_pct NUMERIC,
   buy_hold_return_pct NUMERIC,
@@ -21,59 +27,11 @@ CREATE TABLE IF NOT EXISTS backtest_job (
   max_drawdown_pct NUMERIC,
   fee_template_id TEXT,
   created_at BIGINT,
-  updated_at BIGINT
-);
-
-CREATE TABLE IF NOT EXISTS backtest_order (
-  job_id TEXT NOT NULL,
-  order_id BIGINT NOT NULL,
-  timestamp BIGINT,
-  side TEXT,
-  price NUMERIC,
-  quantity NUMERIC,
-  fee NUMERIC,
-  PRIMARY KEY (job_id, order_id)
-);
-
-CREATE TABLE IF NOT EXISTS backtest_trade (
-  job_id TEXT NOT NULL,
-  trade_id BIGINT NOT NULL,
-  buy_time BIGINT,
-  sell_time BIGINT,
-  buy_date TEXT,
-  sell_date TEXT,
-  buy_price NUMERIC,
-  sell_price NUMERIC,
-  quantity NUMERIC,
-  profit NUMERIC,
-  profit_rate NUMERIC,
-  hold_days BIGINT,
-  PRIMARY KEY (job_id, trade_id)
-);
-
-CREATE TABLE IF NOT EXISTS paper_job (
-  id TEXT PRIMARY KEY,
-  status TEXT NOT NULL,
-  symbol TEXT,
-  strategy_id TEXT,
-  period TEXT,
-  poll_seconds BIGINT,
-  initial_balance NUMERIC,
-  balance NUMERIC,
-  quantity NUMERIC,
-  last_price NUMERIC,
-  last_timestamp BIGINT,
-  fees NUMERIC,
-  return_pct NUMERIC,
-  trade_count BIGINT,
-  order_count BIGINT,
-  fee_template_id TEXT,
-  started_at BIGINT,
   updated_at BIGINT,
   ended_at BIGINT
 );
 
-CREATE TABLE IF NOT EXISTS paper_order (
+CREATE TABLE IF NOT EXISTS job_order (
   job_id TEXT NOT NULL,
   order_id BIGINT NOT NULL,
   timestamp BIGINT,
@@ -81,10 +39,16 @@ CREATE TABLE IF NOT EXISTS paper_order (
   price NUMERIC,
   quantity NUMERIC,
   fee NUMERIC,
+  broker TEXT,
+  ref_order_id TEXT,
   PRIMARY KEY (job_id, order_id)
 );
 
-CREATE TABLE IF NOT EXISTS paper_trade (
+ALTER TABLE job_order ADD COLUMN IF NOT EXISTS broker TEXT;
+
+ALTER TABLE job_order ADD COLUMN IF NOT EXISTS ref_order_id TEXT;
+
+CREATE TABLE IF NOT EXISTS job_trade (
   job_id TEXT NOT NULL,
   trade_id BIGINT NOT NULL,
   buy_time BIGINT,

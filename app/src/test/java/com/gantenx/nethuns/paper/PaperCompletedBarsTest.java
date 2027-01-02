@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
+import com.gantenx.nethuns.job.JobService;
 
 class PaperCompletedBarsTest {
 
@@ -22,7 +23,7 @@ class PaperCompletedBarsTest {
         Map<Long, Candle> minutes = new TreeMap<Long, Candle>();
         minutes.put(closedMinute, candle(closedMinute, 10));
         minutes.put(openMinute, candle(openMinute, 11));
-        Map<Long, Candle> completedMinutes = PaperSessionService.completedBars(minutes, Period.M_1, now);
+        Map<Long, Candle> completedMinutes = JobService.completedBars(minutes, Period.M_1, now);
         assertTrue(completedMinutes.containsKey(closedMinute));
         assertFalse(completedMinutes.containsKey(openMinute));
         assertEquals(1, completedMinutes.size());
@@ -32,7 +33,7 @@ class PaperCompletedBarsTest {
         Map<Long, Candle> days = new TreeMap<Long, Candle>();
         days.put(yesterday, candle(yesterday, 10));
         days.put(today, candle(today, 11));
-        Map<Long, Candle> completedDays = PaperSessionService.completedBars(days, Period.D_1, today + 12L * 3600 * 1000);
+        Map<Long, Candle> completedDays = JobService.completedBars(days, Period.D_1, today + 12L * 3600 * 1000);
         assertTrue(completedDays.containsKey(yesterday));
         assertFalse(completedDays.containsKey(today));
         assertEquals(1, completedDays.size());

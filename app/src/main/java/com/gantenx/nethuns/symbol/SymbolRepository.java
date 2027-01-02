@@ -9,6 +9,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 import com.gantenx.nethuns.commons.enums.StockSymbols;
+import com.gantenx.nethuns.job.JobRepository;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 
@@ -19,9 +20,11 @@ public class SymbolRepository {
     private static final Type PERIODS_TYPE = new TypeToken<List<String>>() {}.getType();
 
     private final JdbcTemplate jdbc;
+    private final JobRepository jobs;
 
     public SymbolRepository(JdbcTemplate jdbc) {
         this.jdbc = jdbc;
+        this.jobs = new JobRepository(jdbc);
     }
 
     public void insert(ListedSymbol symbol) {
@@ -78,8 +81,7 @@ public class SymbolRepository {
             if (find(next) != null) {
                 continue;
             }
-            jdbc.update("UPDATE backtest_job SET symbol = ? WHERE symbol = ?", next, row.getSymbol());
-            jdbc.update("UPDATE paper_job SET symbol = ? WHERE symbol = ?", next, row.getSymbol());
+            jobs.updateSymbol(row.getSymbol(), next);
             jdbc.update(
                     "UPDATE symbol SET symbol = ?, base = ?, quote = ? WHERE symbol = ?",
                     next, next, StockSymbols.defaultQuote(next, row.getSource()), row.getSymbol());

@@ -1,19 +1,21 @@
-package com.gantenx.nethuns.backtest;
+package com.gantenx.nethuns.strategy;
 
 import java.math.BigDecimal;
 import java.util.List;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
-
 import lombok.Data;
 
+/**
+ * 策略编译和运行用的入参。由保存的策略补齐指标、规则和仓位。
+ */
 @Data
-public class BacktestRequest {
+public class StrategyRun {
 
     private String symbol;
-    private String startDate = "20240101";
-    private String endDate = "20241001";
-    private String period = "1d";
-    private String strategy = "RSI";
+    private String startDate;
+    private String endDate;
+    private String period;
+    private String strategy;
     private String strategyId;
     private String strategyName;
     private BigDecimal rsiBuy = DecimalUtils.of(30);

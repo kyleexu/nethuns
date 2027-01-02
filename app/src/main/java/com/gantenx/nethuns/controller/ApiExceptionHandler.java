@@ -8,7 +8,7 @@ import com.gantenx.nethuns.auth.AuthNotConfiguredException;
 import com.gantenx.nethuns.auth.UnauthorizedException;
 import com.gantenx.nethuns.fee.FeeTemplateNotFoundException;
 import com.gantenx.nethuns.indicator.IndicatorNotFoundException;
-import com.gantenx.nethuns.paper.PaperSessionNotFoundException;
+import com.gantenx.nethuns.job.JobNotFoundException;
 import com.gantenx.nethuns.report.ReportNotFoundException;
 import com.gantenx.nethuns.strategy.StrategyNotFoundException;
 
@@ -27,9 +27,9 @@ public class ApiExceptionHandler {
         return ErrorBody.of(exception.getMessage());
     }
 
-    @ExceptionHandler(PaperSessionNotFoundException.class)
+    @ExceptionHandler(JobNotFoundException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
-    public ErrorBody paperNotFound(PaperSessionNotFoundException exception) {
+    public ErrorBody jobNotFound(JobNotFoundException exception) {
         return ErrorBody.of(exception.getMessage());
     }
 

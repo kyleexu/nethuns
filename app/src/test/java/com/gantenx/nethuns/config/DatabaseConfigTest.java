@@ -26,7 +26,7 @@ class DatabaseConfigTest {
     void createsMergedJobTables() throws Exception {
         dataSource = new DatabaseConfig().dataSource(TestDatabase.properties());
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
-        Set<String> columns = jdbc.query("SELECT * FROM backtest_job WHERE 1 = 0", rs -> {
+        Set<String> columns = jdbc.query("SELECT * FROM job WHERE 1 = 0", rs -> {
             Set<String> names = new HashSet<String>();
             ResultSetMetaData meta = rs.getMetaData();
             for (int i = 1; i <= meta.getColumnCount(); i++) {
@@ -34,17 +34,21 @@ class DatabaseConfigTest {
             }
             return names;
         });
+        assertTrue(columns.contains("type"));
         assertTrue(columns.contains("strategy_id"));
         assertTrue(columns.contains("fee_template_id"));
         assertTrue(columns.contains("return_pct"));
         assertTrue(columns.contains("fees"));
+        assertTrue(columns.contains("poll_seconds"));
+        assertTrue(columns.contains("balance"));
+        assertTrue(columns.contains("start_date"));
         assertEquals(Boolean.FALSE, columns.contains("params_json"));
         assertEquals(Boolean.FALSE, columns.contains("report_id"));
         assertEquals(Boolean.FALSE, columns.contains("spec_json"));
         assertEquals(Boolean.FALSE, columns.contains("rsi_period"));
         assertEquals(Boolean.FALSE, columns.contains("fee_mode"));
         assertEquals(Boolean.FALSE, columns.contains("buy_pct"));
-        Set<String> paperColumns = jdbc.query("SELECT * FROM paper_job WHERE 1 = 0", rs -> {
+        Set<String> orderColumns = jdbc.query("SELECT * FROM job_order WHERE 1 = 0", rs -> {
             Set<String> names = new HashSet<String>();
             ResultSetMetaData meta = rs.getMetaData();
             for (int i = 1; i <= meta.getColumnCount(); i++) {
@@ -52,11 +56,8 @@ class DatabaseConfigTest {
             }
             return names;
         });
-        assertTrue(paperColumns.contains("strategy_id"));
-        assertTrue(paperColumns.contains("fee_template_id"));
-        assertEquals(Boolean.FALSE, paperColumns.contains("spec_json"));
-        assertEquals(Boolean.FALSE, paperColumns.contains("fee_mode"));
-        assertEquals(Boolean.FALSE, paperColumns.contains("add_pct"));
+        assertTrue(orderColumns.contains("broker"));
+        assertTrue(orderColumns.contains("ref_order_id"));
         Set<String> strategyColumns = jdbc.query("SELECT * FROM strategy WHERE 1 = 0", rs -> {
             Set<String> names = new HashSet<String>();
             ResultSetMetaData meta = rs.getMetaData();
@@ -91,10 +92,20 @@ class DatabaseConfigTest {
             return names;
         });
         assertTrue(tokenColumns.contains("account_id"));
-        jdbc.queryForObject("SELECT COUNT(*) FROM backtest_order", Integer.class);
-        jdbc.queryForObject("SELECT COUNT(*) FROM backtest_trade", Integer.class);
-        jdbc.queryForObject("SELECT COUNT(*) FROM paper_job", Integer.class);
-        jdbc.queryForObject("SELECT COUNT(*) FROM paper_order", Integer.class);
-        jdbc.queryForObject("SELECT COUNT(*) FROM paper_trade", Integer.class);
+        jdbc.queryForObject("SELECT COUNT(*) FROM job", Integer.class);
+        jdbc.queryForObject("SELECT COUNT(*) FROM job_order", Integer.class);
+        jdbc.queryForObject("SELECT COUNT(*) FROM job_trade", Integer.class);
+        assertEquals(Integer.valueOf(0), tableCount(jdbc, "backtest_job"));
+        assertEquals(Integer.valueOf(0), tableCount(jdbc, "backtest_order"));
+        assertEquals(Integer.valueOf(0), tableCount(jdbc, "backtest_trade"));
+        assertEquals(Integer.valueOf(0), tableCount(jdbc, "paper_job"));
+        assertEquals(Integer.valueOf(0), tableCount(jdbc, "paper_order"));
+        assertEquals(Integer.valueOf(0), tableCount(jdbc, "paper_trade"));
+    }
+
+    private static Integer tableCount(JdbcTemplate jdbc, String table) {
+        return jdbc.queryForObject(
+                "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = ?",
+                Integer.class, table);
     }
 }

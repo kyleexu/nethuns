@@ -10,7 +10,7 @@ public interface ReportRepository {
 
     List<ReportSummary> list();
 
-    BacktestReport load(String id);
+    Report load(String id);
 
     ReportSummary find(String id);
 

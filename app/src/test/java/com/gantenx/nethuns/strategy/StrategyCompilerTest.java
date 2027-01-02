@@ -1,4 +1,4 @@
-package com.gantenx.nethuns.backtest;
+package com.gantenx.nethuns.strategy;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -26,7 +26,7 @@ class StrategyCompilerTest {
 
     @Test
     void defaultRequestKeepsRsiCrossRules() {
-        CompiledStrategy compiled = StrategyCompiler.compile(new BacktestRequest(), fallingKlines(),
+        CompiledStrategy compiled = StrategyCompiler.compile(new StrategyRun(), fallingKlines(),
                 ExecutorConfig.defaultConfig());
         assertEquals("RSI", compiled.getName());
         assertTrue(compiled.getChartIndicators().containsKey("RSI 6"));
@@ -35,7 +35,7 @@ class StrategyCompilerTest {
 
     @Test
     void compilesFormulaScore() {
-        BacktestRequest request = new BacktestRequest();
+        StrategyRun request = new StrategyRun();
         request.setStrategy("RULES");
         List<IndicatorSpec> indicators = new ArrayList<IndicatorSpec>();
         indicators.add(indicator("rsi", "RSI", 6));
@@ -59,7 +59,7 @@ class StrategyCompilerTest {
 
     @Test
     void wholeExpressionFiresOnlyWhenItTurnsTrue() {
-        BacktestRequest request = new BacktestRequest();
+        StrategyRun request = new StrategyRun();
         request.setStrategy("RULES");
         request.setIndicators(new ArrayList<IndicatorSpec>());
         request.setEntry(allOf(anyOf(rule("gt", "close", 100), rule("gt", "close", 115)), rule("lt", "close", 130)));
@@ -87,7 +87,7 @@ class StrategyCompilerTest {
 
     @Test
     void rejectsUnknownIndicatorReference() {
-        BacktestRequest request = new BacktestRequest();
+        StrategyRun request = new StrategyRun();
         request.setIndicators(smaIndicators());
         request.setEntry(rule("gt", "missing", 1));
         request.setExit(rule("lt", "fast", "slow"));

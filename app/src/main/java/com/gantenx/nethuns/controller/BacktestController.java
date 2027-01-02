@@ -10,10 +10,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import com.gantenx.nethuns.backtest.BacktestJob;
-import com.gantenx.nethuns.backtest.BacktestRequest;
-import com.gantenx.nethuns.backtest.BacktestService;
-import com.gantenx.nethuns.report.BacktestReport;
+import com.gantenx.nethuns.job.Job;
+import com.gantenx.nethuns.job.JobService;
+import com.gantenx.nethuns.job.JobStart;
+import com.gantenx.nethuns.job.JobStatus;
 import com.gantenx.nethuns.report.ReportCatalog;
 import com.gantenx.nethuns.report.ReportSummary;
 
@@ -21,11 +21,11 @@ import com.gantenx.nethuns.report.ReportSummary;
 @RequestMapping("/api/backtests")
 public class BacktestController {
 
-    private final BacktestService backtests;
+    private final JobService jobs;
     private final ReportCatalog catalog;
 
-    public BacktestController(BacktestService backtests, ReportCatalog catalog) {
-        this.backtests = backtests;
+    public BacktestController(JobService jobs, ReportCatalog catalog) {
+        this.jobs = jobs;
         this.catalog = catalog;
     }
 
@@ -47,14 +47,14 @@ public class BacktestController {
     }
 
     @PostMapping
-    public BacktestJob submit(@RequestBody(required = false) BacktestRequest request) {
-        return backtests.submit(request);
+    public Job submit(@RequestBody(required = false) JobStart request) {
+        return jobs.submitBacktest(request);
     }
 
     @GetMapping("/{id}")
     public Object detail(@PathVariable("id") String id) {
-        BacktestJob job = backtests.get(id);
-        if ("SUCCEEDED".equals(job.getStatus())) {
+        Job job = jobs.getBacktest(id);
+        if (job.getStatus() == JobStatus.SUCCEEDED) {
             return catalog.load(id);
         }
         return job;

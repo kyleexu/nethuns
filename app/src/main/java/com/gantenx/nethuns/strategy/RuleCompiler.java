@@ -1,4 +1,4 @@
-package com.gantenx.nethuns.backtest;
+package com.gantenx.nethuns.strategy;
 
 import java.math.BigDecimal;
 import java.util.List;

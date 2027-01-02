@@ -13,12 +13,12 @@ import javax.annotation.PostConstruct;
 import org.springframework.context.annotation.DependsOn;
 import org.springframework.stereotype.Service;
 import com.gantenx.nethuns.market.MarketData;
-import com.gantenx.nethuns.backtest.BacktestRequest;
-import com.gantenx.nethuns.backtest.BacktestService;
-import com.gantenx.nethuns.backtest.CompiledStrategy;
-import com.gantenx.nethuns.backtest.IndicatorSpec;
-import com.gantenx.nethuns.backtest.RuleSpec;
-import com.gantenx.nethuns.backtest.StrategyCompiler;
+import com.gantenx.nethuns.strategy.StrategyRun;
+import com.gantenx.nethuns.job.JobDates;
+import com.gantenx.nethuns.strategy.CompiledStrategy;
+import com.gantenx.nethuns.strategy.IndicatorSpec;
+import com.gantenx.nethuns.strategy.RuleSpec;
+import com.gantenx.nethuns.strategy.StrategyCompiler;
 import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
@@ -184,8 +184,8 @@ public class IndicatorService {
         }
         Symbol symbol = symbols.requireMarketSymbol(rawSymbol);
         Period period = symbols.requirePeriod(rawSymbol, rawPeriod);
-        long startTs = BacktestService.parseDate(start);
-        long endTs = BacktestService.parseDate(end) + Period.D_1.getMillisecond() - 1L;
+        long startTs = JobDates.parseDate(start);
+        long endTs = JobDates.parseDate(end) + Period.D_1.getMillisecond() - 1L;
         Map<Long, Candle> klines = marketData.getKLineMap(symbol, period, startTs, endTs);
         List<IndicatorChart> rows = new ArrayList<IndicatorChart>();
         for (String id : ids.split(",")) {
@@ -253,7 +253,7 @@ public class IndicatorService {
     private IndicatorChart seriesOf(SavedIndicator indicator, Map<Long, Candle> klines) {
         List<IndicatorSpec> specs = snapshot(indicator.getId());
         IndicatorSpec output = specs.get(specs.size() - 1);
-        BacktestRequest request = new BacktestRequest();
+        StrategyRun request = new StrategyRun();
         request.setStrategy("RULES");
         request.setIndicators(specs);
         request.setEntry(rule(output.getId()));
@@ -428,7 +428,7 @@ public class IndicatorService {
     private void validate(SavedIndicator indicator) {
         List<IndicatorSpec> specs = grounded(indicator);
         IndicatorSpec output = specs.get(specs.size() - 1);
-        BacktestRequest request = new BacktestRequest();
+        StrategyRun request = new StrategyRun();
         request.setStrategy("RULES");
         request.setIndicators(specs);
         request.setEntry(rule(output.getId()));

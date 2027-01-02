@@ -15,10 +15,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import com.gantenx.nethuns.market.MarketData;
 import com.gantenx.nethuns.market.QuoteSnapshot;
-import com.gantenx.nethuns.backtest.BacktestJobRepository;
-import com.gantenx.nethuns.backtest.BacktestRequest;
-import com.gantenx.nethuns.backtest.CompiledStrategy;
-import com.gantenx.nethuns.backtest.StrategyCompiler;
+import com.gantenx.nethuns.job.JobRepository;
+import com.gantenx.nethuns.strategy.StrategyRun;
+import com.gantenx.nethuns.strategy.CompiledStrategy;
+import com.gantenx.nethuns.strategy.StrategyCompiler;
 import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
@@ -40,8 +40,8 @@ import com.gantenx.nethuns.strategy.StrategyService;
 import com.gantenx.nethuns.strategy.StrategyWriteRequest;
 import com.gantenx.nethuns.symbol.SymbolCatalog;
 import com.gantenx.nethuns.symbol.SymbolRepository;
-import com.gantenx.nethuns.backtest.IndicatorSpec;
-import com.gantenx.nethuns.backtest.RuleSpec;
+import com.gantenx.nethuns.strategy.IndicatorSpec;
+import com.gantenx.nethuns.strategy.RuleSpec;
 
 class ReportCatalogTest {
 
@@ -89,7 +89,7 @@ class ReportCatalogTest {
             public QuoteSnapshot getQuote(Symbol symbol) {
                 return null;
             }
-        }, new BacktestJobRepository(jdbc), strategies, fees, symbols);
+        }, new JobRepository(jdbc), strategies, fees, symbols);
     }
 
     @AfterEach
@@ -105,7 +105,7 @@ class ReportCatalogTest {
 
     @Test
     void savesSummaryAndLoadsLiveChart() {
-        BacktestRequest request = rsiRequest();
+        StrategyRun request = rsiRequest();
         CompiledStrategy compiled = StrategyCompiler.compile(request, klines, ExecutorConfig.defaultConfig());
         TradeRuntime runtime = new TradeRuntime(QQQ, compiled.getStrategy(), ExecutorConfig.defaultConfig(),
                 BrokerFactory.createBacktest(QQQ, klines, new TradingConfig()));
@@ -114,7 +114,7 @@ class ReportCatalogTest {
         ReportSummary saved = findReport(catalog.list(), "job1");
         assertEquals("QQQ", saved.getSymbol());
         assertTrue(saved.getReturnPct() != null);
-        BacktestReport payload = catalog.load("job1");
+        Report payload = catalog.load("job1");
         assertEquals("QQQ", payload.getSymbol());
         assertEquals("RSI", payload.getStrategy());
         assertEquals(strategy.getId(), payload.getParams().getStrategyId());
@@ -126,7 +126,7 @@ class ReportCatalogTest {
 
     @Test
     void deletesDatabaseReport() {
-        BacktestRequest request = rsiRequest();
+        StrategyRun request = rsiRequest();
         CompiledStrategy compiled = StrategyCompiler.compile(request, klines, ExecutorConfig.defaultConfig());
         TradeRuntime runtime = new TradeRuntime(QQQ, compiled.getStrategy(), ExecutorConfig.defaultConfig(),
                 BrokerFactory.createBacktest(QQQ, klines, new TradingConfig()));
@@ -145,9 +145,9 @@ class ReportCatalogTest {
     }
 
     private void deleteJob(String id) {
-        jdbc.update("DELETE FROM backtest_trade WHERE job_id = ?", id);
-        jdbc.update("DELETE FROM backtest_order WHERE job_id = ?", id);
-        jdbc.update("DELETE FROM backtest_job WHERE id = ?", id);
+        jdbc.update("DELETE FROM job_trade WHERE job_id = ?", id);
+        jdbc.update("DELETE FROM job_order WHERE job_id = ?", id);
+        jdbc.update("DELETE FROM job WHERE id = ?", id);
     }
 
     private static ReportSummary findReport(List<ReportSummary> reports, String id) {
@@ -159,8 +159,8 @@ class ReportCatalogTest {
         throw new AssertionError("missing report " + id);
     }
 
-    private BacktestRequest rsiRequest() {
-        BacktestRequest request = new BacktestRequest();
+    private StrategyRun rsiRequest() {
+        StrategyRun request = new StrategyRun();
         request.setSymbol("QQQ");
         request.setPeriod("1d");
         request.setStartDate("20240101");

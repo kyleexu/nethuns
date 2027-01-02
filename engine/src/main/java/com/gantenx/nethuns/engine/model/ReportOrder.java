@@ -1,6 +1,7 @@
 package com.gantenx.nethuns.engine.model;
 
 import java.math.BigDecimal;
+import com.gantenx.nethuns.engine.executor.BrokerKind;
 
 import lombok.Data;
 
@@ -13,5 +14,7 @@ public class ReportOrder {
     private BigDecimal price;
     private BigDecimal quantity;
     private BigDecimal fee;
+    private BrokerKind broker;
+    private String refOrderId;
 
 }

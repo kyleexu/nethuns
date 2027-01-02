@@ -8,13 +8,15 @@ import java.util.List;
 import java.util.Map;
 import org.springframework.stereotype.Service;
 import com.gantenx.nethuns.market.MarketData;
-import com.gantenx.nethuns.backtest.BacktestJob;
-import com.gantenx.nethuns.backtest.BacktestJobRepository;
-import com.gantenx.nethuns.backtest.BacktestRequest;
-import com.gantenx.nethuns.backtest.BacktestService;
-import com.gantenx.nethuns.backtest.CompiledStrategy;
-import com.gantenx.nethuns.backtest.ReportParams;
-import com.gantenx.nethuns.backtest.StrategyCompiler;
+import com.gantenx.nethuns.engine.executor.TradeMode;
+import com.gantenx.nethuns.job.Job;
+import com.gantenx.nethuns.job.JobDates;
+import com.gantenx.nethuns.job.JobRepository;
+import com.gantenx.nethuns.job.JobStatus;
+import com.gantenx.nethuns.strategy.CompiledStrategy;
+import com.gantenx.nethuns.strategy.StrategyRun;
+import com.gantenx.nethuns.strategy.ReportParams;
+import com.gantenx.nethuns.strategy.StrategyCompiler;
 import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.enums.Side;
 import com.gantenx.nethuns.commons.enums.Symbol;
@@ -39,12 +41,12 @@ public class ReportCatalog {
 
     private final ReportRepository repository;
     private final MarketData marketData;
-    private final BacktestJobRepository jobs;
+    private final JobRepository jobs;
     private final StrategyService strategies;
     private final FeeTemplateService fees;
     private final SymbolCatalog symbols;
 
-    public ReportCatalog(ReportRepository repository, MarketData marketData, BacktestJobRepository jobs,
+    public ReportCatalog(ReportRepository repository, MarketData marketData, JobRepository jobs,
             StrategyService strategies, FeeTemplateService fees, SymbolCatalog symbols) {
         this.repository = repository;
         this.marketData = marketData;
@@ -54,7 +56,7 @@ public class ReportCatalog {
         this.symbols = symbols;
     }
 
-    public String save(String reportId, BacktestRequest request, Period period, CompiledStrategy compiled,
+    public String save(String reportId, StrategyRun request, Period period, CompiledStrategy compiled,
             TradeRecord record, Map<Long, Candle> klineMap) {
         if (reportId == null || reportId.trim().isEmpty()) {
             throw new IllegalArgumentException("report id is required");
@@ -62,7 +64,7 @@ public class ReportCatalog {
         if (klineMap == null || klineMap.isEmpty()) {
             throw new IllegalStateException("no kline data to save");
         }
-        jobs.ensureRequest(reportId, request);
+        ensureRequest(reportId, request);
         List<Long> timestamps = new ArrayList<Long>(klineMap.keySet());
         Collections.sort(timestamps);
         Symbol symbol = symbols.requireMarketSymbol(request.getSymbol());
@@ -89,7 +91,7 @@ public class ReportCatalog {
         row.setMaxDrawdownPct(summary.getMaxDrawdownPct());
         row.setExportedAt(exportedAt(now));
         row.setModifiedAt(now);
-        jobs.applyResults(reportId, row);
+        applyResults(reportId, row);
         repository.save(row, ReportPayloadBuilder.orderRows(record), ReportPayloadBuilder.tradeRows(record));
         return reportId;
     }
@@ -98,13 +100,13 @@ public class ReportCatalog {
         return repository.list();
     }
 
-    public BacktestReport load(String id) {
+    public Report load(String id) {
         requireId(id);
         ReportSummary stored = repository.find(id);
         if (stored == null) {
             throw new ReportNotFoundException("report not found");
         }
-        BacktestReport payload = repository.load(id);
+        Report payload = repository.load(id);
         payload.setStrategyId(stored.getStrategyId());
         if (payload.getStrategy() == null) {
             payload.setStrategy(stored.getStrategy());
@@ -126,9 +128,9 @@ public class ReportCatalog {
         repository.delete(id);
     }
 
-    private void attachChart(ReportSummary stored, BacktestReport payload) {
-        BacktestJob job = jobs.find(stored.getId());
-        BacktestRequest request = requestFrom(stored, job);
+    private void attachChart(ReportSummary stored, Report payload) {
+        Job job = jobs.find(stored.getId(), TradeMode.BACKTEST);
+        StrategyRun request = requestFrom(stored, job);
         payload.setParams(paramsOf(request));
         try {
             Map<Long, Candle> klineMap = loadKlines(stored);
@@ -158,12 +160,67 @@ public class ReportCatalog {
         }
         Symbol symbol = symbols.requireMarketSymbol(stored.getSymbol());
         Period period = Period.fromDesc(stored.getPeriod());
-        return marketData.getKLineMap(symbol, period, BacktestService.parseDate(stored.getStartDate()),
-                BacktestService.parseDate(stored.getEndDate()));
+        return marketData.getKLineMap(symbol, period, JobDates.parseDate(stored.getStartDate()),
+                JobDates.parseDate(stored.getEndDate()));
     }
 
-    private BacktestRequest requestFrom(ReportSummary stored, BacktestJob job) {
-        BacktestRequest request = new BacktestRequest();
+    private void ensureRequest(String id, StrategyRun request) {
+        Job existing = jobs.find(id, TradeMode.BACKTEST);
+        if (existing == null) {
+            Job job = new Job();
+            job.setId(id);
+            job.setType(TradeMode.BACKTEST);
+            job.setStatus(JobStatus.SUCCEEDED);
+            fillRun(job, request);
+            long now = System.currentTimeMillis();
+            job.setCreatedAt(now);
+            job.setUpdatedAt(now);
+            jobs.insert(job);
+            return;
+        }
+        Job job = new Job();
+        fillRun(job, request);
+        jobs.updateBacktestJob(id, job);
+    }
+
+    private void applyResults(String id, ReportSummary summary) {
+        Job job = new Job();
+        job.setStrategyId(summary.getStrategyId());
+        job.setPeriod(summary.getPeriod());
+        job.setStartDate(summary.getStartDate());
+        job.setEndDate(summary.getEndDate());
+        job.setInitialBalance(summary.getInitialBalance());
+        job.setFinalBalance(summary.getFinalBalance());
+        job.setReturnPct(summary.getReturnPct());
+        job.setBuyHoldReturnPct(summary.getBuyHoldReturnPct());
+        job.setFees(summary.getFees());
+        job.setTradeCount(summary.getTradeCount());
+        job.setOrderCount(summary.getOrderCount());
+        job.setWinCount(summary.getWinCount());
+        job.setLossCount(summary.getLossCount());
+        job.setWinRate(summary.getWinRate());
+        job.setMaxDrawdownPct(summary.getMaxDrawdownPct());
+        job.setUpdatedAt(summary.getModifiedAt());
+        jobs.applyBacktestResults(id, job);
+    }
+
+    private static void fillRun(Job job, StrategyRun request) {
+        if (job == null || request == null) {
+            return;
+        }
+        job.setType(TradeMode.BACKTEST);
+        job.setSymbol(request.getSymbol());
+        job.setStrategyId(request.getStrategyId());
+        job.setStrategy(request.getStrategyName() == null ? request.getStrategy() : request.getStrategyName());
+        job.setPeriod(request.getPeriod());
+        job.setStartDate(request.getStartDate());
+        job.setEndDate(request.getEndDate());
+        job.setInitialBalance(request.getInitialBalance());
+        job.setFeeTemplateId(request.getFeeTemplateId());
+    }
+
+    private StrategyRun requestFrom(ReportSummary stored, Job job) {
+        StrategyRun request = new StrategyRun();
         if (stored.getStrategyId() != null) {
             request.setStrategyId(stored.getStrategyId());
             try {
@@ -206,11 +263,11 @@ public class ReportCatalog {
         return request;
     }
 
-    private static ReportParams paramsOf(BacktestRequest request) {
+    private static ReportParams paramsOf(StrategyRun request) {
         return reportParams(request, null);
     }
 
-    static ReportParams reportParams(BacktestRequest request, CompiledStrategy compiled) {
+    static ReportParams reportParams(StrategyRun request, CompiledStrategy compiled) {
         ReportParams params = compiled == null || compiled.getParams() == null ? new ReportParams()
                 : compiled.getParams();
         if (request == null) {

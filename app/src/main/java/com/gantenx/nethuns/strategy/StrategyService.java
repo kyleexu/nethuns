@@ -6,8 +6,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
-import com.gantenx.nethuns.backtest.BacktestRequest;
-import com.gantenx.nethuns.backtest.StrategyCompiler;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
@@ -58,7 +56,7 @@ public class StrategyService {
         strategies.delete(id);
     }
 
-    public void applyTo(BacktestRequest request) {
+    public void applyTo(StrategyRun request) {
         if (request == null || request.getStrategyId() == null || request.getStrategyId().trim().isEmpty()) {
             return;
         }
@@ -113,7 +111,7 @@ public class StrategyService {
     }
 
     private static void validate(SavedStrategy strategy) {
-        BacktestRequest request = new BacktestRequest();
+        StrategyRun request = new StrategyRun();
         request.setStrategy("RULES");
         request.setIndicators(strategy.getIndicators());
         request.setEntry(strategy.getEntry());
