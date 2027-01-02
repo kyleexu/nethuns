@@ -15,32 +15,27 @@ import com.gantenx.nethuns.commons.utils.DecimalUtils;
 class PaperCompletedBarsTest {
 
     @Test
-    void ignoresIncompleteIntradayBars() {
+    void ignoresIncompleteBars() {
         long now = 1_704_067_260_000L;
-        long closed = now - Period.M_1.getMillisecond();
-        long open = now - 30_000L;
-        Map<Long, Candle> bars = new TreeMap<Long, Candle>();
-        bars.put(closed, candle(closed, 10));
-        bars.put(open, candle(open, 11));
+        long closedMinute = now - Period.M_1.getMillisecond();
+        long openMinute = now - 30_000L;
+        Map<Long, Candle> minutes = new TreeMap<Long, Candle>();
+        minutes.put(closedMinute, candle(closedMinute, 10));
+        minutes.put(openMinute, candle(openMinute, 11));
+        Map<Long, Candle> completedMinutes = PaperSessionService.completedBars(minutes, Period.M_1, now);
+        assertTrue(completedMinutes.containsKey(closedMinute));
+        assertFalse(completedMinutes.containsKey(openMinute));
+        assertEquals(1, completedMinutes.size());
 
-        Map<Long, Candle> completed = PaperSessionService.completedBars(bars, Period.M_1, now);
-        assertTrue(completed.containsKey(closed));
-        assertFalse(completed.containsKey(open));
-        assertEquals(1, completed.size());
-    }
-
-    @Test
-    void ignoresIncompleteDailyBars() {
         long today = LocalDate.now(ZoneOffset.UTC).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli();
         long yesterday = today - 24L * 3600 * 1000;
-        Map<Long, Candle> bars = new TreeMap<Long, Candle>();
-        bars.put(yesterday, candle(yesterday, 10));
-        bars.put(today, candle(today, 11));
-
-        Map<Long, Candle> completed = PaperSessionService.completedBars(bars, Period.D_1, today + 12L * 3600 * 1000);
-        assertTrue(completed.containsKey(yesterday));
-        assertFalse(completed.containsKey(today));
-        assertEquals(1, completed.size());
+        Map<Long, Candle> days = new TreeMap<Long, Candle>();
+        days.put(yesterday, candle(yesterday, 10));
+        days.put(today, candle(today, 11));
+        Map<Long, Candle> completedDays = PaperSessionService.completedBars(days, Period.D_1, today + 12L * 3600 * 1000);
+        assertTrue(completedDays.containsKey(yesterday));
+        assertFalse(completedDays.containsKey(today));
+        assertEquals(1, completedDays.size());
     }
 
     private static Candle candle(long timestamp, int close) {

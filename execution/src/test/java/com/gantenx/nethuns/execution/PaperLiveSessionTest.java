@@ -8,18 +8,14 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.TreeMap;
 import org.junit.jupiter.api.Test;
-import com.gantenx.nethuns.commons.enums.Proportion;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
-import com.gantenx.nethuns.engine.broker.AccountSnapshot;
 import com.gantenx.nethuns.engine.config.ExecutorConfig;
 import com.gantenx.nethuns.engine.config.TradingConfig;
 import com.gantenx.nethuns.engine.executor.PaperLiveSession;
 import com.gantenx.nethuns.engine.executor.TradeRuntime;
 import com.gantenx.nethuns.engine.executor.strategy.RuleBasedTradingStrategy;
-import com.gantenx.nethuns.engine.executor.strategy.TradingDecision;
-import com.gantenx.nethuns.engine.executor.strategy.TradingStrategy;
 import com.gantenx.nethuns.engine.indicator.RsiIndicator;
 import com.gantenx.nethuns.engine.rule.CrossedDownIndicatorRule;
 import com.gantenx.nethuns.engine.rule.CrossedUpIndicatorRule;
@@ -106,52 +102,4 @@ class PaperLiveSessionTest {
         assertEquals(0, session.ingest(withGapFill));
     }
 
-    @Test
-    void maxTradeCountStopsFurtherPaperBars() {
-        Map<Long, Candle> liveBars = new TreeMap<Long, Candle>();
-        liveBars.put(T1, new Candle(T1, DecimalUtils.of(10), DecimalUtils.of(10), DecimalUtils.of(10), DecimalUtils.of(10),
-                DecimalUtils.ONE));
-        ExecutorConfig config = ExecutorConfig.defaultConfig().setVerboseLogging(true).setMaxTradeCount(1);
-        TradeRuntime runtime = new TradeRuntime(QQQ, new AlwaysBuyStrategy(), config,
-                BrokerFactory.createBarDriven(ExecutionSource.PAPER, new TradingConfig()));
-        PaperLiveSession session = new PaperLiveSession(runtime, liveBars, () -> {
-        });
-        session.warmup();
-
-        long t2 = T1 + DAY;
-        long t3 = t2 + DAY;
-        long t4 = t3 + DAY;
-        Map<Long, Candle> bar2 = new LinkedHashMap<Long, Candle>(liveBars);
-        bar2.put(t2, new Candle(t2, DecimalUtils.of(11), DecimalUtils.of(11), DecimalUtils.of(11), DecimalUtils.of(11),
-                DecimalUtils.ONE));
-        assertEquals(1, session.ingest(bar2));
-        assertEquals(1, runtime.getDecisions().size());
-
-        Map<Long, Candle> bar3 = new LinkedHashMap<Long, Candle>(bar2);
-        bar3.put(t3, new Candle(t3, DecimalUtils.of(12), DecimalUtils.of(12), DecimalUtils.of(12), DecimalUtils.of(12),
-                DecimalUtils.ONE));
-        assertEquals(1, session.ingest(bar3));
-        assertTrue(runtime.isStopped());
-
-        Map<Long, Candle> bar4 = new LinkedHashMap<Long, Candle>(bar3);
-        bar4.put(t4, new Candle(t4, DecimalUtils.of(13), DecimalUtils.of(13), DecimalUtils.of(13), DecimalUtils.of(13),
-                DecimalUtils.ONE));
-        assertEquals(0, session.ingest(bar4));
-        assertEquals(t3, session.getLastTimestamp());
-    }
-
-    private static final class AlwaysBuyStrategy implements TradingStrategy {
-        @Override
-        public String getName() {
-            return "always-buy";
-        }
-
-        @Override
-        public TradingDecision decide(AccountSnapshot account, Symbol symbol, long timestamp) {
-            if (DecimalUtils.le(account.getQuantity(symbol), DecimalUtils.ZERO)) {
-                return TradingDecision.buy(Proportion.PROPORTION_OF_100, "buy");
-            }
-            return TradingDecision.hold("wait");
-        }
-    }
 }

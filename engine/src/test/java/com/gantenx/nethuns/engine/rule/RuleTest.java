@@ -13,15 +13,27 @@ import com.gantenx.nethuns.engine.indicator.PriceIndicator;
 import com.gantenx.nethuns.engine.indicator.SmaIndicator;
 import com.gantenx.nethuns.engine.indicator.base.AbstractIndicator;
 
-class CompareRuleTest {
+class RuleTest {
 
     private static final long T1 = 1_704_067_200_000L;
     private static final long T2 = T1 + 86_400_000L;
     private static final long T3 = T2 + 86_400_000L;
+    private static final long T4 = T3 + 86_400_000L;
 
     @Test
-    void compareRulesRespectThresholdAndMissingValues() {
-        Map<Long, Candle> klines = klines();
+    void booleanRulesCombineOperands() {
+        Rule alwaysTrue = timestamp -> true;
+        Rule alwaysFalse = timestamp -> false;
+
+        assertTrue(alwaysTrue.and(alwaysTrue).isSatisfied(1L));
+        assertFalse(alwaysTrue.and(alwaysFalse).isSatisfied(1L));
+        assertTrue(alwaysTrue.or(alwaysFalse).isSatisfied(1L));
+        assertTrue(alwaysFalse.negation().isSatisfied(1L));
+    }
+
+    @Test
+    void compareAndDirectionRulesUseCurrentAndPreviousBar() {
+        Map<Long, Candle> klines = klines(T1, T2, T3);
         IndicatorStub rsi = new IndicatorStub(klines);
         rsi.put(T1, DecimalUtils.of(40));
         rsi.put(T2, DecimalUtils.of(30));
@@ -33,22 +45,37 @@ class CompareRuleTest {
         assertTrue(new UnderIndicatorRule(rsi, DecimalUtils.of(30)).isSatisfied(T3));
         assertTrue(new UnderOrEqualIndicatorRule(rsi, DecimalUtils.of(30)).isSatisfied(T2));
         assertFalse(new OverIndicatorRule(rsi, DecimalUtils.of(30)).isSatisfied(T1 + 1));
+
+        IndicatorStub direction = new IndicatorStub(klines);
+        direction.put(T1, DecimalUtils.of(20));
+        direction.put(T2, DecimalUtils.of(25));
+        direction.put(T3, DecimalUtils.of(22));
+        assertFalse(new IsRisingRule(direction).isSatisfied(T1));
+        assertTrue(new IsRisingRule(direction).isSatisfied(T2));
+        assertTrue(new IsFallingRule(direction).isSatisfied(T3));
     }
 
     @Test
-    void risingAndFallingUsePreviousBar() {
-        Map<Long, Candle> klines = klines();
+    void risingEdgeFiresOnlyWhenConditionTurnsTrue() {
+        Map<Long, Candle> klines = klines(T1, T2, T3, T4);
         IndicatorStub rsi = new IndicatorStub(klines);
-        rsi.put(T1, DecimalUtils.of(20));
-        rsi.put(T2, DecimalUtils.of(25));
-        rsi.put(T3, DecimalUtils.of(22));
+        rsi.put(T1, DecimalUtils.of(60));
+        rsi.put(T2, DecimalUtils.of(75));
+        rsi.put(T3, DecimalUtils.of(80));
+        rsi.put(T4, DecimalUtils.of(65));
 
-        IsRisingRule rising = new IsRisingRule(rsi);
-        IsFallingRule falling = new IsFallingRule(rsi);
-        assertFalse(rising.isSatisfied(T1));
-        assertTrue(rising.isSatisfied(T2));
-        assertFalse(rising.isSatisfied(T3));
-        assertTrue(falling.isSatisfied(T3));
+        RisingEdgeRule edge = new RisingEdgeRule(new OverIndicatorRule(rsi, DecimalUtils.of(70)), klines);
+        assertFalse(edge.isSatisfied(T1));
+        assertTrue(edge.isSatisfied(T2));
+        assertFalse(edge.isSatisfied(T3));
+
+        IndicatorStub first = new IndicatorStub(klines);
+        first.put(T1, DecimalUtils.of(80));
+        first.put(T2, DecimalUtils.of(82));
+        RisingEdgeRule firstEdge = new RisingEdgeRule(
+                new OverIndicatorRule(first, new ConstantIndicator<BigDecimal>(klines, DecimalUtils.of(70))), klines);
+        assertTrue(firstEdge.isSatisfied(T1));
+        assertFalse(firstEdge.isSatisfied(T2));
     }
 
     @Test
@@ -68,17 +95,15 @@ class CompareRuleTest {
         Rule exit = new CrossedDownIndicatorRule(fast, slow)
                 .or(new UnderIndicatorRule(close, new ConstantIndicator<BigDecimal>(klines, DecimalUtils.of(12))));
 
-        long crossUp = T1 + 4 * 86_400_000L;
-        long laterDrop = T1 + 7 * 86_400_000L;
-        assertTrue(entry.isSatisfied(crossUp));
-        assertTrue(exit.isSatisfied(laterDrop));
+        assertTrue(entry.isSatisfied(T1 + 4 * 86_400_000L));
+        assertTrue(exit.isSatisfied(T1 + 7 * 86_400_000L));
     }
 
-    private Map<Long, Candle> klines() {
+    private static Map<Long, Candle> klines(long... timestamps) {
         Map<Long, Candle> klines = new LinkedHashMap<Long, Candle>();
-        klines.put(T1, new Candle(T1, 1, 1, 1, 1, 1));
-        klines.put(T2, new Candle(T2, 1, 1, 1, 1, 1));
-        klines.put(T3, new Candle(T3, 1, 1, 1, 1, 1));
+        for (long timestamp : timestamps) {
+            klines.put(timestamp, new Candle(timestamp, 1, 1, 1, 1, 1));
+        }
         return klines;
     }
 

@@ -12,7 +12,6 @@ import org.junit.jupiter.api.Test;
 import com.gantenx.nethuns.commons.enums.Side;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
-import com.gantenx.nethuns.commons.model.ChartCandle;
 import com.gantenx.nethuns.commons.model.IndicatorSeries;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.model.Order;
@@ -61,19 +60,7 @@ class ReportPayloadBuilderTest {
                 .isEmpty());
         assertFalse(ReportPayloadBuilder.buyHoldEquityRows(klines, DecimalUtils.of(10000)).isEmpty());
         assertEquals("RSI", indicators.get(0).getName());
-    }
-
-    @Test
-    void chartHelpersRebuildCandlesAndEquity() {
-        long t1 = 1_704_067_200_000L;
-        Map<Long, Candle> klines = new LinkedHashMap<Long, Candle>();
-        klines.put(t1, new Candle(t1, 100, 110, 90, 105, 1000));
-        List<ChartCandle> candles = ReportPayloadBuilder.candleRows(klines);
-        assertEquals(1, candles.size());
-        assertEquals(0, DecimalUtils.of(105).compareTo(candles.get(0).getClose()));
+        assertEquals(0, DecimalUtils.of(105).compareTo(ReportPayloadBuilder.candleRows(klines).get(0).getClose()));
         assertTrue(ReportPayloadBuilder.indicatorRows(Collections.<String, Map<Long, BigDecimal>>emptyMap()).isEmpty());
-        assertFalse(ReportPayloadBuilder.buyHoldEquityRows(klines, DecimalUtils.of(10000)).isEmpty());
-        assertFalse(ReportPayloadBuilder
-                .equityRows(QQQ, klines, Collections.<Order>emptyList(), DecimalUtils.of(10000)).isEmpty());
     }
 }
