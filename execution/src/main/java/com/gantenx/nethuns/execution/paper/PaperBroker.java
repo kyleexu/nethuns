@@ -76,6 +76,11 @@ public class PaperBroker implements Broker {
     }
 
     @Override
+    public TradeRecord stop(Symbol symbol) {
+        return engine.exportRecord();
+    }
+
+    @Override
     public TradeRecord exit() {
         return engine.exit();
     }

@@ -210,7 +210,29 @@ public class AccountLedger {
     }
 
     /**
-     * 结束交易，清仓并生成交易记录
+     * 导出当前账本，不清仓。
+     */
+    public TradeRecord exportRecord() {
+        TradeRecord tradeRecord = new TradeRecord();
+        tradeRecord.setBalance(balanceManager.getBalance());
+        tradeRecord.setCash(balanceManager.getBalance());
+        tradeRecord.setInitialBalance(balanceManager.getInitialBalance());
+        tradeRecord.setFeeCount(feeCalculator.getTotalFees());
+        tradeRecord.setOrders(orderManager.getAllOrders());
+        tradeRecord.setRecords(orderManager.getAllTrades());
+        return tradeRecord;
+    }
+
+    public BigDecimal getCurrentClose(Symbol symbol) {
+        return priceProvider.getClose(symbol, timeManager.getCurrentTimestamp());
+    }
+
+    public BigDecimal estimateFee(BigDecimal quantity, BigDecimal price) {
+        return feeCalculator.calculateFee(quantity, price);
+    }
+
+    /**
+     * 结束交易，清仓并生成交易记录。生产停止路径不再调用。
      */
     public TradeRecord exit() {
         // 清仓所有持仓

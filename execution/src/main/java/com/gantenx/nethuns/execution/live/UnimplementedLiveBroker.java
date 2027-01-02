@@ -55,6 +55,11 @@ public abstract class UnimplementedLiveBroker implements Broker {
     }
 
     @Override
+    public TradeRecord stop(Symbol symbol) {
+        throw unimplemented();
+    }
+
+    @Override
     public TradeRecord exit() {
         throw unimplemented();
     }

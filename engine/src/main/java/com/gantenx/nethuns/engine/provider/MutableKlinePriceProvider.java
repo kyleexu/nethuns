@@ -45,6 +45,22 @@ public class MutableKlinePriceProvider implements PriceProvider {
         return candle.getOpen();
     }
 
+    public java.math.BigDecimal getClose(Symbol symbol, long timestamp) {
+        if (symbol == null) {
+            throw new IllegalArgumentException("Symbol cannot be null");
+        }
+        Map<Long, Candle> symbolKlines = klineMap.get(symbol);
+        if (symbolKlines == null) {
+            throw new IllegalArgumentException("No kline data for symbol: " + symbol);
+        }
+        Candle candle = symbolKlines.get(timestamp);
+        if (candle == null) {
+            throw new IllegalArgumentException(String.format("No kline data for symbol: %s at timestamp: %s", symbol,
+                    DateUtils.getDate(timestamp)));
+        }
+        return candle.getClose();
+    }
+
     @Override
     public boolean hasPrice(Symbol symbol) {
         if (symbol == null) {

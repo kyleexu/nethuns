@@ -7,6 +7,7 @@ import java.util.Map;
 import com.gantenx.nethuns.commons.enums.Proportion;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
+import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.engine.AccountLedger;
 import com.gantenx.nethuns.engine.config.TradingConfig;
 import com.gantenx.nethuns.engine.model.Order;
@@ -98,6 +99,39 @@ public class LedgerBroker implements Broker {
     @Override
     public BigDecimal getBalance() {
         return engine.getBalance();
+    }
+
+    @Override
+    public TradeRecord stop(Symbol symbol) {
+        TradeRecord record = engine.exportRecord();
+        BigDecimal cash = DecimalUtils.nz(engine.getBalance());
+        BigDecimal quantity = DecimalUtils.nz(engine.getQuantity(symbol));
+        BigDecimal stopPrice = DecimalUtils.ZERO;
+        BigDecimal positionValue = DecimalUtils.ZERO;
+        BigDecimal estimatedCloseFee = DecimalUtils.ZERO;
+        BigDecimal cost = DecimalUtils.ZERO;
+        try {
+            stopPrice = engine.getCurrentClose(symbol);
+        } catch (RuntimeException ignored) {
+            stopPrice = DecimalUtils.ZERO;
+        }
+        if (DecimalUtils.isPositive(quantity) && DecimalUtils.isPositive(stopPrice)) {
+            positionValue = DecimalUtils.multiply(quantity, stopPrice);
+            estimatedCloseFee = engine.estimateFee(quantity, stopPrice);
+            for (Position position : engine.getPositions(symbol)) {
+                cost = DecimalUtils.add(cost, DecimalUtils.multiply(position.getPrice(), position.getQuantity()));
+                cost = DecimalUtils.add(cost, DecimalUtils.nz(position.getBuyFee()));
+            }
+        }
+        BigDecimal equity = DecimalUtils.subtract(DecimalUtils.add(cash, positionValue), estimatedCloseFee);
+        record.setCash(cash);
+        record.setStopPrice(stopPrice);
+        record.setQuantity(quantity);
+        record.setPositionValue(positionValue);
+        record.setEstimatedCloseFee(estimatedCloseFee);
+        record.setPaperClosePnl(DecimalUtils.subtract(DecimalUtils.subtract(positionValue, estimatedCloseFee), cost));
+        record.setBalance(equity);
+        return record;
     }
 
     @Override

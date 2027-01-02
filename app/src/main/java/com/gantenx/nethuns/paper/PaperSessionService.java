@@ -162,7 +162,7 @@ public class PaperSessionService {
         }, "paper-live-" + paper.id);
         paper.worker.setDaemon(true);
         paper.worker.start();
-        return withEquity(liveSnapshot(paper, "RUNNING"));
+        return valuedSnapshot(paper, "RUNNING");
     }
 
     public synchronized PaperSession stop(String id) {
@@ -173,10 +173,11 @@ public class PaperSessionService {
                 paper.worker.interrupt();
                 paper.worker = null;
             }
+            paper.session.getRuntime().stop();
             persist(paper, "STOPPED");
             live.remove(id);
             repository.markStopped(id);
-            return withEquity(liveSnapshot(paper, "STOPPED"));
+            return valuedSnapshot(paper, "STOPPED");
         }
         PaperSession stored = require(id);
         if ("RUNNING".equals(stored.getStatus())) {
@@ -238,7 +239,7 @@ public class PaperSessionService {
     public PaperSession get(String id) {
         LivePaper paper = live.get(id);
         if (paper != null && paper.running) {
-            return withEquity(liveSnapshot(paper, "RUNNING"));
+            return valuedSnapshot(paper, "RUNNING");
         }
         return withEquity(fillStrategy(require(id)));
     }
@@ -310,8 +311,7 @@ public class PaperSessionService {
         if (paper.broker == null || paper.session == null) {
             return;
         }
-        PaperSession snapshot = liveSnapshot(paper, status);
-        withEquity(snapshot);
+        PaperSession snapshot = valuedSnapshot(paper, status);
         repository.saveSnapshot(snapshot, paper.broker.currentOrders(), paper.broker.currentTrades());
     }
 
@@ -328,7 +328,14 @@ public class PaperSessionService {
         body.setPollSeconds(paper.pollSeconds);
         body.setBalance(paper.broker.getBalance());
         body.setQuantity(paper.broker.currentQuantity(paper.symbol));
-        body.setLastPrice(snapshot.getCurrentPrice(paper.symbol));
+        BigDecimal lastPrice = snapshot.getCurrentPrice(paper.symbol);
+        if ("STOPPED".equals(status)) {
+            TradeRecord stopped = paper.session.getRuntime().stop();
+            if (stopped.getStopPrice() != null && DecimalUtils.isPositive(stopped.getStopPrice())) {
+                lastPrice = stopped.getStopPrice();
+            }
+        }
+        body.setLastPrice(lastPrice);
         body.setLastTimestamp(paper.session.getLastTimestamp());
         body.setStartedAt(paper.startedAt);
         body.setUpdatedAt(System.currentTimeMillis());
@@ -364,6 +371,24 @@ public class PaperSessionService {
         row.setTrades(new ArrayList<ReportTrade>());
         row.setPositions(new ArrayList<PaperPosition>());
         return row;
+    }
+
+    private PaperSession valuedSnapshot(LivePaper paper, String status) {
+        PaperSession session = withEquity(liveSnapshot(paper, status));
+        if ("STOPPED".equals(status) && paper.session != null) {
+            TradeRecord stopped = paper.session.getRuntime().stop();
+            if (stopped.getBalance() != null) {
+                session.setEquity(stopped.getBalance());
+                BigDecimal initialBalance = session.getInitialBalance();
+                if (initialBalance == null || DecimalUtils.le(initialBalance, DecimalUtils.ZERO)) {
+                    initialBalance = FeeTemplateService.DEFAULT_INITIAL_BALANCE;
+                }
+                session.setReturnPct(DecimalUtils.multiply(
+                        DecimalUtils.subtract(DecimalUtils.divide(stopped.getBalance(), initialBalance), DecimalUtils.ONE),
+                        DecimalUtils.HUNDRED));
+            }
+        }
+        return session;
     }
 
     private PaperSession withEquity(PaperSession session) {

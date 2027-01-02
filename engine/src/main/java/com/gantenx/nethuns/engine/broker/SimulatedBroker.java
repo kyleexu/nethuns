@@ -87,6 +87,11 @@ public class SimulatedBroker implements Broker {
     }
 
     @Override
+    public TradeRecord stop(Symbol symbol) {
+        return engine.exportRecord();
+    }
+
+    @Override
     public TradeRecord exit() {
         return engine.exit();
     }

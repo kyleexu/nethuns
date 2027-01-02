@@ -19,7 +19,7 @@ import lombok.Getter;
 
 /**
  * 回测和模拟盘共用的执行器。上一根收盘出信号，当前 bar 开盘价成交。
- * 本步仍按现有结束方式清仓导出；停止估值留到后续步骤。
+ * 停止时按最后一根已接受 bar 的收盘价估值，不平仓。
  */
 @Slf4j
 public class TradeRuntime {
@@ -98,7 +98,7 @@ public class TradeRuntime {
         }
         stopped = true;
         strategy.cleanup(broker.snapshot(symbol), symbol);
-        tradeRecord = broker.exit();
+        tradeRecord = broker.stop(symbol);
         return tradeRecord;
     }
 

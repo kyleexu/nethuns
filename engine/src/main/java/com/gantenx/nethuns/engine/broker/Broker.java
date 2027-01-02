@@ -33,5 +33,13 @@ public interface Broker {
 
     java.math.BigDecimal getBalance();
 
+    /**
+     * 停止运行：按最后一根已接受 bar 的收盘价估值，不平仓。
+     */
+    TradeRecord stop(Symbol symbol);
+
+    /**
+     * 清仓并导出。生产停止路径不再调用；账本测试仍可用。
+     */
     TradeRecord exit();
 }
