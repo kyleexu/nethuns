@@ -42,7 +42,7 @@ public class TradeExecutor {
     @Getter
     private boolean executed = false;
     @Getter
-    private final List<PaperDecision> decisions = new ArrayList<>();
+    private final List<ExecutionDecision> decisions = new ArrayList<>();
 
     public TradeExecutor(Map<Long, Candle> klineMap, Symbol symbol, TradingStrategy strategy, ExecutorConfig config) {
         this(klineMap, symbol, strategy, config,
@@ -116,7 +116,7 @@ public class TradeExecutor {
             try {
                 AccountSnapshot account = broker.snapshot(symbol);
                 TradingDecision decision = strategy.decide(account, symbol, signalTime);
-                decisions.add(new PaperDecision(signalTime, currentTime, decision));
+                decisions.add(new ExecutionDecision(signalTime, currentTime, decision));
 
                 if (executeDecision(decision)) {
                     tradeCount++;

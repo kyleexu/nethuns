@@ -16,18 +16,18 @@ public final class SignalConsistency {
 
     private SignalConsistency() {}
 
-    public static Report compare(List<PaperDecision> backtestDecisions, TradeRecord backtestRecord,
+    public static Report compare(List<ExecutionDecision> backtestDecisions, TradeRecord backtestRecord,
             PaperResult paperResult) {
         List<String> mismatches = new ArrayList<>();
-        List<PaperDecision> paperDecisions = paperResult.getDecisions();
+        List<ExecutionDecision> paperDecisions = paperResult.getDecisions();
         if (backtestDecisions.size() != paperDecisions.size()) {
             mismatches.add(String.format("decision count backtest=%d paper=%d", backtestDecisions.size(),
                     paperDecisions.size()));
         }
         int decisionLimit = Math.min(backtestDecisions.size(), paperDecisions.size());
         for (int i = 0; i < decisionLimit; i++) {
-            PaperDecision left = backtestDecisions.get(i);
-            PaperDecision right = paperDecisions.get(i);
+            ExecutionDecision left = backtestDecisions.get(i);
+            ExecutionDecision right = paperDecisions.get(i);
             if (left.getSignalTime() != right.getSignalTime() || left.getFillTime() != right.getFillTime()
                     || !sameDecision(left.getDecision(), right.getDecision())) {
                 mismatches.add(String.format("decision[%d] backtest=%s/%s paper=%s/%s", i, left.getSignalTime(),

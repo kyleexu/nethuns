@@ -30,7 +30,7 @@ public class PaperRuntime {
     private final Broker broker;
 
     @Getter
-    private final List<PaperDecision> decisions = new ArrayList<>();
+    private final List<ExecutionDecision> decisions = new ArrayList<>();
     private Long signalTime;
     private boolean initialized;
     private int tradeCount;
@@ -80,7 +80,7 @@ public class PaperRuntime {
 
         AccountSnapshot account = broker.snapshot(symbol);
         TradingDecision decision = strategy.decide(account, symbol, signalTime);
-        decisions.add(new PaperDecision(signalTime, currentTime, decision));
+        decisions.add(new ExecutionDecision(signalTime, currentTime, decision));
         log.info("PAPER signalTime={} fillTime={} decision={} balance={}", signalTime, currentTime, decision,
                 DecimalUtils.plain(broker.getBalance()));
         if (executeDecision(decision)) {
