@@ -74,4 +74,18 @@ class SymbolCatalogRefreshTest {
         assertFalse(catalog.refresh());
         assertNotNull(SymbolRegistry.findByName(TEMP_SYMBOL));
     }
+
+    @Test
+    void disablingSymbolRemovesItFromRegistry() {
+        jdbc.update(
+                "INSERT INTO symbol (symbol, base, quote, source, periods, sort_order, enabled) VALUES (?,?,?,?,?,?,?)",
+                TEMP_SYMBOL, "ZZREFRESH", "USD", "BINANCE", "[\"1m\",\"1d\"]", 0, 1);
+        assertTrue(catalog.refresh());
+        assertNotNull(SymbolRegistry.findByName(TEMP_SYMBOL));
+
+        jdbc.update("UPDATE symbol SET enabled = 0 WHERE symbol = ?", TEMP_SYMBOL);
+
+        assertTrue(catalog.refresh());
+        assertNull(SymbolRegistry.findByName(TEMP_SYMBOL));
+    }
 }

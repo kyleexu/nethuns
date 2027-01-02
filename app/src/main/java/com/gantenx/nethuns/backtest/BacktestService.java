@@ -164,7 +164,7 @@ public class BacktestService {
     }
 
     private String firstListedSymbol() {
-        List<ListedSymbol> listed = symbols.list();
+        List<ListedSymbol> listed = symbols.listEnabled();
         if (listed.isEmpty()) {
             throw new IllegalArgumentException("symbol is required");
         }

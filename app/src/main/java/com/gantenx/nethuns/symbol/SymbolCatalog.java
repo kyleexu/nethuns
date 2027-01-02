@@ -48,8 +48,8 @@ public class SymbolCatalog {
         }
     }
 
-    public List<ListedSymbol> list() {
-        return repository.list();
+    public List<ListedSymbol> listEnabled() {
+        return repository.listEnabled();
     }
 
     public ListedSymbol require(String rawSymbol) {
@@ -58,7 +58,7 @@ public class SymbolCatalog {
         }
         String name = rawSymbol.trim().toUpperCase();
         ListedSymbol row = repository.find(name);
-        if (row == null) {
+        if (row == null || !row.isEnabled()) {
             throw new IllegalArgumentException("unsupported symbol: " + name);
         }
         return row;
@@ -92,7 +92,9 @@ public class SymbolCatalog {
         List<Symbol> loaded = new ArrayList<Symbol>();
         if (rows != null) {
             for (ListedSymbol row : rows) {
-                loaded.add(toMarketSymbol(row));
+                if (row != null && row.isEnabled()) {
+                    loaded.add(toMarketSymbol(row));
+                }
             }
         }
         SymbolRegistry.replaceAll(loaded);
@@ -118,7 +120,7 @@ public class SymbolCatalog {
             builder.append(nullToEmpty(row.getQuote())).append('|');
             builder.append(nullToEmpty(row.getSource())).append('|');
             builder.append(row.getPeriods()).append('|');
-            builder.append(row.getSortOrder()).append('\n');
+            builder.append(row.isEnabled()).append('\n');
         }
         return builder.toString();
     }
@@ -129,7 +131,7 @@ public class SymbolCatalog {
             return "";
         }
         for (ListedSymbol row : rows) {
-            if (row == null) {
+            if (row == null || !row.isEnabled()) {
                 continue;
             }
             Symbol symbol = toMarketSymbol(row);

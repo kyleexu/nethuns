@@ -532,14 +532,21 @@ class ApiIntegrationTest {
         jdbc.update("DELETE FROM symbol WHERE symbol = ?", "ZZAPITEST");
         symbols.loadFromDatabase();
         mockMvc.perform(post("/api/symbols").contentType(MediaType.APPLICATION_JSON).content(
-                "{\"symbol\":\"ZZAPITEST\",\"base\":\"ZZ\",\"quote\":\"USD\",\"source\":\"BINANCE\",\"periods\":[\"1d\"],\"sortOrder\":999}"))
+                "{\"symbol\":\"ZZAPITEST\",\"base\":\"ZZ\",\"quote\":\"USD\",\"source\":\"BINANCE\",\"periods\":[\"1d\"],\"enabled\":true}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.symbol").value("ZZAPITEST"))
-                .andExpect(jsonPath("$.periods[0]").value("1d"));
+                .andExpect(jsonPath("$.periods[0]").value("1d")).andExpect(jsonPath("$.enabled").value(true));
         mockMvc.perform(get("/api/symbols")).andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.symbol=='ZZAPITEST')].source").value("BINANCE"));
         mockMvc.perform(put("/api/symbols/ZZAPITEST").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"base\":\"ZZ\",\"quote\":\"USDT\",\"source\":\"BINANCE\",\"periods\":[\"1d\",\"1h\"],\"sortOrder\":998}"))
+                .content("{\"base\":\"ZZ\",\"quote\":\"USDT\",\"source\":\"BINANCE\",\"periods\":[\"1d\",\"1h\"]}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.quote").value("USDT"));
+        mockMvc.perform(put("/api/symbols/ZZAPITEST").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"base\":\"ZZ\",\"quote\":\"USDT\",\"source\":\"BINANCE\",\"periods\":[\"1d\",\"1h\"],\"enabled\":false}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.enabled").value(false));
+        mockMvc.perform(get("/api/symbols")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.symbol=='ZZAPITEST')]").isEmpty());
+        mockMvc.perform(get("/api/symbols?all=true")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.symbol=='ZZAPITEST')].enabled").value(false));
         mockMvc.perform(delete("/api/symbols/ZZAPITEST")).andExpect(status().isOk());
         mockMvc.perform(delete("/api/symbols/ZZAPITEST")).andExpect(status().isBadRequest());
     }

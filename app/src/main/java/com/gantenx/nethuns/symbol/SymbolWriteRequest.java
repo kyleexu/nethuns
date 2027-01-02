@@ -10,7 +10,7 @@ public class SymbolWriteRequest {
     private String quote;
     private String source;
     private List<String> periods = new ArrayList<String>();
-    private Integer sortOrder;
+    private Boolean enabled;
 
     public String getSymbol() {
         return symbol;
@@ -52,11 +52,11 @@ public class SymbolWriteRequest {
         this.periods = periods == null ? new ArrayList<String>() : periods;
     }
 
-    public Integer getSortOrder() {
-        return sortOrder;
+    public Boolean getEnabled() {
+        return enabled;
     }
 
-    public void setSortOrder(Integer sortOrder) {
-        this.sortOrder = sortOrder;
+    public void setEnabled(Boolean enabled) {
+        this.enabled = enabled;
     }
 }

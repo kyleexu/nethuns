@@ -277,7 +277,7 @@ NETHUNS_EXECUTION=paper
 - **回测 API**：`POST /api/backtests` 可提交 `strategyId` 以及交易对、周期、起止日期；也可继续提交 RSI 或内联 `indicators` / `entry` / `exit`。`GET /api/backtests/{id}` 查询任务状态
 - **登录 API**：`POST /api/auth/login`（JSON：`username`、`password`）返回 `token`、`expiresAt`；若踢掉旧会话则 `displacedOtherSessions: true`。`GET /api/auth/session` 校验当前 token，`POST /api/auth/logout` 作废 token。环境变量：`NETHUNS_AUTH_USER`、`NETHUNS_AUTH_PASSWORD`、`NETHUNS_AUTH_TOKEN_HOURS`（默认 24）。未配置用户名密码时登录接口返回 503
 - **行情 API**：`GET /api/quote?symbol=`、`GET /api/klines?symbol=&period=&start=&end=`、`GET /api/stream?symbol=&period=`（SSE 实时推送，可带 `access_token`）。请求的标的和周期必须在标的表中
-- **标的 API**：`GET /api/symbols` 列出标的（含 `periods` JSON 数组）；`POST /api/symbols` 新建；`PUT /api/symbols/{symbol}` 更新；`DELETE /api/symbols/{symbol}` 删除。写操作会刷新内存目录，并在订阅集合变化时重载行情 WebSocket
+- **标的 API**：`GET /api/symbols` 仅返回 **启用** 的标的；`GET /api/symbols?all=true` 含停用项（管理页用）。字段含 `periods`、`enabled`（手动开关，等价软删除）。`POST` / `PUT` / `DELETE` 同路径；写操作会刷新内存目录，并在订阅集合变化时重载行情 WebSocket
 - **Binance 行情入口**：使用原来的 `https://api.binance.com` 和 `wss://stream.binance.com:9443/stream`。若设置了 `HTTPS_PROXY` / `HTTP_PROXY`，REST 和 WebSocket 会走该代理。主站不可达时仍可回退到 `data-api.binance.vision` / `data-stream.binance.vision`。可用 `BINANCE_MARKET_URL`、`BINANCE_STREAM_URL` 覆盖
 - **仿真盘 API**（`/api/papers`）：`GET` 列表；`POST` 按 `symbol`、`strategyId`、可选 `pollSeconds` 启动；`GET /{id}` 详情；`GET /{id}/chart` 图表数据；`POST /{id}/stop` 停止；`DELETE /{id}` 删除。仿真盘不下真单
 - **执行源 API**：`GET /api/execution` 报告当前执行源；Binance / Futu 实盘下单仍未实现

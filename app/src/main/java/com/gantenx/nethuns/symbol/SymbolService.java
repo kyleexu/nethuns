@@ -25,8 +25,8 @@ public class SymbolService {
         this.streamEnabled = streamEnabled;
     }
 
-    public List<ListedSymbol> list() {
-        return catalog.list();
+    public List<ListedSymbol> list(boolean includeDisabled) {
+        return includeDisabled ? repository.list() : repository.listEnabled();
     }
 
     public ListedSymbol create(SymbolWriteRequest request) {
@@ -41,10 +41,14 @@ public class SymbolService {
 
     public ListedSymbol update(String rawId, SymbolWriteRequest request) {
         String id = normalizeSymbol(rawId);
-        if (repository.find(id) == null) {
+        ListedSymbol existing = repository.find(id);
+        if (existing == null) {
             throw new IllegalArgumentException("symbol not found: " + id);
         }
         ListedSymbol symbol = normalize(request, id);
+        if (request.getEnabled() == null) {
+            symbol.setEnabled(existing.isEnabled());
+        }
         repository.update(symbol);
         publishCatalog();
         return repository.find(id);
@@ -80,14 +84,14 @@ public class SymbolService {
             throw new IllegalArgumentException("unsupported source: " + source);
         }
         List<String> periods = normalizePeriods(request.getPeriods());
-        int sortOrder = request.getSortOrder() == null ? 0 : request.getSortOrder().intValue();
+        boolean enabled = request.getEnabled() == null || request.getEnabled().booleanValue();
         ListedSymbol row = new ListedSymbol();
         row.setSymbol(symbol);
         row.setBase(base);
         row.setQuote(quote);
         row.setSource(source);
         row.setPeriods(periods);
-        row.setSortOrder(sortOrder);
+        row.setEnabled(enabled);
         return row;
     }
 

@@ -25,9 +25,9 @@ public class SymbolRepository {
 
     public void insert(ListedSymbol symbol) {
         jdbc.update(
-                "INSERT INTO symbol (symbol, base, quote, source, periods, sort_order) VALUES (?,?,?,?,?,?)",
+                "INSERT INTO symbol (symbol, base, quote, source, periods, sort_order, enabled) VALUES (?,?,?,?,?,0,?)",
                 symbol.getSymbol(), symbol.getBase(), symbol.getQuote(), symbol.getSource(),
-                GSON.toJson(symbol.getPeriods()), symbol.getSortOrder());
+                GSON.toJson(symbol.getPeriods()), symbol.isEnabled() ? 1 : 0);
     }
 
     public ListedSymbol find(String symbol) {
@@ -36,14 +36,18 @@ public class SymbolRepository {
     }
 
     public List<ListedSymbol> list() {
-        return jdbc.query("SELECT * FROM symbol ORDER BY sort_order, symbol", mapper());
+        return jdbc.query("SELECT * FROM symbol ORDER BY symbol", mapper());
+    }
+
+    public List<ListedSymbol> listEnabled() {
+        return jdbc.query("SELECT * FROM symbol WHERE enabled = 1 ORDER BY symbol", mapper());
     }
 
     public void update(ListedSymbol symbol) {
         jdbc.update(
-                "UPDATE symbol SET base = ?, quote = ?, source = ?, periods = ?, sort_order = ? WHERE symbol = ?",
+                "UPDATE symbol SET base = ?, quote = ?, source = ?, periods = ?, enabled = ? WHERE symbol = ?",
                 symbol.getBase(), symbol.getQuote(), symbol.getSource(), GSON.toJson(symbol.getPeriods()),
-                symbol.getSortOrder(), symbol.getSymbol());
+                symbol.isEnabled() ? 1 : 0, symbol.getSymbol());
     }
 
     public void delete(String symbol) {
@@ -60,7 +64,7 @@ public class SymbolRepository {
                 symbol.setQuote(rs.getString("quote"));
                 symbol.setSource(rs.getString("source"));
                 symbol.setPeriods(parsePeriods(rs.getString("periods")));
-                symbol.setSortOrder(rs.getInt("sort_order"));
+                symbol.setEnabled(rs.getInt("enabled") != 0);
                 return symbol;
             }
         };

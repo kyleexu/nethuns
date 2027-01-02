@@ -10,7 +10,7 @@ public class ListedSymbol {
     private String quote;
     private String source;
     private List<String> periods = new ArrayList<String>();
-    private int sortOrder;
+    private boolean enabled = true;
 
     public String getSymbol() {
         return symbol;
@@ -52,11 +52,11 @@ public class ListedSymbol {
         this.periods = periods == null ? new ArrayList<String>() : periods;
     }
 
-    public int getSortOrder() {
-        return sortOrder;
+    public boolean isEnabled() {
+        return enabled;
     }
 
-    public void setSortOrder(int sortOrder) {
-        this.sortOrder = sortOrder;
+    public void setEnabled(boolean enabled) {
+        this.enabled = enabled;
     }
 }
