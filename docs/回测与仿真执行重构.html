@@ -1,0 +1,1348 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>回测与仿真执行重构</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      border-radius: 0 !important;
+    }
+
+    html {
+      background: #f3efe6;
+      color: #1b1814;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", Georgia, "Times New Roman", serif;
+      font-size: 17px;
+      line-height: 1.78;
+      text-rendering: optimizeLegibility;
+    }
+
+    a {
+      color: inherit;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 0.18em;
+    }
+
+    .page {
+      width: min(940px, calc(100% - 48px));
+      margin: 0 auto;
+      padding: 64px 0 112px;
+    }
+
+    header {
+      padding-bottom: 28px;
+      border-bottom: 2px solid #1b1814;
+    }
+
+    .kicker {
+      margin: 0 0 14px;
+      font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif;
+      font-size: 12px;
+      letter-spacing: 0.22em;
+      color: #6a6358;
+    }
+
+    h1 {
+      margin: 0 0 18px;
+      font-size: 40px;
+      font-weight: 600;
+      line-height: 1.2;
+      letter-spacing: 0.02em;
+    }
+
+    .lede, .meta {
+      margin: 0;
+      color: #4f4a42;
+      font-size: 15px;
+      line-height: 1.7;
+    }
+
+    .meta {
+      margin-top: 12px;
+    }
+
+    nav.toc {
+      margin: 36px 0 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #cfc6b6;
+    }
+
+    nav.toc h2 {
+      margin: 0 0 8px;
+      padding: 0;
+      border: 0;
+      font-family: "PingFang SC", "Hiragino Sans GB", sans-serif;
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      font-weight: 600;
+      color: #6a6358;
+    }
+
+    nav.toc ol {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    nav.toc a {
+      display: grid;
+      grid-template-columns: 3.2em 1fr;
+      gap: 8px;
+      padding: 7px 0;
+      border-bottom: 1px dotted #d5cdbf;
+      text-decoration: none;
+      font-family: "PingFang SC", "Hiragino Sans GB", sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    nav.toc a:hover {
+      background: #ebe4d6;
+    }
+
+    nav.toc .num {
+      color: #6a6358;
+      font-variant-numeric: tabular-nums;
+    }
+
+    h2 {
+      margin: 64px 0 16px;
+      padding-top: 18px;
+      border-top: 1px solid #1b1814;
+      font-size: 26px;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+
+    h3 {
+      margin: 34px 0 10px;
+      font-size: 18px;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+
+    p, li {
+      margin: 0 0 12px;
+    }
+
+    ul, ol {
+      margin: 0 0 16px;
+      padding-left: 1.3em;
+    }
+
+    li + li {
+      margin-top: 4px;
+    }
+
+    code {
+      font-family: "SF Mono", Menlo, Consolas, monospace;
+      font-size: 0.84em;
+      background: #e8e0d0;
+      padding: 0.08em 0.28em;
+    }
+
+    td code, th code {
+      white-space: nowrap;
+    }
+
+    pre {
+      margin: 14px 0 20px;
+      padding: 14px 16px;
+      overflow-x: auto;
+      background: #e8e0d0;
+      border-left: 2px solid #1b1814;
+      font-family: "SF Mono", Menlo, Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    pre code {
+      background: none;
+      padding: 0;
+    }
+
+    .table-wrap {
+      margin: 14px 0 22px;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      margin: 0;
+      border-collapse: collapse;
+      font-family: "PingFang SC", "Hiragino Sans GB", sans-serif;
+      font-size: 13.5px;
+      line-height: 1.55;
+    }
+
+    th, td {
+      padding: 9px 12px 9px 0;
+      text-align: left;
+      vertical-align: top;
+      border-bottom: 1px solid #d4ccbe;
+    }
+
+    th {
+      border-bottom: 1px solid #1b1814;
+      font-weight: 600;
+      color: #1b1814;
+    }
+
+    td code, th code {
+      font-size: 0.9em;
+    }
+
+    .diagram {
+      margin: 18px 0 26px;
+      padding: 18px 8px 14px;
+      border-top: 1px solid #d4ccbe;
+      border-bottom: 1px solid #d4ccbe;
+      overflow-x: auto;
+      background: transparent;
+    }
+
+    .diagram-label {
+      margin: 22px 0 0;
+      font-family: "PingFang SC", "Hiragino Sans GB", sans-serif;
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      color: #6a6358;
+    }
+
+    .flow,
+    .flow-lanes,
+    .arch {
+      font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif;
+      font-size: 13px;
+      line-height: 1.45;
+      color: #1b1814;
+    }
+
+    .flow,
+    .arch {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+    }
+
+    .flow-node {
+      box-sizing: border-box;
+      width: min(100%, 28em);
+      padding: 8px 12px;
+      text-align: center;
+      background: #ebe4d6;
+      border: 1px solid #1b1814;
+    }
+
+    .flow-node code {
+      font-size: 0.9em;
+      background: #e0d6c4;
+    }
+
+    .flow-decision {
+      background: #f3efe6;
+      border-width: 1.5px;
+      font-weight: 600;
+    }
+
+    .flow-end {
+      background: #e4dccb;
+    }
+
+    .flow-muted {
+      background: transparent;
+      border-style: dashed;
+      color: #4f4a42;
+    }
+
+    .flow-arrow {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2px 0 8px;
+    }
+
+    .flow-arrow-label {
+      display: block;
+      max-width: 18em;
+      margin: 0 0 2px;
+      padding: 0 6px;
+      font-size: 11px;
+      line-height: 1.35;
+      text-align: center;
+      color: #6a6358;
+    }
+
+    .flow-stem {
+      display: block;
+      width: 1px;
+      height: 16px;
+      background: #3a342c;
+      position: relative;
+    }
+
+    .flow-stem::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: -7px;
+      margin-left: -5px;
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-top: 7px solid #3a342c;
+    }
+
+    .flow-split {
+      --flow-gap: 18px;
+      --flow-rail: 14px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      column-gap: var(--flow-gap);
+      width: min(100%, 820px);
+      position: relative;
+      padding-top: var(--flow-rail);
+    }
+
+    .flow-split::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 1px;
+      height: calc(var(--flow-rail) + 1px);
+      margin-left: -0.5px;
+      background: #3a342c;
+    }
+
+    .flow-split::after {
+      content: "";
+      position: absolute;
+      top: var(--flow-rail);
+      left: calc((100% - var(--flow-gap)) / 4);
+      right: calc((100% - var(--flow-gap)) / 4);
+      height: 1px;
+      background: #3a342c;
+    }
+
+    .flow-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 0;
+      position: relative;
+      padding-top: 19px;
+    }
+
+    .flow-col::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 1px;
+      height: 19px;
+      margin-left: -0.5px;
+      background: #3a342c;
+    }
+
+    .flow-edge {
+      margin: 0 0 8px;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: #6a6358;
+    }
+
+    .flow-edge::before {
+      content: "";
+      display: block;
+      width: 0;
+      height: 0;
+      margin: 0 auto 4px;
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-top: 7px solid #3a342c;
+    }
+
+    .flow-col .flow-node {
+      width: min(100%, 22em);
+    }
+
+    .flow-col .flow-split,
+    .flow-col .flow-join {
+      width: 100%;
+    }
+
+    .flow-split-merge {
+      align-items: stretch;
+    }
+
+    .flow-split-merge .flow-col::after {
+      content: "";
+      display: block;
+      align-self: center;
+      width: 1px;
+      flex: 1 1 12px;
+      min-height: 12px;
+      margin-top: 8px;
+      background: #3a342c;
+    }
+
+    .flow-lanes {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 22px 28px;
+      width: 100%;
+    }
+
+    .flow-lane {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .flow-lane-name {
+      margin: 0 0 10px;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      color: #6a6358;
+    }
+
+    .flow-lane .flow-node {
+      width: min(100%, 22em);
+    }
+
+    .flow-join {
+      --flow-gap: 18px;
+      width: min(100%, 820px);
+      height: 1px;
+      position: relative;
+    }
+
+    .flow-join::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: calc((100% - var(--flow-gap)) / 4);
+      right: calc((100% - var(--flow-gap)) / 4);
+      height: 1px;
+      background: #3a342c;
+    }
+
+    .arch-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .arch-row .flow-node {
+      width: auto;
+      max-width: 14em;
+    }
+
+    .arch-note {
+      margin: 6px 0 0;
+      max-width: 36em;
+      font-size: 11px;
+      line-height: 1.45;
+      text-align: center;
+      color: #6a6358;
+    }
+
+    .arch-pair {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      gap: 8px 10px;
+      align-items: center;
+      width: min(100%, 640px);
+    }
+
+    .arch-pair .flow-node {
+      width: 100%;
+    }
+
+    .arch-link {
+      max-width: 9.5em;
+      font-size: 11px;
+      line-height: 1.4;
+      text-align: center;
+      color: #6a6358;
+    }
+
+    .note {
+      margin: 16px 0 20px;
+      padding: 0 0 0 14px;
+      border-left: 2px solid #1b1814;
+      color: #3d3831;
+    }
+
+    footer {
+      margin-top: 72px;
+      padding-top: 16px;
+      border-top: 1px solid #1b1814;
+      font-family: "PingFang SC", "Hiragino Sans GB", sans-serif;
+      font-size: 12px;
+      color: #6a6358;
+    }
+
+    @media (max-width: 720px) {
+      .page {
+        width: min(100% - 28px, 880px);
+        padding-top: 36px;
+      }
+
+      h1 {
+        font-size: 30px;
+      }
+
+      .table-wrap {
+        overflow-x: auto;
+      }
+
+      .flow-split {
+        grid-template-columns: 1fr;
+        row-gap: 16px;
+        padding-top: 8px;
+      }
+
+      .flow-split::before,
+      .flow-split::after,
+      .flow-split-merge .flow-col::after,
+      .flow-join {
+        display: none;
+      }
+
+      .flow-col {
+        padding-top: 17px;
+      }
+
+      .flow-col::before {
+        height: 17px;
+      }
+
+      .flow-lanes {
+        grid-template-columns: 1fr;
+      }
+
+      .arch-pair {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media print {
+      html, body {
+        background: #fff;
+      }
+
+      .page {
+        width: auto;
+        padding: 0;
+      }
+
+      nav.toc a:hover {
+        background: none;
+      }
+
+      .diagram,
+      .flow,
+      .flow-lanes,
+      .arch {
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+  <article class="page">
+    <header>
+      <p class="kicker">NETHUNS · 设计说明</p>
+      <h1>回测与仿真执行重构</h1>
+      <p class="lede">本文是实现用设计说明。目标、约束与非目标见第 2 节。代码事实与旧备忘不一致处，在现状里单独标出。</p>
+      <p class="meta">代码基线：远端 <code>origin/main</code> 合并提交 <code>d4fe1de</code>（<a href="https://github.com/kyleexu/nethuns/pull/3">PR 3</a>，内容提交 <code>34ff0d5</code>）。本文现状按该提交核对。本地工作区若停在 <code>097df18</code>，以远端为准。</p>
+    </header>
+
+    <nav class="toc" aria-label="目录">
+      <h2>目录</h2>
+      <ol>
+        <li><a href="#s1"><span class="num">01</span><span>背景与问题</span></a></li>
+        <li><a href="#s2"><span class="num">02</span><span>目标与约束</span></a></li>
+        <li><a href="#s3"><span class="num">03</span><span>现状</span></a></li>
+        <li><a href="#s4"><span class="num">04</span><span>目标架构</span></a></li>
+        <li><a href="#s5"><span class="num">05</span><span>核心时序</span></a></li>
+        <li><a href="#s6"><span class="num">06</span><span>账户与 Broker</span></a></li>
+        <li><a href="#s7"><span class="num">07</span><span>迁移步骤</span></a></li>
+        <li><a href="#s8"><span class="num">08</span><span>验收</span></a></li>
+        <li><a href="#s9"><span class="num">09</span><span>风险与未决</span></a></li>
+        <li><a href="#s10"><span class="num">10</span><span>结构图</span></a></li>
+      </ol>
+    </nav>
+
+    <section id="s1">
+      <h2>1. 背景与问题</h2>
+      <p>回测和模拟盘现在是两条执行路径，成交规则接近，运行时、Broker、结束方式和账本推进方式不同。</p>
+      <div class="table-wrap"><table>
+        <thead>
+          <tr><th>维度</th><th>回测</th><th>模拟盘</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>入口</td><td><code>BacktestService.execute</code></td><td><code>PaperSessionService.start</code> / <code>loop</code> / <code>stop</code></td></tr>
+          <tr><td>执行循环</td><td><code>TradeExecutor</code></td><td><code>PaperLiveSession</code> + <code>PaperRuntime</code></td></tr>
+          <tr><td>Broker</td><td><code>BrokerFactory.createBacktest</code> 返回 <code>SimulatedBroker</code></td><td><code>BrokerFactory.createBarDriven(PAPER)</code> 返回 <code>PaperBroker</code></td></tr>
+          <tr><td>账本</td><td>Broker 内的空账本 <code>TradeEngine</code></td><td>另一份空账本 <code>TradeEngine</code></td></tr>
+          <tr><td>行情喂法</td><td>一次加载完整 <code>klineMap</code>，<code>hasNext()</code> / <code>next()</code></td><td>轮询 <code>MarketData.getKLineMap</code>，只保留已收盘 bar，<code>advance(symbol, candle)</code></td></tr>
+          <tr><td>预热</td><td>没有独立 warmup。第一根只 <code>initialize</code> 并记下 <code>signalTime</code></td><td><code>PaperLiveSession.warmup</code> 调用 <code>PaperRuntime.warmBar</code>，只推进不成交</td></tr>
+          <tr><td>结束</td><td>数据耗尽或 <code>maxTradeCount</code> 后 <code>strategy.cleanup</code> 再 <code>broker.exit()</code>，按当前 bar 开盘价清仓</td><td>人工 stop 或进程退出：落快照，不调用 <code>exit()</code></td></tr>
+          <tr><td>任务启动</td><td><code>BacktestService.submit</code> 生成 job id 后直接 <code>execute</code></td><td><code>PaperSessionService.start</code> 生成 session id 后直接建会话</td></tr>
+        </tbody>
+      </table></div>
+      <p>因此会出现这些实现问题：</p>
+      <ol>
+        <li>同一套“上一根收盘出信号、下一根开盘成交”写了两遍。<code>TradeExecutor.executeTradeLoop</code> 与 <code>PaperRuntime.onBar</code> 各自维护 <code>signalTime</code>、<code>initialized</code>、<code>tradeCount</code>。</li>
+        <li>本地模拟成交有两份 Broker：<code>SimulatedBroker</code> 与 <code>PaperBroker</code>。PR 3 又增加了 <code>LedgerBroker</code>，生产调用方尚未使用。</li>
+        <li>回测靠 Broker 迭代器结束；模拟盘靠会话标志结束。启动时由服务自己创建执行器和 Broker。</li>
+        <li>回测结束会清仓；模拟盘停止只快照。产品已改为停止不平仓，需要执行器统一处理。</li>
+        <li><code>maxTradeCount</code> 在回测里会停止循环；在 <code>PaperRuntime.onBar</code> 里只跳过决策，后续 bar 仍推进。</li>
+        <li>实盘 <code>BinanceBroker</code> / <code>FutuBroker</code> 已挂在同一 <code>Broker</code> 接口上，下单全部抛未实现。后续实盘应复用执行器，实盘通道接入不在本次范围。</li>
+      </ol>
+      <p>一致性测试已经证明：同一段有限 K 线、同一策略，回测与 <code>PaperRuntime.replay</code> 能走出相同决策和成交。缺的是共用执行器和共用下单通道。K 线过滤继续由服务或会话负责，不单独立事件层。</p>
+    </section>
+
+    <section id="s2">
+      <h2>2. 目标与约束</h2>
+      <p>这些条目是实现约束。回测、模拟盘和后续实盘用同一套模型。</p>
+      <h3>目标</h3>
+      <ol>
+        <li>统一回测与模拟盘。本次不含实盘交易。</li>
+        <li>核心是执行器。回测服务和模拟盘服务负责拉行情、过滤 bar，再把 warmup、交易 bar 和停止交给该任务的执行器。</li>
+        <li>服务按 job ID 创建该任务的执行器和 Broker。执行器处理后续 bar 和停止，决定下单、改单、撤单。</li>
+        <li>执行器只与 Broker 通信，从 Broker 读账户，不写账本。</li>
+        <li><code>TradeEngine</code> 本次重命名为 <code>AccountLedger</code>。Broker 把账户状态同步到账本。</li>
+        <li>Broker 是下单通道。回测与模拟盘用 mock broker，与 <code>AccountLedger</code> 是同一个本地账户。实盘后续用 Binance 或 Futu，把交易所余额、持仓、订单、手续费同步进账本。</li>
+        <li>三种模式共用这些规则：warmup 只计算指标、不下单；上一根收盘出信号，下一根开盘成交；重复 K 线丢弃，未完成 K 线忽略，断线后补齐的 K 线丢弃；停止不平仓，按停止当下价格估值并报告模拟平仓盈亏；<code>maxTradeCount</code> 达到后停止，后续 K 线不再处理；同一账户成交保持顺序，信号计算可以并行。</li>
+      </ol>
+      <h3>非目标</h3>
+      <ol>
+        <li>实盘下单、实盘密钥接入、实盘成交回报。<code>GET /api/execution</code> 继续报告 <code>liveOrdersImplemented=false</code>。</li>
+        <li>进程退出时的执行上下文持久化与恢复。</li>
+        <li>引入独立事件源、事件总线或 Disruptor。</li>
+        <li>多账户并行成交。同一账户现金共享，成交保持顺序。</li>
+        <li>改指标库、规则引擎、手续费模板、回测报告存储格式，除非调用方改接所必需。</li>
+        <li>把图表 WebSocket 改成执行行情源。<code>MarketStreamService</code> 与 Binance/Futu WebSocket 继续服务图表。</li>
+      </ol>
+    </section>
+
+    <section id="s3">
+      <h2>3. 现状</h2>
+      <p>当前顺序是 <code>数据加载 -&gt; 执行循环 -&gt; Broker -&gt; TradeEngine</code>。执行器不持有账本。<code>TradeEngine</code> 由 Broker 构造。成交价是当前 bar 开盘价，见 <code>MutableKlinePriceProvider.getPrice</code>。<code>TradeExecutorLookaheadTest</code> 固定了上一根收盘出信号、下一根开盘成交。</p>
+
+      <h3>3.1 两条调用链</h3>
+      <div class="table-wrap"><table>
+        <thead>
+          <tr><th></th><th>回测</th><th>模拟盘</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>入口</td><td><code>BacktestService.execute</code> 一次加载 <code>klineMap</code></td><td><code>PaperSessionService</code> 启动 warmup，之后默认每 60 秒轮询已收盘 bar</td></tr>
+          <tr><td>执行</td><td><code>TradeExecutor</code>：<code>while (broker.hasNext()) broker.next()</code></td><td><code>PaperLiveSession</code> + <code>PaperRuntime</code>：<code>warmBar</code> / <code>onBar</code>，内部 <code>broker.advance</code></td></tr>
+          <tr><td>Broker</td><td><code>BrokerFactory.createBacktest</code> → <code>SimulatedBroker</code></td><td><code>createBarDriven(PAPER)</code> → <code>PaperBroker</code></td></tr>
+          <tr><td>策略</td><td><code>StrategyCompiler.compile</code> 一次，运行中不 <code>refresh</code></td><td>编译后每根新 bar <code>compiled.refresh()</code></td></tr>
+          <tr><td>结束</td><td>数据耗尽或 <code>maxTradeCount</code> 后 <code>cleanup</code> + <code>broker.exit()</code>，按当前开盘价清仓</td><td><code>stop</code> 只落 <code>STOPPED</code> 快照，不平仓，不 <code>exit()</code></td></tr>
+        </tbody>
+      </table></div>
+      <p>回测循环：第一根只 <code>initialize</code> 并记下 <code>signalTime</code>。之后用上一根 <code>signalTime</code> 调用 <code>strategy.decide</code>，再 <code>buy</code> / <code>sell</code>。<code>decide</code> 失败记日志后继续；下单失败整次回测失败。<code>maxTradeCount &gt; 0</code> 且已达上限时，当前 bar 已 <code>next()</code>，但不再决策，后续 bar 不再进入循环，然后仍 <code>exit()</code>。生产入口不写 <code>maxTradeCount</code>，默认 <code>0</code> 表示不限制。<code>StrategyCompiler.applyRiskAndSize</code> 也不写这个值。</p>
+      <p>模拟盘：warmup 只 <code>advance</code>、必要时 <code>initialize</code>、更新 <code>signalTime</code>，不成交。<code>ingest</code> 丢掉 <code>timestamp &lt;= lastTimestamp</code> 的 bar。<code>onBar</code> 与回测同一成交时点。<code>maxTradeCount</code> 达到后仍继续 <code>advance</code> 后续 bar，只是不再决策。<code>PaperRuntime</code> 不捕获 <code>decide</code> 异常，失败会被当成 poll 失败并重试。<code>PaperRuntime.replay</code> 会 <code>exit()</code>，只给一致性测试用。进程退出对 live 会话调用 <code>stop</code>；启动时 <code>restore</code> 把残留 <code>RUNNING</code> 标停，不恢复。</p>
+      <p><code>PaperSessionService</code> 把工厂结果强转成 <code>PaperBroker</code>，读取 <code>currentOrders()</code>、<code>currentTrades()</code>、<code>currentQuantity()</code>、<code>currentPositions()</code>、<code>getTotalFees()</code>。停止快照的 <code>lastPrice</code> 是最后一根已推进 bar 的开盘价。</p>
+
+      <h3>3.2 过滤、账本、接口</h3>
+      <p>模拟盘未完成 bar：日线或 CSV 要求时间戳早于当天 UTC 00:00；其他周期要求 <code>timestamp + duration &lt;= now</code>。回测不做这层过滤。重复 bar 由 <code>ingest</code> 丢弃；同一标的同一时间戳再次 <code>advance</code> 会失败。断线后 lookback 里补回的、且 <code>timestamp &gt; lastTimestamp</code> 的 bar，当前会被吃进去。</p>
+      <div class="table-wrap"><table>
+        <thead>
+          <tr><th>Broker</th><th>谁在用</th><th>推进</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>SimulatedBroker</code></td><td>回测</td><td><code>next()</code> 内部 <code>TradeEngine.advance</code></td></tr>
+          <tr><td><code>PaperBroker</code></td><td>模拟盘</td><td><code>advance</code></td></tr>
+          <tr><td><code>LedgerBroker</code></td><td>无人使用</td><td><code>advance</code></td></tr>
+        </tbody>
+      </table></div>
+      <p><code>Broker</code> 现有方法是 <code>hasNext</code>、<code>next</code>、<code>advance</code>、<code>snapshot</code>、<code>buy</code>、<code>sell</code>、<code>getBalance</code>、<code>exit</code>，没有改单、撤单。策略只读 <code>AccountSnapshot</code>。<code>BinanceBroker</code> / <code>FutuBroker</code> 的下单方法全部抛未实现。</p>
+      <div class="diagram">
+        <div class="flow-lanes">
+          <div class="flow-lane">
+            <div class="flow-lane-name">回测</div>
+            <div class="flow-node"><code>BacktestService</code> 历史K线</div>
+            <div class="flow-arrow"><span class="flow-stem"></span></div>
+            <div class="flow-node"><code>TradeExecutor</code></div>
+            <div class="flow-arrow"><span class="flow-arrow-label"><code>hasNext</code> <code>next</code></span><span class="flow-stem"></span></div>
+            <div class="flow-node"><code>SimulatedBroker</code></div>
+            <div class="flow-arrow"><span class="flow-stem"></span></div>
+            <div class="flow-node"><code>TradeEngine</code></div>
+          </div>
+          <div class="flow-lane">
+            <div class="flow-lane-name">模拟盘</div>
+            <div class="flow-node"><code>PaperSessionService</code> 轮询已收盘K线</div>
+            <div class="flow-arrow"><span class="flow-stem"></span></div>
+            <div class="flow-node"><code>PaperLiveSession</code></div>
+            <div class="flow-arrow"><span class="flow-stem"></span></div>
+            <div class="flow-node"><code>PaperRuntime</code></div>
+            <div class="flow-arrow"><span class="flow-arrow-label"><code>advance</code></span><span class="flow-stem"></span></div>
+            <div class="flow-node"><code>PaperBroker</code></div>
+            <div class="flow-arrow"><span class="flow-stem"></span></div>
+            <div class="flow-node"><code>TradeEngine</code></div>
+          </div>
+          <div class="flow-lane">
+            <div class="flow-lane-name">未接入</div>
+            <div class="flow-node flow-muted"><code>LedgerBroker</code> 尚未接入</div>
+            <div class="flow-arrow"><span class="flow-stem"></span></div>
+            <div class="flow-node"><code>TradeEngine</code></div>
+          </div>
+          <div class="flow-lane">
+            <div class="flow-lane-name">占位</div>
+            <div class="flow-node flow-muted"><code>BinanceBroker</code> 或 <code>FutuBroker</code> 占位</div>
+            <div class="flow-arrow"><span class="flow-arrow-label">未实现</span><span class="flow-stem"></span></div>
+            <div class="flow-node flow-muted">下单未实现</div>
+          </div>
+        </div>
+      </div>
+      <p>和目标决策相比，现状还差这些：回测没有独立 warmup 窗口；回测结束会清仓；模拟盘达到 <code>maxTradeCount</code> 后仍推进后续 bar；断线补齐 bar 会被处理；停止估值用的是最后一根开盘价；<code>Broker</code> 没有改单撤单；回测与模拟盘对 <code>decide</code> 失败的处理不一致。</p>
+    </section>
+
+    <section id="s4">
+      <h2>4. 目标架构</h2>
+      <h3>4.1 职责</h3>
+      <div class="table-wrap"><table>
+        <thead>
+          <tr><th>角色</th><th>职责</th><th>边界</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>回测服务 / 模拟盘服务</td><td>接收任务请求，拉行情，过滤 bar，按 job ID 创建并登记该任务的执行器和 Broker，再按顺序调用 warmup、交易 bar 和停止。停止完成后拆掉这套实例</td><td>不决策，不下单。不把一个任务的 bar 交给另一个任务</td></tr>
+          <tr><td>数据源</td><td>提供历史 K 线和实时 K 线</td><td>负责拉数。不决策，不下单，不改账本</td></tr>
+          <tr><td>执行器</td><td>处理已经创建好的任务。warmup 只推进指标。交易 bar 上用上一根信号、当前根开盘做下单/改单/撤单。处理停止和 <code>maxTradeCount</code></td><td>只调用本任务的 Broker。不读不写 <code>AccountLedger</code>。不自己拉行情，不创建 Broker</td></tr>
+          <tr><td>Broker</td><td>下单通道和账户视图。mock 在本地按规则成交；实盘把指令送到交易所或券商，再把账户同步回账本</td><td>执行器唯一的账户入口</td></tr>
+          <tr><td>Mock Broker</td><td>回测与模拟盘的本地成交</td><td>与 <code>AccountLedger</code> 同属一个本地账户</td></tr>
+          <tr><td>实盘 Broker</td><td>后续 Binance 或 Futu</td><td>本次只保留接口与占位</td></tr>
+          <tr><td><code>AccountLedger</code></td><td>本地现金、持仓、订单、成交、手续费、当前 bar 时钟和开盘价</td><td>由 Broker 写入。执行器不可见</td></tr>
+        </tbody>
+      </table></div>
+      <p>本次将 <code>TradeEngine</code> 重命名为 <code>AccountLedger</code>。更名后职责不变：advance-only 本地账本，由 Broker 持有。现状章节仍按当前代码名 <code>TradeEngine</code> 描述。</p>
+      <p>调用方向：</p>
+      <pre><code>回测服务 / 模拟盘服务 -&gt; 按 job ID 创建执行器和 Broker
+过滤后的 warmup bar / 交易 bar / 停止 -&gt; 该执行器 -&gt; 该 Broker -&gt; AccountLedger</code></pre>
+      <p>执行器对外只暴露三类输入：<code>warmBar</code>、<code>onBar</code>、<code>stop</code>。这是方法调用，不是独立事件总线。</p>
+
+      <h3>4.2 执行器输入</h3>
+      <div class="table-wrap"><table>
+        <thead>
+          <tr><th>输入</th><th>来源</th><th>处理</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>启动</td><td>一次新的运行开始</td><td>服务按 job ID 创建该任务的执行器和 Broker。执行器交易循环不负责创建</td></tr>
+          <tr><td><code>warmBar</code></td><td>该任务 warmup 区间内的已收盘 K 线</td><td>执行器 <code>broker.advance</code>，刷新指标，必要时 <code>initialize</code>，不下单</td></tr>
+          <tr><td><code>onBar</code></td><td>该任务可交易的已收盘 K 线</td><td>执行器 <code>broker.advance</code>，刷新指标，用上一根 <code>signalTime</code> 决策并下单</td></tr>
+          <tr><td><code>stop</code></td><td>本次运行结束</td><td>执行器停止接收后续交易 bar。按停止价估值，计算模拟平仓盈亏，不平仓。服务随后拆掉该 job 的实例</td></tr>
+        </tbody>
+      </table></div>
+      <p>启动至少带：job ID、模式（回测 / 模拟盘 / 实盘）、标的、周期、资金、手续费、策略、Broker 种类。回测 job ID 沿用 <code>BacktestJob</code> 的 id。模拟盘 job ID 沿用 session id。实盘本次不实现，预留同一创建方式。</p>
+      <p>同一 job ID 已经在运行时，再启动一次拒绝。任务还没创建时，<code>warmBar</code>、<code>onBar</code>、<code>stop</code> 拒绝。进程重启后的恢复本次不做。</p>
+      <p>服务在调用 <code>onBar</code> 之前完成：</p>
+      <ol>
+        <li>未完成：忽略，不交给执行器。</li>
+        <li>重复：时间戳小于等于已接受的最后时间戳则丢弃。</li>
+        <li>断线补齐：会话已经越过的缺口里、断线后才补到的 bar 丢弃，不补做信号和成交。</li>
+      </ol>
+      <p>有限输入在最后一根可交易 bar 之后调用 <code>stop</code>。持续输入在人工停止，或进程要求结束该任务时调用 <code>stop</code>。K 线流本身没有终点。三种模式用同一套执行器输入。</p>
+
+      <h3>4.3 调用顺序</h3>
+      <p class="diagram-label">新任务</p>
+      <div class="diagram">
+        <div class="flow">
+          <div class="flow-node">任务请求</div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node">回测服务或模拟盘服务</div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node">按 job ID 创建执行器和 Broker</div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node flow-decision">Broker 种类</div>
+          <div class="flow-split flow-split-merge">
+            <div class="flow-col">
+              <div class="flow-edge">mock</div>
+              <div class="flow-node">创建 Mock Broker</div>
+              <div class="flow-arrow"><span class="flow-stem"></span></div>
+              <div class="flow-node">Broker 构造该任务的 <code>AccountLedger</code></div>
+            </div>
+            <div class="flow-col">
+              <div class="flow-edge">实盘</div>
+              <div class="flow-node">创建实盘 Broker</div>
+            </div>
+          </div>
+          <div class="flow-join"></div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node">该 job 后续 bar 和停止只进入这套执行器</div>
+        </div>
+      </div>
+      <p class="diagram-label">Warmup</p>
+      <div class="diagram">
+        <div class="flow">
+          <div class="flow-node">数据源给出 warmup bar</div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node">服务确认可接受并刷新指标</div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node">调用该 job 执行器的 <code>warmBar</code></div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node"><code>broker.advance</code></div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node">Broker 推进时钟和价格</div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node flow-decision">尚未 <code>initialize</code>?</div>
+          <div class="flow-split flow-split-merge">
+            <div class="flow-col">
+              <div class="flow-edge">是</div>
+              <div class="flow-node"><code>strategy.initialize</code></div>
+            </div>
+            <div class="flow-col">
+              <div class="flow-edge">否</div>
+              <div class="flow-node">跳过 <code>initialize</code></div>
+            </div>
+          </div>
+          <div class="flow-join"></div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node">更新 <code>signalTime</code></div>
+        </div>
+      </div>
+      <p class="diagram-label">Bar</p>
+      <div class="diagram">
+        <div class="flow">
+          <div class="flow-node">数据源给出该 bar</div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node">服务确认可接受并刷新指标</div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node">调用该 job 执行器的 <code>onBar</code></div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node"><code>broker.advance</code></div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node">Broker 推进时钟和价格</div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node flow-decision"><code>maxTradeCount</code> 已达到?</div>
+          <div class="flow-split">
+            <div class="flow-col">
+              <div class="flow-edge">是</div>
+              <div class="flow-node flow-end">结束运行，不再处理后续 bar</div>
+            </div>
+            <div class="flow-col">
+              <div class="flow-edge">否</div>
+              <div class="flow-node">继续处理该 bar</div>
+            </div>
+          </div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node flow-decision">已有上一根 <code>signalTime</code>?</div>
+          <div class="flow-split">
+            <div class="flow-col">
+              <div class="flow-edge">否</div>
+              <div class="flow-node flow-end">当前 bar 时间记为下一根 <code>signalTime</code></div>
+            </div>
+            <div class="flow-col">
+              <div class="flow-edge">是</div>
+              <div class="flow-node">向 Broker 取 <code>AccountSnapshot</code></div>
+              <div class="flow-arrow"><span class="flow-stem"></span></div>
+              <div class="flow-node">策略用快照和上一根 <code>signalTime</code> 决策</div>
+              <div class="flow-arrow"><span class="flow-stem"></span></div>
+              <div class="flow-node">执行器下单、改单或撤单</div>
+              <div class="flow-arrow"><span class="flow-stem"></span></div>
+              <div class="flow-node flow-decision">Broker 路径</div>
+              <div class="flow-split flow-split-merge">
+                <div class="flow-col">
+                  <div class="flow-edge">mock</div>
+                  <div class="flow-node">即时改 <code>AccountLedger</code>，开盘价成交</div>
+                </div>
+                <div class="flow-col">
+                  <div class="flow-edge">实盘</div>
+                  <div class="flow-node">下单并同步交易所账户</div>
+                </div>
+              </div>
+              <div class="flow-join"></div>
+              <div class="flow-arrow"><span class="flow-stem"></span></div>
+              <div class="flow-node">当前 bar 时间记为下一根 <code>signalTime</code></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="diagram-label">Stop</p>
+      <div class="diagram">
+        <div class="flow">
+          <div class="flow-node">服务发起停止</div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node">执行器停止处理后续 bar</div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node">向 Broker 读取停止时账户和停止估值价</div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node">计算模拟平仓盈亏并写入运行结果</div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node">不平仓</div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node">服务拆掉该 job 的执行器和 Broker</div>
+        </div>
+      </div>
+
+      <h3>4.4 执行器内部状态</h3>
+      <p>每个运行实例至少保存：</p>
+      <ol>
+        <li>是否已 <code>initialize</code>。</li>
+        <li>上一根信号时间 <code>signalTime</code>。</li>
+        <li>已成交次数 <code>tradeCount</code>。</li>
+        <li>是否已停止。</li>
+        <li>决策日志 <code>ExecutionDecision(signalTime, fillTime, decision)</code>。</li>
+        <li>已接受的最后 bar 时间戳。</li>
+      </ol>
+      <p>这些状态在进程退出后的保存本次不做。进程重启后模拟盘会话保持现在的行为：标为停止，不自动恢复。</p>
+
+      <h3>4.5 Broker 接口演进</h3>
+      <p>在现有方法上补齐执行器需要的能力，名称以实现时的接口为准，语义固定如下：</p>
+      <ol>
+        <li><code>advance(symbol, candle)</code>：推进到该 bar。mock 用该 bar 开盘价作为随后成交价。</li>
+        <li><code>snapshot(symbol)</code>：只读账户。</li>
+        <li><code>place</code> 或现有 <code>buy</code> / <code>sell</code>：下单。</li>
+        <li><code>amend</code>：改单。本地 mock 若只有即时成交，对已完成订单返回明确的不可改结果。</li>
+        <li><code>cancel</code>：撤单。本地 mock 对已完成订单同样返回明确结果。</li>
+        <li>账户查询：余额、数量、持仓、订单、成交、手续费。模拟盘会话现在依赖的那组查询要留在 Broker 上，或改由统一查询对象提供，避免 <code>PaperSessionService</code> 继续依赖 <code>PaperBroker</code> 具体类型。</li>
+        <li>停止估值：按停止价计算持仓市值和模拟平仓盈亏，不改变仓位。</li>
+        <li><code>hasNext</code> / <code>next</code>：调用方全部改走 <code>advance</code> 之后删除。</li>
+      </ol>
+      <p>执行器禁止：</p>
+      <ol>
+        <li>构造或调用 <code>AccountLedger</code>。</li>
+        <li>在 Broker 之外改余额或持仓。</li>
+        <li>在 warmup 里下单。</li>
+      </ol>
+
+      <h3>4.6 数据加载与 bar 过滤</h3>
+      <p>数据源只提供原始行情。回测服务和模拟盘服务负责拉数、过滤，再调用执行器。</p>
+      <p>回测：</p>
+      <ol>
+        <li>一次读取历史 <code>klineMap</code>。</li>
+        <li>历史 bar 视为已完成。</li>
+        <li>按时间顺序调用 warmup bar，再调用交易 bar，最后调用 <code>stop</code>。</li>
+        <li>warmup 区间的划分本次若产品没有另给长度，回测至少把“指标尚未就绪、只推进不成交”的 bar 当作 warmup。若整段回测都允许交易，仍须保证第一根没有上一根信号时不成交。</li>
+        <li>按时间戳去重。</li>
+      </ol>
+      <p>模拟盘：</p>
+      <ol>
+        <li>启动时读取 lookback 内行情。</li>
+        <li>之后按轮询间隔继续读取行情。</li>
+        <li>启动时把已收盘 bar 作为 warmup 交给执行器。</li>
+        <li>之后只把新的已收盘 bar 交给执行器。</li>
+        <li>未完成 bar 不交。</li>
+        <li>重复 bar 不交。</li>
+        <li>断线恢复后，只交断线前尚未接受、且时间上紧接最后已接受 bar 的新完成 bar；落在已跳过时间之后才补到的旧 bar 丢弃。</li>
+        <li>用户 stop 或进程停止会话时调用执行器 <code>stop</code>。</li>
+      </ol>
+      <p>图表通道继续独立运行。</p>
+    </section>
+
+    <section id="s5">
+      <h2>5. 核心时序</h2>
+      <h3>5.1 新任务</h3>
+      <div class="diagram">
+        <div class="flow">
+          <div class="flow-node">服务收到启动请求</div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node flow-decision">该 job ID 已在运行?</div>
+          <div class="flow-split">
+            <div class="flow-col">
+              <div class="flow-edge">是</div>
+              <div class="flow-node flow-end">拒绝重复启动</div>
+            </div>
+            <div class="flow-col">
+              <div class="flow-edge">否</div>
+              <div class="flow-node">创建该任务的执行器和 Broker</div>
+              <div class="flow-arrow"><span class="flow-stem"></span></div>
+              <div class="flow-node">回测或模拟盘: Mock Broker + 新的 <code>AccountLedger</code></div>
+              <div class="flow-arrow"><span class="flow-stem"></span></div>
+              <div class="flow-node">创建完成后才接受该 job 的 <code>warmBar</code></div>
+              <div class="flow-arrow"><span class="flow-stem"></span></div>
+              <div class="flow-node">该任务的 Broker 和账本不给其他任务用</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <h3>5.2 Warmup</h3>
+      <p>模拟盘现状已经满足只计算指标、不下单。目标把同一规则扩到回测和后续实盘。只要某根被标成 warmup，它就不得产生订单。回测若把整段历史都当交易 bar，第一根仍不成交。</p>
+      <div class="diagram">
+        <div class="flow">
+          <div class="flow-node">该 job 的执行器和 Broker 已创建</div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node">服务交出 warmup 已收盘 bar</div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node">执行器 <code>broker.advance</code></div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node flow-decision">第一根 warmup?</div>
+          <div class="flow-split flow-split-merge">
+            <div class="flow-col">
+              <div class="flow-edge">是</div>
+              <div class="flow-node"><code>strategy.initialize</code></div>
+            </div>
+            <div class="flow-col">
+              <div class="flow-edge">否</div>
+              <div class="flow-node">跳过 <code>initialize</code></div>
+            </div>
+          </div>
+          <div class="flow-join"></div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node">更新指标和 <code>signalTime</code></div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node">不 <code>decide</code>，不下单改单撤单</div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node">warmup 结束后空仓，决策列表为空</div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node">第一根可交易 bar 开盘，用最后一根 warmup 收盘信号</div>
+        </div>
+      </div>
+      <p class="note">若产品要求 warmup 最后一根只做指标、其收盘信号也不得在开跑后第一根成交，实现前要另开决策。现状模拟盘会用它成交。</p>
+
+      <h3>5.3 信号与下一根开盘成交</h3>
+      <p>bar <code>t</code> 收盘后，用 <code>t</code> 的收盘和截至 <code>t</code> 的指标做决策；该决策在 bar <code>t+1</code> 的开盘价成交。禁止用 <code>t+1</code> 的收盘价做 <code>t+1</code> 开盘决策。</p>
+      <div class="diagram">
+        <div class="flow">
+          <div class="flow-node">bar <code>t</code> 收盘</div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node">用 <code>t</code> 的收盘和截至 <code>t</code> 的指标决策</div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node">收到 bar <code>t+1</code></div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node"><code>advance</code> 到 <code>t+1</code>，当前价变为 <code>t+1.open</code></div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node"><code>decide</code>，<code>signalTime = t</code></div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node">快照 <code>currentPrice</code> 为 <code>t+1.open</code></div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node">买卖按 <code>t+1.open</code> 成交</div>
+        </div>
+      </div>
+      <p><code>TradeExecutorLookaheadTest</code> 继续作为回归：T2 收盘突破，T3 开盘价 30 成交。同一段已收盘 bar、同一策略，回测与模拟盘的决策时间、成交时间、成交价、数量必须一致。</p>
+
+      <h3>5.4 重复、未完成、断线补齐</h3>
+      <div class="diagram">
+        <div class="flow">
+          <div class="flow-node">收到一根 K 线</div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node flow-decision">已收盘?</div>
+          <div class="flow-split">
+            <div class="flow-col">
+              <div class="flow-edge">否</div>
+              <div class="flow-node flow-end">忽略：不交给执行器，不 <code>advance</code>，不改指标和 <code>signalTime</code></div>
+            </div>
+            <div class="flow-col">
+              <div class="flow-edge">是</div>
+              <div class="flow-node">继续检查</div>
+            </div>
+          </div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node flow-decision">时间戳小于等于最后已接受时间?</div>
+          <div class="flow-split">
+            <div class="flow-col">
+              <div class="flow-edge">是</div>
+              <div class="flow-node flow-end">丢弃重复 bar</div>
+            </div>
+            <div class="flow-col">
+              <div class="flow-edge">否</div>
+              <div class="flow-node">继续检查</div>
+            </div>
+          </div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node flow-decision">断线后才补到的旧 bar?</div>
+          <div class="flow-split">
+            <div class="flow-col">
+              <div class="flow-edge">是</div>
+              <div class="flow-node flow-end">丢弃，不补做信号和成交</div>
+            </div>
+            <div class="flow-col">
+              <div class="flow-edge">否</div>
+              <div class="flow-node">按普通交易 bar 推进</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p><code>PaperLiveSessionTest.ingestAdvancesOnlyNewerCompletedBarsAndRefreshesRsi</code> 覆盖重复 bar。未完成过滤继续由 <code>completedBars</code> 负责，留在模拟盘服务或会话里。断线补齐丢弃是新测试。</p>
+
+      <h3>5.5 停止</h3>
+      <div class="diagram">
+        <div class="flow">
+          <div class="flow-node">服务调用执行器 <code>stop</code>，或回测在最后一根 bar 后停止</div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node">不再接受后续 bar</div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node">读取停止时现金、持仓、手续费</div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node">用停止估值价计算持仓市值</div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node">按该价格计算模拟平仓盈亏，持仓数量不变</div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node">写运行结果和会话快照</div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node">不向市场发平仓单，本地也不减仓</div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node">服务拆掉该 job 的执行器和 Broker</div>
+        </div>
+      </div>
+      <p>停止估值价必须在实现时固定成可测的取价函数。候选包括停止时刻最新价、最后一根已接受 bar 的收盘价、当前快照价。函数固定前，不能把“停止当下价格”直接做成现在的“最后一根开盘价”而不加说明。<code>PaperRuntime.replay</code> 若继续给一致性测试使用，期末现金按停止估值口径比对。</p>
+
+      <h3>5.6 maxTradeCount</h3>
+      <p><code>ExecutorConfig.maxTradeCount == 0</code> 表示不限制。生产入口若仍不传该值，默认不限制。</p>
+      <div class="diagram">
+        <div class="flow">
+          <div class="flow-node">某次成交使 <code>tradeCount</code> 达到上限</div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node">下一根 bar 推进到账本</div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node">该根不再决策</div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node">再后面的 bar 不再进入处理</div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node">走与 <code>stop</code> 相同的结束处理</div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node">估值，不平仓</div>
+        </div>
+      </div>
+      <p>统一后模拟盘也走同一规则，达到上限后不再 <code>advance</code> 后续 bar。这样停止后的估值价不会被后续 bar 改写。</p>
+
+      <h3>5.7 决策失败</h3>
+      <div class="diagram">
+        <div class="flow">
+          <div class="flow-node">处理一根交易 bar</div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node"><code>strategy.decide</code></div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node flow-decision">决策成功?</div>
+          <div class="flow-split">
+            <div class="flow-col">
+              <div class="flow-edge">否</div>
+              <div class="flow-node flow-end">记日志，本根不成交，运行继续</div>
+            </div>
+            <div class="flow-col">
+              <div class="flow-edge">是</div>
+              <div class="flow-node">Broker 下单 / 改单 / 撤单</div>
+            </div>
+          </div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node flow-decision">Broker 成功?</div>
+          <div class="flow-split">
+            <div class="flow-col">
+              <div class="flow-edge">否</div>
+              <div class="flow-node flow-end">运行失败</div>
+            </div>
+            <div class="flow-col">
+              <div class="flow-edge">是</div>
+              <div class="flow-node">记录成交并继续</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p>模拟盘要把 Broker 失败从 poll 失败重试里分开。选定后写进测试。</p>
+    </section>
+
+    <section id="s6">
+      <h2>6. 账户与 Broker</h2>
+      <h3>6.1 谁写谁读</h3>
+      <div class="table-wrap"><table>
+        <thead>
+          <tr><th>数据</th><th>写入方</th><th>读取方</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>现金、持仓、订单、成交、手续费</td><td>mock：Mock Broker 在本地成交时写 <code>AccountLedger</code>。实盘：实盘 Broker 用交易所回报同步 <code>AccountLedger</code></td><td>执行器只通过 Broker 快照和查询读取</td></tr>
+          <tr><td>当前 bar 与开盘价</td><td>Broker 在 <code>advance</code> 时写入账本时钟和价格</td><td>快照里的 <code>currentPrice</code>；mock 成交价</td></tr>
+          <tr><td>策略指标</td><td>策略编译结果，由服务或会话在新 bar 上 refresh</td><td>策略 <code>decide</code></td></tr>
+          <tr><td>执行器状态</td><td>执行器自己</td><td>执行器自己。本次不落盘</td></tr>
+        </tbody>
+      </table></div>
+      <p>执行器不持有账本引用。测试如果要断言余额，从 Broker 查询，或从运行结果读取。</p>
+
+      <h3>6.2 Mock 账户</h3>
+      <p>回测和模拟盘共用同一个 mock broker 实现。PR 3 的 <code>LedgerBroker</code> 是这个实现的现成起点：空账本、<code>advance</code>、即时开盘价成交、会话查询齐全。更名后它持有的是 <code>AccountLedger</code>。</p>
+      <p>mock broker 与 <code>AccountLedger</code> 是同一个本地账户：</p>
+      <ol>
+        <li><code>advance</code> 只推进本地时钟和价格。</li>
+        <li><code>buy</code> / <code>sell</code> 按账本规则改现金、持仓、订单、手续费。</li>
+        <li>停止估值读账本，不改仓位。</li>
+        <li>回测结束不再依赖“清仓后的现金”作为唯一结果，改为停止估值结果。迁移期若有旧测试仍读清仓后 <code>TradeRecord.balance</code>，先改测试口径再删清仓。</li>
+      </ol>
+      <p><code>PaperBroker</code> 与 <code>SimulatedBroker</code> 在调用方改接后删除。<code>SimulatedBroker</code> 上的 <code>hasNext</code> / <code>next</code> 只作为迁移垫片。</p>
+
+      <h3>6.3 实盘账户</h3>
+      <p>本次不实现。接口预留：</p>
+      <ol>
+        <li>执行器仍只调用 Broker。</li>
+        <li>实盘 Broker 把下单、改单、撤单发到 Binance 或 Futu。</li>
+        <li>实盘 Broker 把交易所余额、持仓、订单、手续费同步进 <code>AccountLedger</code>。</li>
+        <li>执行器看到的仍是 Broker 快照。</li>
+        <li>现有 <code>UnimplementedLiveBroker</code> 继续拒绝下单，避免误接。</li>
+      </ol>
+      <p>实盘 warmup 同样只推进指标，不下单。实盘停止同样不平仓。是否另做人工平仓不在本次范围。</p>
+
+      <h3>6.4 同一账户的顺序</h3>
+      <p>每个 job 有自己的执行器、Broker 和 <code>AccountLedger</code>。同一 <code>AccountLedger</code> 上的成交必须串行，因为现金和持仓共享。执行器对一个账户使用单线程处理交易 bar 和成交。不同 job 的账本互不共享。</p>
+      <p>不同标的若共用同一账户，也走同一条成交队列。</p>
+      <p>信号计算可以并行，例如多标的指标。并行结果回到该账户执行器后，仍按 bar 时间排序再下单。</p>
+      <p>本次用普通单线程循环喂 bar。事件队列以后若真有多路输入再考虑。</p>
+    </section>
+
+    <section id="s7">
+      <h2>7. 迁移步骤</h2>
+      <p>每一步都要保持可运行，并且用现有测试锁住当时承诺保留的行为。不要在同一步里同时改接调用方和改停止语义。账本更名在本次迁移的第一步完成。</p>
+
+      <h3>步骤 1. 将 TradeEngine 重命名为 AccountLedger</h3>
+      <p>做法：将 <code>TradeEngine</code> 重命名为 <code>AccountLedger</code>，同步 Broker、测试与 README 中的类型名。职责保持 advance-only 本地账本，仍由 Broker 持有。</p>
+      <p>保住：空账本构造、<code>advance</code>、开盘价成交、手续费、持仓和清仓导出行为不变。现状章节描述的是更名前的代码名。</p>
+      <p>完成标准：生产代码中本地账户类型名为 <code>AccountLedger</code>；仓库中不再保留 <code>TradeEngine</code> 类型名。</p>
+
+      <h3>步骤 2. 收拢本地 Broker</h3>
+      <p>做法：让 <code>BrokerFactory.createBacktest</code> 与 <code>createBarDriven(PAPER)</code> 在内部改为可 <code>advance</code> 的本地账本 Broker。回测垫片可以暂时继续暴露 <code>hasNext</code> / <code>next</code>，内部改为对预装历史逐根 <code>advance</code>。</p>
+      <p>保住：回测仍能被 <code>TradeExecutor</code> 跑完；模拟盘仍能被 <code>PaperRuntime</code> 推进；成交价仍是当前 bar 开盘价；模拟盘会话查询仍可用。</p>
+      <p>完成标准：<code>LedgerBroker</code> 或它的后继成为回测和模拟盘的本地成交实现；<code>AccountLedger</code> 仍只被 Broker 持有。</p>
+
+      <h3>步骤 3. 抽出共用执行器</h3>
+      <p>做法：把 <code>TradeExecutor.executeTradeLoop</code> 与 <code>PaperRuntime.warmBar</code> / <code>onBar</code> 收成一个执行器。输入是 <code>warmBar</code> / <code>onBar</code> / <code>stop</code>。内部只调用已经建好的 Broker。执行器不创建 Broker。</p>
+      <p>保住：上一根信号、下一根开盘；warmup 无成交；决策日志字段不变。</p>
+      <p>完成标准：同一段 bar 上，旧回测循环与新执行器的 <code>ExecutionDecision</code> 一致。<code>TradeExecutor</code>、<code>PaperRuntime</code> 可暂时变成薄封装。</p>
+
+      <h3>步骤 4. 改接回测和模拟盘调用方</h3>
+      <p>做法：<code>BacktestService.submit</code> 与 <code>PaperSessionService.start</code> 按 job ID 创建该任务的执行器和 Broker，再由服务按顺序喂 warmup 和交易 bar。<code>PaperSessionService</code> 不再强转 <code>PaperBroker</code>，也不在服务方法里直接组装执行循环。</p>
+      <p>保住：回测报告仍能保存；模拟盘启动后空仓；只处理更新的已收盘 bar；轮询间隔默认 60 秒；图表接口不改。</p>
+      <p>完成标准：<code>BrokerFactoryTest</code>、<code>PaperLiveSessionTest</code>、两条一致性测试改为走共用执行器后仍通过。</p>
+
+      <h3>步骤 5. 加入停止处理，停止改为估值不平仓</h3>
+      <p>做法：回测在数据结束后调用执行器 <code>stop</code>。模拟盘 stop 同样调用执行器 <code>stop</code>。停止路径估值并写模拟平仓盈亏。生产路径不再为了结束运行而 <code>AccountLedger.exit()</code> 清仓。</p>
+      <p>保住：模拟盘 stop 后持仓数量与停止前一致。回测报告要能展示停止估值后的权益。旧的清仓后期末现金不再作为产品结果。</p>
+      <p>完成标准：停止后账本数量不变；结果里有停止价、持仓市值、模拟平仓盈亏。</p>
+
+      <h3>步骤 6. 统一 K 线过滤和 maxTradeCount</h3>
+      <p>做法：服务或会话丢弃重复、忽略未完成、丢弃断线补齐。<code>maxTradeCount</code> 达到后停止，后续 bar 不再处理。</p>
+      <p>保住：<code>maxTradeCount == 0</code> 仍不限制。生产入口若继续不传该值，行为与现在一样不触发上限。</p>
+      <p>完成标准：补上断线补齐测试；模拟盘达到上限后不再 <code>advance</code> 后续 bar。</p>
+
+      <h3>步骤 7. 删除兼容层</h3>
+      <p>做法：删除 <code>hasNext</code> / <code>next</code>、<code>SimulatedBroker</code>、<code>PaperBroker</code>、旧循环封装。同步测试与 README。账本类型在步骤 1 已定为 <code>AccountLedger</code>。</p>
+      <p>保住：对外 HTTP 行为和回测报告读取方式保持可用。</p>
+      <p>完成标准：兼容迭代接口和旧本地 Broker 已删除；执行器模块不依赖账本类型。</p>
+
+      <h3>步骤 8. 后续，不在本次合并</h3>
+      <ol>
+        <li>进程退出时保存执行上下文，启动后恢复模拟盘。</li>
+        <li>实现 Binance / Futu Broker 的下单与账户同步。</li>
+        <li>若以后出现多路输入、需要排队重放，再考虑事件队列。</li>
+      </ol>
+    </section>
+
+    <section id="s8">
+      <h2>8. 验收</h2>
+      <p>必须保住的行为：</p>
+      <ol>
+        <li>信号在 bar <code>t</code> 收盘，成交在 bar <code>t+1</code> 开盘。<code>TradeExecutorLookaheadTest</code> 的时间戳和价格断言保持成立。</li>
+        <li>模拟盘 warmup 决策数为 0，启动后持仓为 0。</li>
+        <li>同一段已收盘 bar、同一策略，回测喂法与逐根模拟盘喂法的决策、订单时间、方向、价格、数量一致。期末比较改为停止估值口径后，两边仍一致。</li>
+        <li>重复已收盘 bar 不增加决策，不重复成交。</li>
+        <li>未完成 bar 不进入执行器。</li>
+        <li>断线后补齐的旧 bar 不补成交。</li>
+        <li>停止后持仓数量不变。结果包含按停止价计算的模拟平仓盈亏。</li>
+        <li><code>maxTradeCount &gt; 0</code> 且达到上限后，后续 K 线不再处理。</li>
+        <li>执行器模块没有 <code>AccountLedger</code> 的写入调用。</li>
+        <li><code>GET /api/execution</code> 仍为 <code>liveOrdersImplemented=false</code>。Binance / Futu 下单仍失败。</li>
+        <li>回测任务成功时仍保存报告。模拟盘 stop 仍落 <code>STOPPED</code> 快照。</li>
+        <li>手续费仍按 <code>TradingConfig</code> 计入现金和成交，<code>AccountLedger</code> 的账本测试继续覆盖买卖费用。</li>
+        <li>执行器不自己拉行情。数据源不直接驱动执行器。</li>
+        <li>提交回测或启动模拟盘时，该 job 有自己的执行器和 Broker。一个任务的 bar 不会进入另一个任务的账本。同一 job ID 的重复启动被拒绝。</li>
+      </ol>
+      <p>测试关注点：</p>
+      <ol>
+        <li>第一根可交易 bar 使用 warmup 最后一根的信号。</li>
+        <li><code>decide</code> 使用的快照价格是当前 bar 开盘价。</li>
+        <li>BUY/SELL 计数与真实成交数量在资金不足时的口径，与选定规则一致。</li>
+        <li>决策异常与下单异常的处理与第 5.7 节一致。</li>
+        <li>回测 <code>maxTradeCount</code> 停止后的估值价，不被未处理 bar 改写。</li>
+        <li><code>PaperSessionService</code> 在 Broker 类型替换后仍能列出订单、成交、持仓、手续费。</li>
+        <li>进程重启后残留 <code>RUNNING</code> 会话仍被标停。恢复执行本次不验收。</li>
+        <li>warmup、交易 bar 和停止都由回测服务或模拟盘服务交给执行器。</li>
+        <li><code>stop</code> 之后该 job 的执行器和 Broker 被拆掉。再对该 job 喂 bar 失败。</li>
+      </ol>
+      <p>建议命令：非 DB 模块测试，至少覆盖 <code>engine</code>、<code>execution</code>，以及不依赖数据库的 app 测试。关键测试：账本测试（更名后对应 <code>AccountLedger</code>）、<code>TradeExecutorLookaheadTest</code>、<code>PaperLiveSessionTest</code>、<code>PaperRuntimeConsistencyTest</code>、<code>SavedStrategyPaperConsistencyTest</code>、<code>BrokerFactoryTest</code>。</p>
+    </section>
+
+    <section id="s9">
+      <h2>9. 风险与未决</h2>
+      <p>尚未做、不要在本次实现里假装完成：</p>
+      <ol>
+        <li>进程退出时的执行上下文保存与恢复。</li>
+        <li>实盘 Binance / Futu 下单、撤单、账户同步。</li>
+        <li>独立事件源、事件总线或 Disruptor。</li>
+        <li>多账户执行。</li>
+        <li>把图表行情改成执行循环的输入。</li>
+      </ol>
+      <p>实现时必须先固定、否则验收会对不齐：</p>
+      <ol>
+        <li>停止估值价取哪一个价格。现状模拟盘快照用最后一根开盘价。</li>
+        <li>模拟平仓盈亏是否扣除估算平仓手续费。</li>
+        <li>回测 warmup 区间如何划分。</li>
+        <li>warmup 最后一根的收盘信号，是否在开跑后第一根可交易 bar 的开盘成交。现状模拟盘会成交。</li>
+        <li>单根决策失败时继续还是中止。</li>
+        <li>本地 mock 对改单、撤单的返回语义。当前只有即时成交。</li>
+        <li><code>maxTradeCount</code> 触发时，触发后的那一根是“当前根已处理完”还是“已推进但未决策”。回测现状是后者。</li>
+      </ol>
+      <p>风险：</p>
+      <ol>
+        <li>回测从清仓结果改为停止估值，报告里的期末现金和收益率会变。要同步改报告口径和一致性测试。</li>
+        <li><code>PaperRuntime.replay</code> 目前会 <code>exit()</code> 清仓。测试辅助路径若漏改，会和 live 停止语义再次分叉。</li>
+        <li>断线补齐改为丢弃后，模拟盘可能留下未交易缺口。需要在会话日志里记下被丢弃的时间戳。</li>
+        <li>过早删除 <code>SimulatedBroker.hasNext</code> / <code>next</code> 会让尚未改接的 <code>TradeExecutor</code> 空转。</li>
+        <li><code>KlinePriceProvider</code> 在账本改接后已无引用，可在兼容层删除时一并去掉。</li>
+        <li>README 仍写 <code>SimulatedBroker</code>、<code>PaperBroker</code> 和已不存在的 <code>TradeExecutor.processAndExport</code>。文档要在改接完成后更新，避免按过期入口实现。</li>
+      </ol>
+    </section>
+
+    <section id="s10">
+      <h2>10. 结构图</h2>
+      <div class="diagram">
+        <div class="arch">
+          <div class="arch-row">
+            <div class="flow-node">任务请求</div>
+            <div class="flow-node">历史数据源</div>
+            <div class="flow-node">实时数据源</div>
+            <div class="flow-node">停止</div>
+          </div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node">回测服务或模拟盘服务</div>
+          <p class="arch-note">按 job ID 创建执行器和 Broker；把过滤后的 warmup、交易 bar 和停止交给该任务的执行器</p>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="arch-pair">
+            <div class="flow-node">该任务的执行器</div>
+            <div class="arch-link">下单改单撤单 →<br>← 账户结果</div>
+            <div class="flow-node">该任务的 Broker</div>
+          </div>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-split">
+            <div class="flow-col">
+              <div class="flow-edge">回测或仿真</div>
+              <div class="flow-node">Mock Broker</div>
+            </div>
+            <div class="flow-col">
+              <div class="flow-edge">实盘</div>
+              <div class="flow-node">币安或富途</div>
+            </div>
+          </div>
+          <p class="arch-note">实盘 Broker 把余额、持仓、订单、手续费同步进账本</p>
+          <div class="flow-arrow"><span class="flow-stem"></span></div>
+          <div class="flow-node"><code>AccountLedger</code></div>
+          <p class="arch-note">账本把账户结果交回 Broker，再由 Broker 交给执行器</p>
+        </div>
+      </div>
+    </section>
+
+    <footer>Nethuns · 回测与仿真执行重构 · 实现用设计说明</footer>
+  </article>
+</body>
+</html>
