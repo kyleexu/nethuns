@@ -12,7 +12,7 @@ import java.util.UUID;
 import javax.annotation.PostConstruct;
 import org.springframework.context.annotation.DependsOn;
 import org.springframework.stereotype.Service;
-import com.gantenx.nethuns.MarketData;
+import com.gantenx.nethuns.market.MarketData;
 import com.gantenx.nethuns.backtest.BacktestRequest;
 import com.gantenx.nethuns.backtest.BacktestService;
 import com.gantenx.nethuns.backtest.CompiledStrategy;
@@ -59,6 +59,17 @@ public class IndicatorService {
         seed("sysmacdsignal", "MACD(12,26,9) 信号线", "MACD", null, null, 12, 26, 9, null, "signal");
         seed("sysmacdhist", "MACD(12,26,9) 柱", "MACD", null, null, 12, 26, 9, null, "hist");
         seed("sysatr14", "ATR(14)", "ATR", null, 14, null, null, null, null, null);
+        seed("sysdonchhigh20", "区间最高(20)", "DONCHIAN", null, 20, null, null, null, null, "high");
+        seed("sysdonchlow20", "区间最低(20)", "DONCHIAN", null, 20, null, null, null, null, "low");
+        seed("syskdjk", "KDJ(9,3,3) K", "KDJ", null, 9, 3, 3, null, null, "k");
+        seed("syskdjd", "KDJ(9,3,3) D", "KDJ", null, 9, 3, 3, null, null, "d");
+        seed("syskdjj", "KDJ(9,3,3) J", "KDJ", null, 9, 3, 3, null, null, "j");
+        seed("sysroc12", "变动率(12)", "ROC", null, 12, null, null, null, null, null);
+        seed("syscci20", "CCI(20)", "CCI", null, 20, null, null, null, null, null);
+        seed("sysobv", "OBV", "OBV", null, null, null, null, null, null, null);
+        seed("sysadx14", "ADX(14)", "ADX", null, 14, null, null, null, null, "adx");
+        seed("sysadxplus14", "+DI(14)", "ADX", null, 14, null, null, null, null, "plus");
+        seed("sysadxminus14", "-DI(14)", "ADX", null, 14, null, null, null, null, "minus");
     }
 
     public List<SavedIndicator> list() {
@@ -290,12 +301,28 @@ public class IndicatorService {
         if (seriesId.endsWith(".lower")) {
             return indicator.getName() + " 下轨";
         }
+        if (seriesId.endsWith(".low")) {
+            return indicator.getName() + " 最低";
+        }
+        if (seriesId.endsWith(".d")) {
+            return indicator.getName() + " D";
+        }
+        if (seriesId.endsWith(".j")) {
+            return indicator.getName() + " J";
+        }
+        if (seriesId.endsWith(".plus")) {
+            return indicator.getName() + " +DI";
+        }
+        if (seriesId.endsWith(".minus")) {
+            return indicator.getName() + " -DI";
+        }
         return indicator.getName();
     }
 
     private static boolean overlay(IndicatorSpec output) {
         String type = output.getType() == null ? "" : output.getType().trim().toUpperCase(Locale.ROOT);
-        if ("SMA".equals(type) || "EMA".equals(type) || "BOLL".equals(type) || "BOLLINGER".equals(type)) {
+        if ("SMA".equals(type) || "EMA".equals(type) || "BOLL".equals(type) || "BOLLINGER".equals(type)
+                || "DONCHIAN".equals(type)) {
             return true;
         }
         if ("PRICE".equals(type)) {
@@ -588,13 +615,23 @@ public class IndicatorService {
                 && ("middle".equals(line) || "upper".equals(line) || "lower".equals(line))) {
             return line;
         }
+        if ("DONCHIAN".equals(type) && ("high".equals(line) || "low".equals(line))) {
+            return line;
+        }
+        if ("KDJ".equals(type) && ("k".equals(line) || "d".equals(line) || "j".equals(line))) {
+            return line;
+        }
+        if ("ADX".equals(type) && ("adx".equals(line) || "plus".equals(line) || "minus".equals(line))) {
+            return line;
+        }
         throw new IllegalArgumentException("unsupported indicator line: " + raw);
     }
 
     private static String normalizeType(String raw) {
         String type = raw == null ? "" : raw.trim().toUpperCase(Locale.ROOT);
         if ("RSI".equals(type) || "SMA".equals(type) || "EMA".equals(type) || "MACD".equals(type) || "BOLL".equals(type)
-                || "ATR".equals(type) || "PRICE".equals(type)) {
+                || "ATR".equals(type) || "PRICE".equals(type) || "DONCHIAN".equals(type) || "KDJ".equals(type)
+                || "ROC".equals(type) || "CCI".equals(type) || "OBV".equals(type) || "ADX".equals(type)) {
             return type;
         }
         throw new IllegalArgumentException("unsupported indicator type: " + raw);

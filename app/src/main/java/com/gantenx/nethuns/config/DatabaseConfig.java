@@ -7,8 +7,8 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
-import com.gantenx.nethuns.MarketData;
-import com.gantenx.nethuns.DefaultMarketData;
+import com.gantenx.nethuns.market.MarketData;
+import com.gantenx.nethuns.market.DefaultMarketData;
 import com.zaxxer.hikari.HikariDataSource;
 
 @Configuration

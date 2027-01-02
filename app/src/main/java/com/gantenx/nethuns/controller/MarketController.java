@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import com.gantenx.nethuns.MarketData;
+import com.gantenx.nethuns.market.MarketData;
 import com.gantenx.nethuns.backtest.BacktestService;
 import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.enums.Symbol;

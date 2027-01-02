@@ -1,4 +1,4 @@
-package com.gantenx.nethuns;
+package com.gantenx.nethuns.market;
 
 import java.math.BigDecimal;
 

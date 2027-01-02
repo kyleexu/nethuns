@@ -13,11 +13,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.autoconfigure.web.servlet.MockMvcBuilderCustomizer;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Bean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -26,6 +31,9 @@ import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DateUtils;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
+import com.gantenx.nethuns.market.MarketData;
+import com.gantenx.nethuns.market.QuoteSnapshot;
+import com.gantenx.nethuns.symbol.SymbolCatalog;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.when;
@@ -34,11 +42,47 @@ import static org.mockito.Mockito.when;
 @AutoConfigureMockMvc
 class ApiIntegrationTest {
 
+    private static final Symbol QQQ = new Symbol("QQQUSD", "QQQ", "USD", "FUTU");
+    static final String TEST_TOKEN = "test-access-token";
+
     @Autowired
     private MockMvc mockMvc;
 
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    @Autowired
+    private SymbolCatalog symbols;
+
     @MockBean
     private MarketData marketData;
+
+    @BeforeEach
+    void seedListedSymbol() {
+        Integer count = jdbc.queryForObject("SELECT COUNT(*) FROM symbol WHERE symbol = ?", Integer.class, "QQQUSD");
+        if (count == null || count.intValue() == 0) {
+            jdbc.update(
+                    "INSERT INTO symbol (symbol, base, quote, source, periods, sort_order) VALUES (?,?,?,?,?,?)",
+                    "QQQUSD", "QQQ", "USD", "FUTU", "[\"1m\",\"15m\",\"30m\",\"1h\",\"4h\",\"1d\"]", 0);
+        }
+        symbols.loadFromDatabase();
+        jdbc.update("DELETE FROM auth_token WHERE token = ?", TEST_TOKEN);
+        jdbc.update("INSERT INTO auth_token (token, expires_at) VALUES (?, ?)", TEST_TOKEN,
+                Long.valueOf(System.currentTimeMillis() + 24L * 60L * 60L * 1000L));
+    }
+
+    @org.junit.jupiter.api.AfterEach
+    void removeTestToken() {
+        jdbc.update("DELETE FROM auth_token WHERE token = ?", TEST_TOKEN);
+    }
+
+    @TestConfiguration
+    static class AuthHeaderConfig {
+        @Bean
+        MockMvcBuilderCustomizer authHeader() {
+            return builder -> builder.defaultRequest(get("/").header("Authorization", "Bearer " + TEST_TOKEN));
+        }
+    }
 
     @Test
     void listsSymbolsAndKlines() throws Exception {
@@ -52,8 +96,8 @@ class ApiIntegrationTest {
                 .param("end", "20240110")).andExpect(status().isBadRequest());
         mockMvc.perform(get("/api/klines").param("symbol", "QQQUSD").param("start", "20240101").param("end", "20240110"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.candles", hasSize(greaterThan(0))));
-        when(marketData.getQuote(Symbol.QQQUSD)).thenReturn(
-                new com.gantenx.nethuns.QuoteSnapshot("QQQUSD", "FUTU", DecimalUtils.of("101.5"), DecimalUtils.of(100),
+        when(marketData.getQuote(QQQ)).thenReturn(
+                new QuoteSnapshot("QQQUSD", "FUTU", DecimalUtils.of("101.5"), DecimalUtils.of(100),
                         DecimalUtils.of(102), DecimalUtils.of("99.5"), DecimalUtils.of("100.5"), 1L, false));
         mockMvc.perform(get("/api/quote").param("symbol", "QQQUSD")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.symbol").value("QQQUSD")).andExpect(jsonPath("$.last").value(101.5))
@@ -227,6 +271,7 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$.strategy").value("SMA cross v2"))
                 .andExpect(jsonPath("$.params.strategyId").value(strategyId));
 
+        mockMvc.perform(delete("/api/backtests/" + id)).andExpect(status().isOk());
         mockMvc.perform(delete("/api/strategies/" + strategyId)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(strategyId));
         mockMvc.perform(get("/api/strategies/" + strategyId)).andExpect(status().isNotFound());
@@ -327,7 +372,18 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$[?(@.id=='sysrsi14')].builtin").value(true))
                 .andExpect(jsonPath("$[?(@.id=='sysmacdsignal')].name").value("MACD(12,26,9) 信号线"))
                 .andExpect(jsonPath("$[?(@.id=='sysmacdhist')].line").value("hist"))
-                .andExpect(jsonPath("$[?(@.id=='sysbollupper')].name").value("BOLL(20,2) 上轨"));
+                .andExpect(jsonPath("$[?(@.id=='sysbollupper')].name").value("BOLL(20,2) 上轨"))
+                .andExpect(jsonPath("$[?(@.id=='sysdonchhigh20')].line").value("high"))
+                .andExpect(jsonPath("$[?(@.id=='sysdonchlow20')].name").value("区间最低(20)"))
+                .andExpect(jsonPath("$[?(@.id=='syskdjk')].line").value("k"))
+                .andExpect(jsonPath("$[?(@.id=='syskdjd')].name").value("KDJ(9,3,3) D"))
+                .andExpect(jsonPath("$[?(@.id=='syskdjj')].line").value("j"))
+                .andExpect(jsonPath("$[?(@.id=='sysroc12')].name").value("变动率(12)"))
+                .andExpect(jsonPath("$[?(@.id=='syscci20')].type").value("CCI"))
+                .andExpect(jsonPath("$[?(@.id=='sysobv')].type").value("OBV"))
+                .andExpect(jsonPath("$[?(@.id=='sysadx14')].line").value("adx"))
+                .andExpect(jsonPath("$[?(@.id=='sysadxplus14')].name").value("+DI(14)"))
+                .andExpect(jsonPath("$[?(@.id=='sysadxminus14')].line").value("minus"));
         mockMvc.perform(delete("/api/indicators/syssma20")).andExpect(status().isBadRequest());
         MvcResult created = mockMvc.perform(post("/api/indicators").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"RSI 6\",\"kind\":\"RAW\",\"type\":\"RSI\",\"period\":6}")).andExpect(status().isOk())

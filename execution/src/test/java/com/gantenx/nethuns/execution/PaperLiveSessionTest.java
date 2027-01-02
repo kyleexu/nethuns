@@ -21,6 +21,7 @@ import com.gantenx.nethuns.engine.rule.CrossedUpIndicatorRule;
 
 class PaperLiveSessionTest {
 
+    private static final Symbol QQQ = new Symbol("QQQUSD", "QQQ", "USD", "FUTU");
     private static final long DAY = 24L * 3600 * 1000;
     private static final long T1 = 1_704_067_200_000L;
 
@@ -40,7 +41,7 @@ class PaperLiveSessionTest {
                 .setVerboseLogging(true);
         RuleBasedTradingStrategy strategy = new RuleBasedTradingStrategy("rsi-live", buyRule, sellRule, config);
         PaperRuntime runtime =
-                new PaperRuntime(Symbol.QQQUSD, strategy, config, BrokerFactory.createBarDriven(ExecutionSource.PAPER));
+                new PaperRuntime(QQQ, strategy, config, BrokerFactory.createBarDriven(ExecutionSource.PAPER));
         PaperLiveSession session = new PaperLiveSession(runtime, liveBars, () -> {
             rsi.refresh();
             buyRule.refresh();
@@ -50,7 +51,7 @@ class PaperLiveSessionTest {
         session.warmup();
         int warmedDecisions = runtime.getDecisions().size();
         assertEquals(0, warmedDecisions);
-        assertTrue(DecimalUtils.isZero(runtime.getBroker().snapshot(Symbol.QQQUSD).getQuantity(Symbol.QQQUSD)));
+        assertTrue(DecimalUtils.isZero(runtime.getBroker().snapshot(QQQ).getQuantity(QQQ)));
 
         Map<Long, Candle> sameBars = new LinkedHashMap<>(liveBars);
         assertEquals(0, session.ingest(sameBars));

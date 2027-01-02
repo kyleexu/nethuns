@@ -21,6 +21,8 @@ import com.gantenx.nethuns.execution.ExecutionSource;
 
 class SavedStrategyPaperConsistencyTest {
 
+    private static final Symbol QQQ = new Symbol("QQQUSD", "QQQ", "USD", "FUTU");
+
     @Test
     void savedRuleStrategyMatchesPaperReplay() {
         Map<Long, Candle> klines = risingThenFalling();
@@ -37,12 +39,12 @@ class SavedStrategyPaperConsistencyTest {
         StrategyCompiler.applyRiskAndSize(request, config);
 
         CompiledStrategy backtestCompiled = StrategyCompiler.compile(request, klines, config);
-        TradeExecutor backtest = new TradeExecutor(klines, Symbol.QQQUSD, backtestCompiled.getStrategy(), config,
-                BrokerFactory.createBacktest(Symbol.QQQUSD, klines));
+        TradeExecutor backtest = new TradeExecutor(klines, QQQ, backtestCompiled.getStrategy(), config,
+                BrokerFactory.createBacktest(QQQ, klines));
         backtest.execute();
 
         CompiledStrategy paperCompiled = StrategyCompiler.compile(request, klines, config);
-        PaperRuntime paper = new PaperRuntime(Symbol.QQQUSD, paperCompiled.getStrategy(), config,
+        PaperRuntime paper = new PaperRuntime(QQQ, paperCompiled.getStrategy(), config,
                 BrokerFactory.createBarDriven(ExecutionSource.PAPER));
         PaperResult paperResult = paper.replay(klines);
 

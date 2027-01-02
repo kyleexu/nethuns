@@ -3,7 +3,7 @@ package com.gantenx.nethuns.live;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
-import com.gantenx.nethuns.QuoteSnapshot;
+import com.gantenx.nethuns.market.QuoteSnapshot;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
 

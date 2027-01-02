@@ -7,7 +7,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import org.springframework.stereotype.Service;
-import com.gantenx.nethuns.MarketData;
+import com.gantenx.nethuns.market.MarketData;
 import com.gantenx.nethuns.backtest.BacktestJob;
 import com.gantenx.nethuns.backtest.BacktestJobRepository;
 import com.gantenx.nethuns.backtest.BacktestRequest;
@@ -30,6 +30,7 @@ import com.gantenx.nethuns.engine.model.TradeRecord;
 import com.gantenx.nethuns.fee.FeeTemplate;
 import com.gantenx.nethuns.fee.FeeTemplateService;
 import com.gantenx.nethuns.strategy.StrategyService;
+import com.gantenx.nethuns.symbol.SymbolCatalog;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -41,14 +42,16 @@ public class ReportCatalog {
     private final BacktestJobRepository jobs;
     private final StrategyService strategies;
     private final FeeTemplateService fees;
+    private final SymbolCatalog symbols;
 
     public ReportCatalog(ReportRepository repository, MarketData marketData, BacktestJobRepository jobs,
-            StrategyService strategies, FeeTemplateService fees) {
+            StrategyService strategies, FeeTemplateService fees, SymbolCatalog symbols) {
         this.repository = repository;
         this.marketData = marketData;
         this.jobs = jobs;
         this.strategies = strategies;
         this.fees = fees;
+        this.symbols = symbols;
     }
 
     public String save(String reportId, BacktestRequest request, Period period, CompiledStrategy compiled,
@@ -62,7 +65,7 @@ public class ReportCatalog {
         jobs.ensureRequest(reportId, request);
         List<Long> timestamps = new ArrayList<Long>(klineMap.keySet());
         Collections.sort(timestamps);
-        Symbol symbol = Symbol.valueOf(request.getSymbol());
+        Symbol symbol = symbols.requireMarketSymbol(request.getSymbol());
         Summary summary = ReportPayloadBuilder.buildSummary(symbol, klineMap, timestamps, record);
         long now = System.currentTimeMillis();
         ReportSummary row = new ReportSummary();
@@ -139,8 +142,8 @@ public class ReportCatalog {
             payload.setIndicators(ReportPayloadBuilder.indicatorRows(compiled.getChartIndicators()));
             BigDecimal initial = stored.getInitialBalance() == null ? DecimalUtils.ZERO : stored.getInitialBalance();
             List<Order> orders = ordersFrom(stored.getSymbol(), payload.getOrders());
-            payload.setEquity(ReportPayloadBuilder.equityRows(Symbol.valueOf(stored.getSymbol()), klineMap, orders,
-                    initial));
+            payload.setEquity(ReportPayloadBuilder.equityRows(symbols.requireMarketSymbol(stored.getSymbol()), klineMap,
+                    orders, initial));
             payload.setBuyHoldEquity(ReportPayloadBuilder.buyHoldEquityRows(klineMap, initial));
             payload.setParams(reportParams(request, compiled));
         } catch (RuntimeException e) {
@@ -153,7 +156,7 @@ public class ReportCatalog {
                 || stored.getEndDate() == null) {
             return Collections.emptyMap();
         }
-        Symbol symbol = Symbol.valueOf(stored.getSymbol());
+        Symbol symbol = symbols.requireMarketSymbol(stored.getSymbol());
         Period period = Period.fromDesc(stored.getPeriod());
         return marketData.getKLineMap(symbol, period, BacktestService.parseDate(stored.getStartDate()),
                 BacktestService.parseDate(stored.getEndDate()));
@@ -276,12 +279,12 @@ public class ReportCatalog {
         return params;
     }
 
-    private static List<Order> ordersFrom(String symbolName, List<ReportOrder> rows) {
+    private List<Order> ordersFrom(String symbolName, List<ReportOrder> rows) {
         List<Order> orders = new ArrayList<Order>();
         if (rows == null || symbolName == null) {
             return orders;
         }
-        Symbol symbol = Symbol.valueOf(symbolName);
+        Symbol symbol = symbols.requireMarketSymbol(symbolName);
         long orderId = 1L;
         for (ReportOrder row : rows) {
             if (row.getSide() == null) {

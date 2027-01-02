@@ -22,6 +22,8 @@ import com.gantenx.nethuns.engine.model.TradeRecord;
 
 class ReportPayloadBuilderTest {
 
+    private static final Symbol QQQ = new Symbol("QQQUSD", "QQQ", "USD", "FUTU");
+
     @Test
     void buildIncludesCandlesOrdersSummaryAndIndicators() {
         long t1 = 1_704_067_200_000L;
@@ -35,7 +37,7 @@ class ReportPayloadBuilderTest {
         record.setBalance(DecimalUtils.of(10100));
         record.setFeeCount(DecimalUtils.of(10));
         record.setOrders(Collections.singletonList(
-                new Order(1, Symbol.QQQUSD, Side.BUY, DecimalUtils.of(105), DecimalUtils.of("1.5"), t1)));
+                new Order(1, QQQ, Side.BUY, DecimalUtils.of(105), DecimalUtils.of("1.5"), t1)));
         record.setRecords(Collections.emptyList());
 
         Map<Long, BigDecimal> rsi = new LinkedHashMap<Long, BigDecimal>();
@@ -43,7 +45,7 @@ class ReportPayloadBuilderTest {
         rsi.put(t2, DecimalUtils.of(41));
 
         List<Long> timestamps = new java.util.ArrayList<Long>(klines.keySet());
-        Summary summary = ReportPayloadBuilder.buildSummary(Symbol.QQQUSD, klines, timestamps, record);
+        Summary summary = ReportPayloadBuilder.buildSummary(QQQ, klines, timestamps, record);
         List<ReportOrder> orders = ReportPayloadBuilder.orderRows(record);
         List<IndicatorSeries> indicators = ReportPayloadBuilder
                 .indicatorRows(Collections.singletonMap("RSI", rsi));
@@ -55,7 +57,7 @@ class ReportPayloadBuilderTest {
         assertEquals(0, DecimalUtils.ZERO.compareTo(summary.getWinRate()));
         assertTrue(DecimalUtils.isPositive(summary.getBuyHoldReturnPct()));
         assertTrue(DecimalUtils.ge(summary.getMaxDrawdownPct(), DecimalUtils.ZERO));
-        assertFalse(ReportPayloadBuilder.equityRows(Symbol.QQQUSD, klines, record.getOrders(), DecimalUtils.of(10000))
+        assertFalse(ReportPayloadBuilder.equityRows(QQQ, klines, record.getOrders(), DecimalUtils.of(10000))
                 .isEmpty());
         assertFalse(ReportPayloadBuilder.buyHoldEquityRows(klines, DecimalUtils.of(10000)).isEmpty());
         assertEquals("RSI", indicators.get(0).getName());
@@ -72,6 +74,6 @@ class ReportPayloadBuilderTest {
         assertTrue(ReportPayloadBuilder.indicatorRows(Collections.<String, Map<Long, BigDecimal>>emptyMap()).isEmpty());
         assertFalse(ReportPayloadBuilder.buyHoldEquityRows(klines, DecimalUtils.of(10000)).isEmpty());
         assertFalse(ReportPayloadBuilder
-                .equityRows(Symbol.QQQUSD, klines, Collections.<Order>emptyList(), DecimalUtils.of(10000)).isEmpty());
+                .equityRows(QQQ, klines, Collections.<Order>emptyList(), DecimalUtils.of(10000)).isEmpty());
     }
 }

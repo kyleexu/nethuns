@@ -1,79 +1,86 @@
 package com.gantenx.nethuns.commons.enums;
 
-import static com.gantenx.nethuns.commons.enums.Currency.*;
-import static com.gantenx.nethuns.commons.enums.From.BINANCE;
-import static com.gantenx.nethuns.commons.enums.From.FUTU;
+import java.util.Locale;
+import java.util.Objects;
 
-public enum Symbol {
-    QQQUSD(QQQ, USD, FUTU, "US.QQQ"),
-    TQQQUSD(TQQQ, USD, FUTU, "US.TQQQ"),
-    SQQQUSD(SQQQ, USD, FUTU, "US.SQQQ"),
-    SPYUSD(SPY, USD, FUTU, "US.SPY"),
-    AAPLUSD(AAPL, USD, FUTU, "US.AAPL"),
-    MSFTUSD(MSFT, USD, FUTU, "US.MSFT"),
-    NVDAUSD(NVDA, USD, FUTU, "US.NVDA"),
-    TSLAUSD(TSLA, USD, FUTU, "US.TSLA"),
-    AMZNUSD(AMZN, USD, FUTU, "US.AMZN"),
-    GOOGLUSD(GOOGL, USD, FUTU, "US.GOOGL"),
-    METAUSD(META, USD, FUTU, "US.META"),
-    HK00700HKD(HK00700, HKD, FUTU, "HK.00700"),
-    HK09988HKD(HK09988, HKD, FUTU, "HK.09988"),
-    HK03690HKD(HK03690, HKD, FUTU, "HK.03690"),
-    HK01810HKD(HK01810, HKD, FUTU, "HK.01810"),
-    HK00005HKD(HK00005, HKD, FUTU, "HK.00005"),
-    HK00941HKD(HK00941, HKD, FUTU, "HK.00941"),
-    HK01299HKD(HK01299, HKD, FUTU, "HK.01299"),
-    HK02318HKD(HK02318, HKD, FUTU, "HK.02318"),
-    HK02800HKD(HK02800, HKD, FUTU, "HK.02800"),
-    BTCUSDT(BTC, USDT, BINANCE, null),
-    ETHUSDT(ETH, USDT, BINANCE, null),
-    DOGEUSDT(DOGE, USDT, BINANCE, null),
-    PEPEUSDT(PEPE, USDT, BINANCE, null),
-    SOLUSDT(SOL, USDT, BINANCE, null),
-    BNBUSDT(BNB, USDT, BINANCE, null),
-    XRPUSDT(XRP, USDT, BINANCE, null),
-    ADAUSDT(ADA, USDT, BINANCE, null),
-    AVAXUSDT(AVAX, USDT, BINANCE, null),
-    LINKUSDT(LINK, USDT, BINANCE, null),
-    DOTUSDT(DOT, USDT, BINANCE, null),
-    LTCUSDT(LTC, USDT, BINANCE, null),
-    UNIUSDT(UNI, USDT, BINANCE, null),
-    ATOMUSDT(ATOM, USDT, BINANCE, null),
-    NEARUSDT(NEAR, USDT, BINANCE, null);
+/**
+ * A listed instrument. Instances are built from database rows, not from a fixed enum.
+ */
+public final class Symbol {
 
-    private final Currency base;
-    private final Currency quote;
+    private final String name;
+    private final String base;
+    private final String quote;
     private final From from;
     private final String path;
 
-    Symbol(Currency base, Currency quote, From from, String path) {
-        this.base = base;
-        this.quote = quote;
-        this.from = from;
-        if (from.equals(BINANCE)) {
-            this.path = this.getBinanceSymbol();
-        } else {
-            this.path = path;
-        }
+    public Symbol(String name, String base, String quote, String source) {
+        this.name = require(name, "symbol").toUpperCase(Locale.ROOT);
+        this.base = require(base, "base").toUpperCase(Locale.ROOT);
+        this.quote = require(quote, "quote").toUpperCase(Locale.ROOT);
+        this.from = From.valueOf(require(source, "source").toUpperCase(Locale.ROOT));
+        this.path = pathOf(this.base, this.quote, this.from);
     }
 
-    public Currency getBase() {
+    public String name() {
+        return name;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public String getBase() {
         return base;
+    }
+
+    public String getQuote() {
+        return quote;
     }
 
     public From getFrom() {
         return from;
     }
 
-    public Currency getQuote() {
-        return quote;
-    }
-
-    private String getBinanceSymbol() {
-        return base.getUpperName() + quote.getUpperName();
-    }
-
     public String getPath() {
         return path;
+    }
+
+    @Override
+    public boolean equals(Object other) {
+        if (this == other) {
+            return true;
+        }
+        if (!(other instanceof Symbol)) {
+            return false;
+        }
+        return name.equals(((Symbol) other).name);
+    }
+
+    @Override
+    public int hashCode() {
+        return name.hashCode();
+    }
+
+    @Override
+    public String toString() {
+        return name;
+    }
+
+    static String pathOf(String base, String quote, From from) {
+        if (from == From.BINANCE) {
+            return base + quote;
+        }
+        if (base.startsWith("HK") && base.length() > 2) {
+            return "HK." + base.substring(2);
+        }
+        return "US." + base;
+    }
+
+    private static String require(String raw, String label) {
+        if (raw == null || raw.trim().isEmpty()) {
+            throw new IllegalArgumentException(label + " is required");
+        }
+        return raw.trim();
     }
 }

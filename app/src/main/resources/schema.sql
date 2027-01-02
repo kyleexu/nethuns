@@ -143,3 +143,10 @@ CREATE TABLE IF NOT EXISTS fee_template (
   created_at BIGINT,
   updated_at BIGINT
 );
+
+CREATE TABLE IF NOT EXISTS auth_token (
+  token TEXT PRIMARY KEY,
+  expires_at BIGINT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS auth_token_expires_at ON auth_token (expires_at);

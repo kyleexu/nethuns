@@ -44,8 +44,20 @@ public abstract class ReconnectingSocket {
         if (current != null) {
             current.close(1000, "stop");
         }
-        if (worker != null) {
-            worker.interrupt();
+        Thread currentWorker = worker;
+        if (currentWorker != null) {
+            currentWorker.interrupt();
+            if (currentWorker != Thread.currentThread()) {
+                try {
+                    currentWorker.join(5000L);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                if (currentWorker.isAlive()) {
+                    log.warn("{} worker did not stop", name);
+                }
+            }
+            worker = null;
         }
     }
 

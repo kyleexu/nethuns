@@ -4,6 +4,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import com.gantenx.nethuns.auth.AuthNotConfiguredException;
+import com.gantenx.nethuns.auth.UnauthorizedException;
 import com.gantenx.nethuns.fee.FeeTemplateNotFoundException;
 import com.gantenx.nethuns.indicator.IndicatorNotFoundException;
 import com.gantenx.nethuns.paper.PaperSessionNotFoundException;
@@ -40,6 +42,18 @@ public class ApiExceptionHandler {
     @ExceptionHandler(FeeTemplateNotFoundException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
     public ErrorBody feeTemplateNotFound(FeeTemplateNotFoundException exception) {
+        return ErrorBody.of(exception.getMessage());
+    }
+
+    @ExceptionHandler(UnauthorizedException.class)
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    public ErrorBody unauthorized(UnauthorizedException exception) {
+        return ErrorBody.of(exception.getMessage());
+    }
+
+    @ExceptionHandler(AuthNotConfiguredException.class)
+    @ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
+    public ErrorBody authNotConfigured(AuthNotConfiguredException exception) {
         return ErrorBody.of(exception.getMessage());
     }
 

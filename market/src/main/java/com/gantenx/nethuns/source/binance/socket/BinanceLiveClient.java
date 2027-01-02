@@ -3,10 +3,11 @@ package com.gantenx.nethuns.source.binance.socket;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
-import com.gantenx.nethuns.QuoteSnapshot;
+import com.gantenx.nethuns.market.QuoteSnapshot;
 import com.gantenx.nethuns.commons.enums.From;
 import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.enums.Symbol;
+import com.gantenx.nethuns.commons.enums.SymbolRegistry;
 import com.gantenx.nethuns.live.LiveMarketHub;
 import com.gantenx.nethuns.live.LiveMarketParser;
 import com.gantenx.nethuns.live.ReconnectingSocket;
@@ -59,7 +60,7 @@ public class BinanceLiveClient extends ReconnectingSocket {
 
     static String streams() {
         List<String> parts = new ArrayList<String>();
-        for (Symbol symbol : Symbol.values()) {
+        for (Symbol symbol : SymbolRegistry.all()) {
             if (symbol.getFrom() != From.BINANCE) {
                 continue;
             }

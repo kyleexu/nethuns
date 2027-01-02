@@ -13,8 +13,9 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.annotation.PostConstruct;
 import javax.annotation.PreDestroy;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import com.gantenx.nethuns.MarketData;
+import com.gantenx.nethuns.market.MarketData;
 import com.gantenx.nethuns.backtest.BacktestRequest;
 import com.gantenx.nethuns.backtest.CompiledStrategy;
 import com.gantenx.nethuns.backtest.StrategyCompiler;
@@ -62,19 +63,24 @@ public class PaperSessionService {
     private final StrategyService strategies;
     private final FeeTemplateService fees;
     private final ConcurrentHashMap<String, LivePaper> live = new ConcurrentHashMap<String, LivePaper>();
+    private final boolean restoreOnStart;
 
     public PaperSessionService(MarketData marketData, PaperSessionRepository repository, SymbolCatalog symbols,
-            StrategyService strategies, FeeTemplateService fees) {
+            StrategyService strategies, FeeTemplateService fees,
+            @Value("${nethuns.paper.restore:true}") boolean restoreOnStart) {
         this.marketData = marketData;
         this.repository = repository;
         this.symbols = symbols;
         this.strategies = strategies;
         this.fees = fees;
+        this.restoreOnStart = restoreOnStart;
     }
 
     @PostConstruct
     public void restore() {
-        repository.markStopped();
+        if (restoreOnStart) {
+            repository.markStopped();
+        }
     }
 
     public synchronized PaperSession start(String rawSymbol, String rawStrategyId, Long rawPollSeconds) {
@@ -93,7 +99,7 @@ public class PaperSessionService {
             throw new IllegalArgumentException("strategyId is required");
         }
         SavedStrategy saved = strategies.get(rawStrategyId.trim());
-        ListedSymbol listed = rawSymbol == null || rawSymbol.trim().isEmpty() ? symbols.require("QQQUSD")
+        ListedSymbol listed = rawSymbol == null || rawSymbol.trim().isEmpty() ? firstListedSymbol()
                 : symbols.require(rawSymbol);
         Symbol symbol = symbols.requireMarketSymbol(listed.getSymbol());
         Period period = symbols.requirePeriod(symbol.name(), rawPeriod);
@@ -541,6 +547,14 @@ public class PaperSessionService {
             rows.add(row);
         }
         return rows;
+    }
+
+    private ListedSymbol firstListedSymbol() {
+        List<ListedSymbol> listed = symbols.list();
+        if (listed.isEmpty()) {
+            throw new IllegalArgumentException("symbol is required");
+        }
+        return listed.get(0);
     }
 
     @PreDestroy

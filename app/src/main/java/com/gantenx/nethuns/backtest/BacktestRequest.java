@@ -6,7 +6,7 @@ import com.gantenx.nethuns.commons.utils.DecimalUtils;
 
 public class BacktestRequest {
 
-    private String symbol = "QQQUSD";
+    private String symbol;
     private String startDate = "20240101";
     private String endDate = "20241001";
     private String period = "1d";

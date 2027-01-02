@@ -1,9 +1,10 @@
 package com.gantenx.nethuns.live;
 
 import java.math.BigDecimal;
-import com.gantenx.nethuns.QuoteSnapshot;
+import com.gantenx.nethuns.market.QuoteSnapshot;
 import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.enums.Symbol;
+import com.gantenx.nethuns.commons.enums.SymbolRegistry;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DateUtils;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
@@ -110,12 +111,7 @@ public final class LiveMarketParser {
             return null;
         }
         String raw = path.trim();
-        for (Symbol symbol : Symbol.values()) {
-            if (raw.equalsIgnoreCase(symbol.getPath()) || raw.equalsIgnoreCase(symbol.name())) {
-                return symbol;
-            }
-        }
-        return null;
+        return SymbolRegistry.findByPathOrName(raw);
     }
 
     public static Period periodFromBinance(String interval) {

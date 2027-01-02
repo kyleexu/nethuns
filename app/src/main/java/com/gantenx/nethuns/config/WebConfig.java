@@ -23,7 +23,7 @@ public class WebConfig implements WebMvcConfigurer {
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS").allowedHeaders("*");
     }
 
-    static String[] splitOrigins(String raw) {
+    public static String[] splitOrigins(String raw) {
         List<String> origins = new ArrayList<String>();
         if (raw != null) {
             String[] parts = raw.split(",");

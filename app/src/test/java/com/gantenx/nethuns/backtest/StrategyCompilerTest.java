@@ -22,6 +22,8 @@ import com.gantenx.nethuns.engine.model.Position;
 
 class StrategyCompilerTest {
 
+    private static final Symbol QQQ = new Symbol("QQQUSD", "QQQ", "USD", "FUTU");
+
     @Test
     void defaultRequestKeepsRsiCrossRules() {
         CompiledStrategy compiled = StrategyCompiler.compile(new BacktestRequest(), fallingKlines(),
@@ -56,6 +58,46 @@ class StrategyCompilerTest {
     }
 
     @Test
+    void compilesSplitRawIndicatorLines() {
+        BacktestRequest request = new BacktestRequest();
+        request.setStrategy("RULES");
+        List<IndicatorSpec> indicators = new ArrayList<IndicatorSpec>();
+        indicators.add(line("rangeHigh", "DONCHIAN", 5, "high"));
+        indicators.add(line("rangeLow", "DONCHIAN", 5, "low"));
+        indicators.add(line("k", "KDJ", 5, "k"));
+        indicators.add(line("d", "KDJ", 5, "d"));
+        indicators.add(line("j", "KDJ", 5, "j"));
+        indicators.add(indicator("roc", "ROC", 3));
+        indicators.add(indicator("cci", "CCI", 5));
+        IndicatorSpec obv = new IndicatorSpec();
+        obv.setId("obv");
+        obv.setType("OBV");
+        indicators.add(obv);
+        indicators.add(line("adx", "ADX", 5, "adx"));
+        indicators.add(line("plus", "ADX", 5, "plus"));
+        indicators.add(line("minus", "ADX", 5, "minus"));
+        request.setIndicators(indicators);
+        request.setEntry(rule("gt", "rangeHigh", "rangeLow"));
+        request.setExit(rule("lt", "k", 20));
+
+        CompiledStrategy compiled = StrategyCompiler.compile(request, oscillatingKlines(), ExecutorConfig.defaultConfig());
+        assertTrue(compiled.getChartIndicators().containsKey("DONCHIAN high · rangeHigh"));
+        assertTrue(compiled.getChartIndicators().containsKey("DONCHIAN low · rangeLow"));
+        assertTrue(compiled.getChartIndicators().containsKey("KDJ K · k"));
+        assertTrue(compiled.getChartIndicators().containsKey("KDJ D · d"));
+        assertTrue(compiled.getChartIndicators().containsKey("KDJ J · j"));
+        assertTrue(compiled.getChartIndicators().containsKey("ROC 3 · roc"));
+        assertTrue(compiled.getChartIndicators().containsKey("CCI 5 · cci"));
+        assertTrue(compiled.getChartIndicators().containsKey("OBV · obv"));
+        assertTrue(compiled.getChartIndicators().containsKey("ADX · adx"));
+        assertTrue(compiled.getChartIndicators().containsKey("ADX +DI · plus"));
+        assertTrue(compiled.getChartIndicators().containsKey("ADX -DI · minus"));
+        assertFalse(compiled.getChartIndicators().get("DONCHIAN high · rangeHigh").isEmpty());
+        assertFalse(compiled.getChartIndicators().get("KDJ K · k").isEmpty());
+        assertFalse(compiled.getChartIndicators().get("ADX · adx").isEmpty());
+    }
+
+    @Test
     void compilesSmaCrossRules() {
         BacktestRequest request = new BacktestRequest();
         request.setStrategy("RULES");
@@ -86,9 +128,9 @@ class StrategyCompilerTest {
         for (int i = 0; i < times.length; i++) {
             BigDecimal close = klines.get(times[i]).getClose();
             TradingDecision decision = compiled.getStrategy().decide(
-                    new AccountSnapshot(DecimalUtils.of(10000), Symbol.QQQUSD, DecimalUtils.ZERO, close,
+                    new AccountSnapshot(DecimalUtils.of(10000), QQQ, DecimalUtils.ZERO, close,
                             Collections.<Position>emptyList()),
-                    Symbol.QQQUSD, times[i]);
+                    QQQ, times[i]);
             if (shouldBuy[i]) {
                 assertTrue(decision.isBuy());
             } else {
@@ -124,6 +166,16 @@ class StrategyCompilerTest {
         spec.setType(type);
         spec.setPeriod(period);
         spec.setSource("close");
+        return spec;
+    }
+
+    private static IndicatorSpec line(String id, String type, int period, String output) {
+        IndicatorSpec spec = indicator(id, type, period);
+        spec.setLine(output);
+        if ("KDJ".equals(type)) {
+            spec.setFast(3);
+            spec.setSlow(3);
+        }
         return spec;
     }
 

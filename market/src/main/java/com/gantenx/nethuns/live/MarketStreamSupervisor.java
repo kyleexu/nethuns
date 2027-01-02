@@ -38,6 +38,16 @@ public final class MarketStreamSupervisor {
         futu.stop();
     }
 
+    public synchronized void reload() {
+        if (!started) {
+            return;
+        }
+        binance.stop();
+        futu.stop();
+        binance.start();
+        futu.start();
+    }
+
     public void watchKline(Symbol symbol, Period period) {
         if (symbol != null && symbol.getFrom() == From.FUTU) {
             futu.watchKline(symbol, period);

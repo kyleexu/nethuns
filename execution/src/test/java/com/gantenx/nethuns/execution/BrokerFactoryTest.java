@@ -18,13 +18,15 @@ import com.gantenx.nethuns.execution.paper.PaperBroker;
 class BrokerFactoryTest {
 
     private static final long T1 = 1_704_067_200_000L;
+    private static final Symbol QQQ = new Symbol("QQQUSD", "QQQ", "USD", "FUTU");
+    private static final Symbol BTC = new Symbol("BTCUSDT", "BTC", "USDT", "BINANCE");
 
     @Test
     void createsConfiguredExecutionSources() {
         Map<Long, Candle> klines = new LinkedHashMap<>();
         klines.put(T1, new Candle(T1, 10L, 10L, 10L, 10L, 1L));
 
-        assertTrue(BrokerFactory.createBacktest(Symbol.QQQUSD, klines) instanceof SimulatedBroker);
+        assertTrue(BrokerFactory.createBacktest(QQQ, klines) instanceof SimulatedBroker);
         assertTrue(BrokerFactory.createBarDriven(ExecutionSource.PAPER) instanceof PaperBroker);
         assertTrue(BrokerFactory.createBarDriven(ExecutionSource.BINANCE) instanceof BinanceBroker);
         assertTrue(BrokerFactory.createBarDriven(ExecutionSource.FUTU) instanceof FutuBroker);
@@ -38,9 +40,9 @@ class BrokerFactoryTest {
         Candle candle = new Candle(T1, 10L, 10L, 10L, 10L, 1L);
 
         UnsupportedOperationException binanceError = assertThrows(UnsupportedOperationException.class,
-                () -> binance.advance(Symbol.BTCUSDT, candle));
+                () -> binance.advance(BTC, candle));
         UnsupportedOperationException futuError =
-                assertThrows(UnsupportedOperationException.class, () -> futu.buy(Symbol.QQQUSD, Proportion.PROPORTION_OF_100));
+                assertThrows(UnsupportedOperationException.class, () -> futu.buy(QQQ, Proportion.PROPORTION_OF_100));
 
         assertTrue(binanceError.getMessage().contains("not implemented"));
         assertTrue(futuError.getMessage().contains("not implemented"));

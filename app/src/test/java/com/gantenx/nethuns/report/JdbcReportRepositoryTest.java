@@ -25,6 +25,7 @@ import com.gantenx.nethuns.paper.PaperSessionRepository;
 class JdbcReportRepositoryTest {
 
     private static final long NOW = 1_798_680_000_000L;
+    private static final Symbol QQQ = new Symbol("QQQUSD", "QQQ", "USD", "FUTU");
 
     private DataSource dataSource;
     private JdbcTemplate jdbc;
@@ -78,11 +79,10 @@ class JdbcReportRepositoryTest {
         order.setFee(DecimalUtils.of("0.021"));
         repository.save(summary, Collections.singletonList(order), Collections.<ReportTrade>emptyList());
 
-        assertEquals(1, repository.list().size());
-        assertEquals(NOW, repository.list().get(0).getModifiedAt());
+        assertEquals(NOW, repository.find("abc").getModifiedAt());
         assertEquals("均线交叉", repository.find("abc").getStrategy());
         assertEquals("s1", repository.find("abc").getStrategyId());
-        assertEquals("1d", repository.list().get(0).getPeriod());
+        assertEquals("1d", repository.find("abc").getPeriod());
         assertNull(repository.find("missing"));
         assertTrue(DecimalUtils.eq(DecimalUtils.of("19.5"), repository.find("abc").getBuyHoldReturnPct()));
         BacktestReport payload = repository.load("abc");
@@ -109,9 +109,8 @@ class JdbcReportRepositoryTest {
         summary.setReturnPct(null);
         summary.setTradeCount(null);
         repository.save(summary, Collections.<ReportOrder>emptyList(), Collections.<ReportTrade>emptyList());
-        assertEquals(1, repository.list().size());
-        assertNull(repository.list().get(0).getReturnPct());
-        assertNull(repository.list().get(0).getTradeCount());
+        assertNull(repository.find("abc").getReturnPct());
+        assertNull(repository.find("abc").getTradeCount());
         assertEquals("BTCUSDT", repository.load("abc").getSymbol());
         repository.delete("abc");
         assertNull(repository.find("abc"));
@@ -123,36 +122,37 @@ class JdbcReportRepositoryTest {
         PaperSessionRepository repository = new PaperSessionRepository(jdbc);
         PaperSession first = paper("p1", "1d", DecimalUtils.of(10000), DecimalUtils.ZERO, DecimalUtils.of(50),
                 Collections.singletonList(
-                        new Order(1L, Symbol.QQQUSD, Side.BUY, DecimalUtils.of("436.78"), DecimalUtils.of("2.5"), NOW)),
+                        new Order(1L, QQQ, Side.BUY, DecimalUtils.of("436.78"), DecimalUtils.of("2.5"), NOW)),
                 Collections.<Trade>emptyList());
         repository.saveSnapshot(first, Collections.singletonList(
-                new Order(1L, Symbol.QQQUSD, Side.BUY, DecimalUtils.of("436.78"), DecimalUtils.of("2.5"), NOW)),
+                new Order(1L, QQQ, Side.BUY, DecimalUtils.of("436.78"), DecimalUtils.of("2.5"), NOW)),
                 Collections.<Trade>emptyList());
         PaperSession updated = paper("p1", "1h", DecimalUtils.of("9000.5"), DecimalUtils.of("2.5"), DecimalUtils.of(25),
                 Collections.singletonList(
-                        new Order(1L, Symbol.QQQUSD, Side.BUY, DecimalUtils.of("436.78"), DecimalUtils.of("2.5"), NOW)),
+                        new Order(1L, QQQ, Side.BUY, DecimalUtils.of("436.78"), DecimalUtils.of("2.5"), NOW)),
                 Collections.<Trade>emptyList());
         repository.saveSnapshot(updated, Collections.singletonList(
-                new Order(1L, Symbol.QQQUSD, Side.BUY, DecimalUtils.of("436.78"), DecimalUtils.of("2.5"), NOW)),
+                new Order(1L, QQQ, Side.BUY, DecimalUtils.of("436.78"), DecimalUtils.of("2.5"), NOW)),
                 Collections.<Trade>emptyList());
         PaperSession other = paper("p2", "1d", DecimalUtils.of(8000), DecimalUtils.ONE, DecimalUtils.of(100),
                 Collections.singletonList(
-                        new Order(1L, Symbol.QQQUSD, Side.SELL, DecimalUtils.of(440), DecimalUtils.ONE, NOW)),
+                        new Order(1L, QQQ, Side.SELL, DecimalUtils.of(440), DecimalUtils.ONE, NOW)),
                 Collections.<Trade>emptyList());
         other.setInitialBalance(DecimalUtils.of(20000));
         other.setStrategyId("s2");
         repository.saveSnapshot(other, Collections.singletonList(
-                new Order(1L, Symbol.QQQUSD, Side.SELL, DecimalUtils.of(440), DecimalUtils.ONE, NOW)),
+                new Order(1L, QQQ, Side.SELL, DecimalUtils.of(440), DecimalUtils.ONE, NOW)),
                 Collections.<Trade>emptyList());
         assertNull(repository.load("p1").getEndedAt());
-        repository.markStopped();
+        repository.markStopped("p1");
+        repository.markStopped("p2");
 
         PaperSession session = repository.load("p1");
         assertEquals("STOPPED", session.getStatus());
         assertNotNull(session.getEndedAt());
         assertEquals("s1", session.getStrategyId());
         assertEquals("1h", session.getPeriod());
-        assertEquals(2, repository.list().size());
+        assertNotNull(repository.load("p2"));
         assertEquals("均线交叉", session.getStrategyName());
         assertTrue(DecimalUtils.eq(DecimalUtils.of("9000.5"), session.getBalance()));
         assertNull(session.getAddPct());
@@ -170,7 +170,7 @@ class JdbcReportRepositoryTest {
         PaperSession session = new PaperSession();
         session.setId(id);
         session.setStatus("RUNNING");
-        session.setSymbol(Symbol.QQQUSD.name());
+        session.setSymbol(QQQ.name());
         session.setStrategyId("s1");
         session.setPeriod(period);
         session.setPollSeconds(60L);
@@ -191,12 +191,12 @@ class JdbcReportRepositoryTest {
     }
 
     private void clean() {
-        jdbc.update("DELETE FROM backtest_trade");
-        jdbc.update("DELETE FROM backtest_order");
-        jdbc.update("DELETE FROM backtest_job");
-        jdbc.update("DELETE FROM paper_trade");
-        jdbc.update("DELETE FROM paper_order");
-        jdbc.update("DELETE FROM paper_job");
+        jdbc.update("DELETE FROM backtest_trade WHERE job_id IN ('abc','def')");
+        jdbc.update("DELETE FROM backtest_order WHERE job_id IN ('abc','def')");
+        jdbc.update("DELETE FROM backtest_job WHERE id IN ('abc','def')");
+        jdbc.update("DELETE FROM paper_trade WHERE job_id IN ('p1','p2')");
+        jdbc.update("DELETE FROM paper_order WHERE job_id IN ('p1','p2')");
+        jdbc.update("DELETE FROM paper_job WHERE id IN ('p1','p2')");
         jdbc.update("DELETE FROM strategy WHERE id IN ('s1','s2')");
     }
 }

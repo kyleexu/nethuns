@@ -17,13 +17,15 @@ import com.gantenx.nethuns.engine.rule.Rule;
 
 class RuleBasedTradingStrategyTest {
 
+    private static final Symbol QQQ = new Symbol("QQQUSD", "QQQ", "USD", "FUTU");
+
     @Test
     void sellsBeforeCheckingAddOnBuys() {
         ExecutorConfig config = ExecutorConfig.defaultConfig().setDefaultBuyProportion(Proportion.PROPORTION_OF_50)
                 .setDefaultSellProportion(Proportion.PROPORTION_OF_50);
         RuleBasedTradingStrategy strategy =
                 new RuleBasedTradingStrategy(always(true), always(true), config);
-        TradingDecision decision = strategy.decide(holding(10, 100, 100), Symbol.QQQUSD, 1L);
+        TradingDecision decision = strategy.decide(holding(10, 100, 100), QQQ, 1L);
         assertTrue(decision.isSell());
         assertEquals(Proportion.PROPORTION_OF_50, decision.getProportion());
     }
@@ -33,11 +35,11 @@ class RuleBasedTradingStrategyTest {
         ExecutorConfig config = ExecutorConfig.defaultConfig().setDefaultBuyProportion(Proportion.PROPORTION_OF_50)
                 .setMaxPositionPercentage(DecimalUtils.of(100));
         RuleBasedTradingStrategy strategy = new RuleBasedTradingStrategy(always(true), always(false), config);
-        TradingDecision first = strategy.decide(flat(10000, 100), Symbol.QQQUSD, 1L);
+        TradingDecision first = strategy.decide(flat(10000, 100), QQQ, 1L);
         assertTrue(first.isBuy());
         assertEquals(Proportion.PROPORTION_OF_50, first.getProportion());
 
-        TradingDecision second = strategy.decide(holding(50, 100, 5000), Symbol.QQQUSD, 2L);
+        TradingDecision second = strategy.decide(holding(50, 100, 5000), QQQ, 2L);
         assertTrue(second.isBuy());
         assertEquals(Proportion.PROPORTION_OF_50, second.getProportion());
     }
@@ -47,11 +49,11 @@ class RuleBasedTradingStrategyTest {
         ExecutorConfig config = ExecutorConfig.defaultConfig().setDefaultBuyProportion(Proportion.PROPORTION_OF_50)
                 .setDefaultAddProportion(Proportion.PROPORTION_OF_25).setMaxPositionPercentage(DecimalUtils.of(100));
         RuleBasedTradingStrategy strategy = new RuleBasedTradingStrategy(always(true), always(false), config);
-        TradingDecision first = strategy.decide(flat(10000, 100), Symbol.QQQUSD, 1L);
+        TradingDecision first = strategy.decide(flat(10000, 100), QQQ, 1L);
         assertTrue(first.isBuy());
         assertEquals(Proportion.PROPORTION_OF_50, first.getProportion());
 
-        TradingDecision second = strategy.decide(holding(50, 100, 5000), Symbol.QQQUSD, 2L);
+        TradingDecision second = strategy.decide(holding(50, 100, 5000), QQQ, 2L);
         assertTrue(second.isBuy());
         assertEquals(Proportion.PROPORTION_OF_25, second.getProportion());
     }
@@ -60,9 +62,9 @@ class RuleBasedTradingStrategyTest {
     void trailingStopSellsAllAfterDrawdownFromPeak() {
         ExecutorConfig config = ExecutorConfig.defaultConfig().setTrailStopPercentage(DecimalUtils.of(10));
         RuleBasedTradingStrategy strategy = new RuleBasedTradingStrategy(always(false), always(false), config);
-        strategy.decide(holding(10, 100, 0), Symbol.QQQUSD, 1L);
-        strategy.decide(holding(10, 120, 0), Symbol.QQQUSD, 2L);
-        TradingDecision decision = strategy.decide(holding(10, 107, 0), Symbol.QQQUSD, 3L);
+        strategy.decide(holding(10, 100, 0), QQQ, 1L);
+        strategy.decide(holding(10, 120, 0), QQQ, 2L);
+        TradingDecision decision = strategy.decide(holding(10, 107, 0), QQQ, 3L);
         assertTrue(decision.isSell());
         assertEquals(Proportion.PROPORTION_OF_100, decision.getProportion());
     }
@@ -77,14 +79,14 @@ class RuleBasedTradingStrategyTest {
     }
 
     private static AccountSnapshot flat(long cash, long price) {
-        return new AccountSnapshot(DecimalUtils.of(cash), Symbol.QQQUSD, DecimalUtils.ZERO, DecimalUtils.of(price),
+        return new AccountSnapshot(DecimalUtils.of(cash), QQQ, DecimalUtils.ZERO, DecimalUtils.of(price),
                 Collections.<Position>emptyList());
     }
 
     private static AccountSnapshot holding(long quantity, long price, long cash) {
         BigDecimal qty = DecimalUtils.of(quantity);
         BigDecimal px = DecimalUtils.of(price);
-        Position position = new Position(Symbol.QQQUSD, 1L, px, qty, 1L);
-        return new AccountSnapshot(DecimalUtils.of(cash), Symbol.QQQUSD, qty, px, Collections.singletonList(position));
+        Position position = new Position(QQQ, 1L, px, qty, 1L);
+        return new AccountSnapshot(DecimalUtils.of(cash), QQQ, qty, px, Collections.singletonList(position));
     }
 }

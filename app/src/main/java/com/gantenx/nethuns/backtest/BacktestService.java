@@ -1,13 +1,14 @@
 package com.gantenx.nethuns.backtest;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import javax.annotation.PreDestroy;
 import org.springframework.stereotype.Service;
-import com.gantenx.nethuns.MarketData;
+import com.gantenx.nethuns.market.MarketData;
 import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.model.Candle;
@@ -127,7 +128,7 @@ public class BacktestService {
             request = new BacktestRequest();
         }
         if (request.getSymbol() == null || request.getSymbol().trim().isEmpty()) {
-            request.setSymbol("QQQUSD");
+            request.setSymbol(firstListedSymbol());
         }
         if (request.getStartDate() == null || request.getStartDate().trim().isEmpty()) {
             request.setStartDate("20240101");
@@ -160,6 +161,14 @@ public class BacktestService {
         request.setFeeValue(template.getFeeValue());
         fees.tradingConfig(request.getInitialBalance(), request.getFeeMode(), request.getFeeValue());
         return request;
+    }
+
+    private String firstListedSymbol() {
+        List<ListedSymbol> listed = symbols.list();
+        if (listed.isEmpty()) {
+            throw new IllegalArgumentException("symbol is required");
+        }
+        return listed.get(0).getSymbol();
     }
 
     private TradingConfig tradingConfig(BacktestRequest request) {

@@ -2,12 +2,24 @@ package com.gantenx.nethuns.live;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import java.util.Arrays;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import com.gantenx.nethuns.QuoteSnapshot;
+import com.gantenx.nethuns.market.QuoteSnapshot;
+import com.gantenx.nethuns.commons.enums.Symbol;
+import com.gantenx.nethuns.commons.enums.SymbolRegistry;
 import com.gantenx.nethuns.commons.utils.DateUtils;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
 
 class LiveMarketParserTest {
+
+    @BeforeEach
+    void loadListedSymbols() {
+        SymbolRegistry.replaceAll(Arrays.asList(
+                new Symbol("QQQUSD", "QQQ", "USD", "FUTU"),
+                new Symbol("HK00700HKD", "HK00700", "HKD", "FUTU"),
+                new Symbol("BTCUSDT", "BTC", "USDT", "BINANCE")));
+    }
 
     @Test
     void parsesBinanceTickerAndKline() {

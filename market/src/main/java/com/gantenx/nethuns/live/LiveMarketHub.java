@@ -2,7 +2,7 @@ package com.gantenx.nethuns.live;
 
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
-import com.gantenx.nethuns.QuoteSnapshot;
+import com.gantenx.nethuns.market.QuoteSnapshot;
 import com.gantenx.nethuns.commons.model.Candle;
 
 public final class LiveMarketHub {

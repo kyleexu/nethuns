@@ -3,8 +3,6 @@ package com.gantenx.nethuns.market;
 import java.math.BigDecimal;
 import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.stereotype.Service;
-import com.gantenx.nethuns.MarketData;
-import com.gantenx.nethuns.QuoteSnapshot;
 import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.gantenx.nethuns.live.LiveMarketHub;

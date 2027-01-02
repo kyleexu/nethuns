@@ -7,10 +7,11 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
-import com.gantenx.nethuns.QuoteSnapshot;
+import com.gantenx.nethuns.market.QuoteSnapshot;
 import com.gantenx.nethuns.commons.enums.From;
 import com.gantenx.nethuns.commons.enums.Period;
 import com.gantenx.nethuns.commons.enums.Symbol;
+import com.gantenx.nethuns.commons.enums.SymbolRegistry;
 import com.gantenx.nethuns.live.LiveMarketHub;
 import com.gantenx.nethuns.live.LiveMarketParser;
 import com.gantenx.nethuns.live.ReconnectingSocket;
@@ -191,7 +192,7 @@ public class FutuLiveClient extends ReconnectingSocket {
 
     private String subscribeFrame() {
         List<String> quotes = new ArrayList<String>();
-        for (Symbol symbol : Symbol.values()) {
+        for (Symbol symbol : SymbolRegistry.all()) {
             if (symbol.getFrom() == From.FUTU) {
                 quotes.add(symbol.getPath());
             }
@@ -215,7 +216,11 @@ public class FutuLiveClient extends ReconnectingSocket {
                 continue;
             }
             try {
-                klines.add(klineItem(Symbol.valueOf(parts[0]), Period.fromDesc(parts[1])));
+                Symbol watched = SymbolRegistry.findByName(parts[0]);
+                if (watched == null) {
+                    continue;
+                }
+                klines.add(klineItem(watched, Period.fromDesc(parts[1])));
             } catch (RuntimeException ignored) {
                 // Drop stale keys if the catalog changes across a reconnect.
             }
@@ -247,7 +252,7 @@ public class FutuLiveClient extends ReconnectingSocket {
 
     private int futuQuoteCount() {
         int count = 0;
-        for (Symbol symbol : Symbol.values()) {
+        for (Symbol symbol : SymbolRegistry.all()) {
             if (symbol.getFrom() == From.FUTU) {
                 count++;
             }
