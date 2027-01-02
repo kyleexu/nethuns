@@ -45,6 +45,6 @@ public final class FutuCandleConverter {
     }
 
     public static boolean isDailyOrAbove(Period period) {
-        return period == Period.D_1 || period == Period.CSV;
+        return period == Period.D_1 || period == Period.W_1 || period == Period.MON_1 || period == Period.CSV;
     }
 }

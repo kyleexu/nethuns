@@ -136,6 +136,12 @@ public class FutuService {
         if (period == Period.H_4) {
             return 15;
         }
+        if (period == Period.W_1) {
+            return 3;
+        }
+        if (period == Period.MON_1) {
+            return 4;
+        }
         throw new IllegalArgumentException("Unsupported Futu period: " + period);
     }
 

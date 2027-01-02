@@ -3,6 +3,8 @@ package com.gantenx.nethuns.commons.enums;
 public enum Period {
     CSV("csv", 1000L * 3600 * 24),
     D_1("1d", 1000L * 3600 * 24),
+    W_1("1w", 1000L * 3600 * 24 * 7),
+    MON_1("1M", 1000L * 3600 * 24 * 30),
     H_4("4h", 1000L * 3600 * 4),
     H_1("1h", 1000L * 3600),
     M_1("1m", 1000L * 60),
@@ -40,7 +42,7 @@ public enum Period {
         }
         String desc = raw.trim();
         for (Period value : Period.values()) {
-            if (value.desc.equalsIgnoreCase(desc) || value.name().equalsIgnoreCase(desc)) {
+            if (value.desc.equals(desc) || value.name().equalsIgnoreCase(desc)) {
                 return value;
             }
         }

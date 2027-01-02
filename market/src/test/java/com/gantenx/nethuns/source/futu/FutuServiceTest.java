@@ -14,5 +14,7 @@ class FutuServiceTest {
         assertEquals(8, FutuService.toKtype(Period.M_30));
         assertEquals(9, FutuService.toKtype(Period.H_1));
         assertEquals(15, FutuService.toKtype(Period.H_4));
+        assertEquals(3, FutuService.toKtype(Period.W_1));
+        assertEquals(4, FutuService.toKtype(Period.MON_1));
     }
 }

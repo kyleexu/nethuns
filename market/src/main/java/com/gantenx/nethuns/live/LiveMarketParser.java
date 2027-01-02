@@ -7,6 +7,7 @@ import com.gantenx.nethuns.commons.enums.Symbol;
 import com.gantenx.nethuns.commons.enums.SymbolRegistry;
 import com.gantenx.nethuns.commons.model.Candle;
 import com.gantenx.nethuns.commons.utils.DateUtils;
+import com.gantenx.nethuns.source.futu.FutuCandleConverter;
 import com.gantenx.nethuns.commons.utils.DecimalUtils;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -98,7 +99,9 @@ public final class LiveMarketParser {
         if (timeMs == null || open == null || close == null) {
             return null;
         }
-        long timestamp = period == Period.D_1 ? DateUtils.getTimestamp(DateUtils.getDate(timeMs)) : timeMs;
+        long timestamp = FutuCandleConverter.isDailyOrAbove(period)
+                ? DateUtils.getTimestamp(DateUtils.getDate(timeMs))
+                : timeMs;
         BigDecimal high = number(bar, "high_price");
         BigDecimal low = number(bar, "low_price");
         Candle candle = new Candle(timestamp, open, high == null ? open : high, low == null ? open : low, close,
@@ -139,6 +142,12 @@ public final class LiveMarketParser {
         if ("1D".equalsIgnoreCase(raw) || "1d".equalsIgnoreCase(raw)) {
             return Period.D_1;
         }
+        if ("1W".equalsIgnoreCase(raw) || "1w".equalsIgnoreCase(raw)) {
+            return Period.W_1;
+        }
+        if ("1M".equals(raw)) {
+            return Period.MON_1;
+        }
         try {
             return Period.fromDesc(raw);
         } catch (IllegalArgumentException e) {
@@ -155,6 +164,12 @@ public final class LiveMarketParser {
         }
         if (period == Period.D_1) {
             return "1D";
+        }
+        if (period == Period.W_1) {
+            return "1W";
+        }
+        if (period == Period.MON_1) {
+            return "1M";
         }
         return period.getDesc();
     }
