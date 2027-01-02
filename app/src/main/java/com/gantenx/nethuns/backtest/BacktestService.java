@@ -96,47 +96,72 @@ public class BacktestService {
         if (job == null) {
             return;
         }
-        job.setStatus("RUNNING");
-        job.setUpdatedAt(System.currentTimeMillis());
-        jobs.updateStatus(job);
+        mark(job, "RUNNING", null);
         try {
-            Symbol symbol = symbols.requireMarketSymbol(request.getSymbol());
-            Period period = symbols.requirePeriod(request.getSymbol(), request.getPeriod());
-            long start = parseDate(request.getStartDate());
-            long end = parseDate(request.getEndDate());
-            Map<Long, Candle> klineMap = marketData.getKLineMap(symbol, period, start, end);
-            if (klineMap == null || klineMap.isEmpty()) {
-                throw new IllegalStateException("no kline data for " + symbol);
-            }
-            ExecutorConfig config = ExecutorConfig.defaultConfig();
-            StrategyCompiler.applyRiskAndSize(request, config);
-            CompiledStrategy compiled = StrategyCompiler.compile(request, klineMap, config);
-            TradingConfig trading = tradingConfig(request);
-            proxy.onEvent(TradeEvent.create(new TradeNew(jobId, TradeMode.BACKTEST, symbol, period, trading,
-                    compiled.getStrategy(), config, BrokerKind.MOCK)));
-            TradeRuntime runtime = proxy.runtime(jobId);
-            List<Long> timestamps = new ArrayList<Long>(klineMap.keySet());
-            timestamps.sort(Long::compareTo);
-            for (Long timestamp : timestamps) {
-                if (runtime.isStopped()) {
-                    break;
-                }
-                proxy.onEvent(TradeEvent.bar(jobId, klineMap.get(timestamp)));
-            }
-            proxy.onEvent(TradeEvent.stop(jobId));
-            TradeRecord tradeRecord = runtime.getTradeRecord();
-            proxy.release(jobId);
-            reports.save(jobId, request, period, compiled, tradeRecord, klineMap);
+            run(jobId, request);
             job.setStatus("SUCCEEDED");
             job.setError(null);
         } catch (Exception e) {
             log.error("Backtest job {} failed", jobId, e);
+            releaseIfCreated(jobId);
             job.setStatus("FAILED");
             job.setError(e.getMessage());
-            if (proxy.created(jobId)) {
-                proxy.release(jobId);
-            }
         }
+        job.setUpdatedAt(System.currentTimeMillis());
+        jobs.updateStatus(job);
+    }
+
+    private void run(String jobId, BacktestRequest request) {
+        Symbol symbol = symbols.requireMarketSymbol(request.getSymbol());
+        Period period = symbols.requirePeriod(request.getSymbol(), request.getPeriod());
+        Map<Long, Candle> klineMap = loadKlines(symbol, period, request);
+        ExecutorConfig config = ExecutorConfig.defaultConfig();
+        StrategyCompiler.applyRiskAndSize(request, config);
+        CompiledStrategy compiled = StrategyCompiler.compile(request, klineMap, config);
+        createTask(jobId, symbol, period, tradingConfig(request), compiled, config);
+        TradeRuntime runtime = proxy.runtime(jobId);
+        feedBars(jobId, runtime, klineMap);
+        proxy.onEvent(TradeEvent.stop(jobId));
+        TradeRecord tradeRecord = runtime.getTradeRecord();
+        proxy.release(jobId);
+        reports.save(jobId, request, period, compiled, tradeRecord, klineMap);
+    }
+
+    private Map<Long, Candle> loadKlines(Symbol symbol, Period period, BacktestRequest request) {
+        Map<Long, Candle> klineMap = marketData.getKLineMap(symbol, period, parseDate(request.getStartDate()),
+                parseDate(request.getEndDate()));
+        if (klineMap == null || klineMap.isEmpty()) {
+            throw new IllegalStateException("no kline data for " + symbol);
+        }
+        return klineMap;
+    }
+
+    private void createTask(String jobId, Symbol symbol, Period period, TradingConfig trading,
+            CompiledStrategy compiled, ExecutorConfig config) {
+        proxy.onEvent(TradeEvent.create(new TradeNew(jobId, TradeMode.BACKTEST, symbol, period, trading,
+                compiled.getStrategy(), config, BrokerKind.MOCK)));
+    }
+
+    private void feedBars(String jobId, TradeRuntime runtime, Map<Long, Candle> klineMap) {
+        List<Long> timestamps = new ArrayList<Long>(klineMap.keySet());
+        timestamps.sort(Long::compareTo);
+        for (Long timestamp : timestamps) {
+            if (runtime.isStopped()) {
+                break;
+            }
+            proxy.onEvent(TradeEvent.bar(jobId, klineMap.get(timestamp)));
+        }
+    }
+
+    private void releaseIfCreated(String jobId) {
+        if (proxy.created(jobId)) {
+            proxy.release(jobId);
+        }
+    }
+
+    private void mark(BacktestJob job, String status, String error) {
+        job.setStatus(status);
+        job.setError(error);
         job.setUpdatedAt(System.currentTimeMillis());
         jobs.updateStatus(job);
     }

@@ -30,10 +30,7 @@ public class PaperController {
 
     @PostMapping
     public PaperSession start(@RequestBody(required = false) PaperStartRequest body) {
-        PaperStartRequest request = body == null ? new PaperStartRequest() : body;
-        return paper.start(request.getSymbol(), request.getStrategyId(), request.getPollSeconds(),
-                request.getInitialBalance(), request.getFeeTemplateId(), request.getFeeMode(), request.getFeeValue(),
-                request.getPeriod());
+        return paper.start(body);
     }
 
     @GetMapping("/{id}")

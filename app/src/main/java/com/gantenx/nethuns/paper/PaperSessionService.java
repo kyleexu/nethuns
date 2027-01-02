@@ -87,74 +87,29 @@ public class PaperSessionService {
         }
     }
 
-    public synchronized PaperSession start(String rawSymbol, String rawStrategyId, Long rawPollSeconds,
-            BigDecimal rawInitialBalance, String rawFeeTemplateId, String rawFeeMode, BigDecimal rawFeeValue, String rawPeriod) {
-        if (rawStrategyId == null || rawStrategyId.trim().isEmpty()) {
-            throw new IllegalArgumentException("strategyId is required");
-        }
-        SavedStrategy saved = strategies.get(rawStrategyId.trim());
-        ListedSymbol listed = rawSymbol == null || rawSymbol.trim().isEmpty() ? firstListedSymbol()
-                : symbols.require(rawSymbol);
+    public synchronized PaperSession start(PaperStartRequest request) {
+        PaperStartRequest body = request == null ? new PaperStartRequest() : request;
+        SavedStrategy strategy = requireStrategy(body.getStrategyId());
+        ListedSymbol listed = resolveListed(body.getSymbol());
         Symbol symbol = symbols.requireMarketSymbol(listed.getSymbol());
-        Period period = symbols.requirePeriod(symbol.name(), rawPeriod);
-        long pollSeconds = rawPollSeconds == null || rawPollSeconds <= 0 ? DEFAULT_POLL_SECONDS : rawPollSeconds;
-        FeeTemplate template = fees.resolve(listed, rawFeeTemplateId);
-        TradingConfig trading = fees.tradingConfig(rawInitialBalance, template);
-        final Map<Long, Candle> liveBars = new TreeMap<Long, Candle>(fetchCompletedBars(symbol, period));
-        if (liveBars.isEmpty()) {
-            throw new IllegalStateException("No completed bars available for paper live session");
-        }
-        BacktestRequest request = new BacktestRequest();
-        request.setStrategyId(saved.getId());
-        strategies.applyTo(request);
+        Period period = symbols.requirePeriod(symbol.name(), body.getPeriod());
+        FeeTemplate template = fees.resolve(listed, body.getFeeTemplateId());
+        TradingConfig trading = fees.tradingConfig(body.getInitialBalance(), template);
+        Map<Long, Candle> liveBars = completedLiveBars(symbol, period);
+
+        BacktestRequest strategyRequest = strategyRequest(strategy);
         ExecutorConfig config = ExecutorConfig.defaultConfig().setVerboseLogging(true);
-        StrategyCompiler.applyRiskAndSize(request, config);
-        BigDecimal addPct = DecimalUtils.of(config.getDefaultAddProportion().getValue());
-        final CompiledStrategy compiled = StrategyCompiler.compile(request, liveBars, config);
-        final String jobId = UUID.randomUUID().toString().replace("-", "").substring(0, 16);
-        proxy.onEvent(TradeEvent.create(new TradeNew(jobId, TradeMode.PAPER, symbol, period, trading,
-                compiled.getStrategy(), config, BrokerKind.MOCK)));
-        LedgerBroker broker = (LedgerBroker) proxy.runtime(jobId).getBroker();
-        final PaperLiveSession session = new PaperLiveSession(proxy, jobId, liveBars, new Runnable() {
-            @Override
-            public void run() {
-                compiled.refresh();
-            }
-        });
-        session.warmup();
-        final LivePaper paper = new LivePaper();
-        paper.id = jobId;
-        paper.strategyId = saved.getId();
-        paper.strategyName = saved.getName();
-        paper.symbol = symbol;
-        paper.period = period;
-        paper.pollSeconds = pollSeconds;
-        paper.startedAt = System.currentTimeMillis();
-        paper.initialBalance = trading.getInitialBalance();
-        paper.feeTemplateId = template.getId();
-        paper.feeTemplateName = template.getName();
-        paper.feeMode = trading.getFeeMode().name();
-        paper.feeValue = trading.getFeeValue();
-        paper.addPct = addPct;
-        paper.buyPct = request.getBuyPct();
-        paper.sellPct = request.getSellPct();
-        paper.maxPositionPct = request.getMaxPositionPct();
-        paper.stopLossPct = request.getStopLossPct();
-        paper.takeProfitPct = request.getTakeProfitPct();
-        paper.trailStopPct = request.getTrailStopPct();
-        paper.broker = broker;
-        paper.session = session;
-        paper.running = true;
+        StrategyCompiler.applyRiskAndSize(strategyRequest, config);
+        CompiledStrategy compiled = StrategyCompiler.compile(strategyRequest, liveBars, config);
+
+        String jobId = newJobId();
+        createTask(jobId, symbol, period, trading, compiled, config);
+        PaperLiveSession session = warmSession(jobId, liveBars, compiled);
+        LivePaper paper = runningPaper(jobId, strategy, symbol, period, pollSeconds(body.getPollSeconds()), trading,
+                template, strategyRequest, config, session);
         persist(paper, "RUNNING");
         live.put(paper.id, paper);
-        paper.worker = new Thread(new Runnable() {
-            @Override
-            public void run() {
-                loop(paper);
-            }
-        }, "paper-live-" + paper.id);
-        paper.worker.setDaemon(true);
-        paper.worker.start();
+        startWorker(paper);
         return valuedSnapshot(paper, "RUNNING");
     }
 
@@ -577,12 +532,106 @@ public class PaperSessionService {
         return rows;
     }
 
+    private SavedStrategy requireStrategy(String strategyId) {
+        if (strategyId == null || strategyId.trim().isEmpty()) {
+            throw new IllegalArgumentException("strategyId is required");
+        }
+        return strategies.get(strategyId.trim());
+    }
+
+    private ListedSymbol resolveListed(String rawSymbol) {
+        if (rawSymbol == null || rawSymbol.trim().isEmpty()) {
+            return firstListedSymbol();
+        }
+        return symbols.require(rawSymbol);
+    }
+
     private ListedSymbol firstListedSymbol() {
         List<ListedSymbol> listed = symbols.listEnabled();
         if (listed.isEmpty()) {
             throw new IllegalArgumentException("symbol is required");
         }
         return listed.get(0);
+    }
+
+    private static long pollSeconds(Long rawPollSeconds) {
+        return rawPollSeconds == null || rawPollSeconds <= 0 ? DEFAULT_POLL_SECONDS : rawPollSeconds;
+    }
+
+    private Map<Long, Candle> completedLiveBars(Symbol symbol, Period period) {
+        Map<Long, Candle> liveBars = new TreeMap<Long, Candle>(fetchCompletedBars(symbol, period));
+        if (liveBars.isEmpty()) {
+            throw new IllegalStateException("No completed bars available for paper live session");
+        }
+        return liveBars;
+    }
+
+    private BacktestRequest strategyRequest(SavedStrategy strategy) {
+        BacktestRequest request = new BacktestRequest();
+        request.setStrategyId(strategy.getId());
+        strategies.applyTo(request);
+        return request;
+    }
+
+    private static String newJobId() {
+        return UUID.randomUUID().toString().replace("-", "").substring(0, 16);
+    }
+
+    private void createTask(String jobId, Symbol symbol, Period period, TradingConfig trading,
+            CompiledStrategy compiled, ExecutorConfig config) {
+        proxy.onEvent(TradeEvent.create(new TradeNew(jobId, TradeMode.PAPER, symbol, period, trading,
+                compiled.getStrategy(), config, BrokerKind.MOCK)));
+    }
+
+    private PaperLiveSession warmSession(String jobId, Map<Long, Candle> liveBars, final CompiledStrategy compiled) {
+        PaperLiveSession session = new PaperLiveSession(proxy, jobId, liveBars, new Runnable() {
+            @Override
+            public void run() {
+                compiled.refresh();
+            }
+        });
+        session.warmup();
+        return session;
+    }
+
+    private LivePaper runningPaper(String jobId, SavedStrategy strategy, Symbol symbol, Period period, long pollSeconds,
+            TradingConfig trading, FeeTemplate template, BacktestRequest request, ExecutorConfig config,
+            PaperLiveSession session) {
+        LivePaper paper = new LivePaper();
+        paper.id = jobId;
+        paper.strategyId = strategy.getId();
+        paper.strategyName = strategy.getName();
+        paper.symbol = symbol;
+        paper.period = period;
+        paper.pollSeconds = pollSeconds;
+        paper.startedAt = System.currentTimeMillis();
+        paper.initialBalance = trading.getInitialBalance();
+        paper.feeTemplateId = template.getId();
+        paper.feeTemplateName = template.getName();
+        paper.feeMode = trading.getFeeMode().name();
+        paper.feeValue = trading.getFeeValue();
+        paper.addPct = DecimalUtils.of(config.getDefaultAddProportion().getValue());
+        paper.buyPct = request.getBuyPct();
+        paper.sellPct = request.getSellPct();
+        paper.maxPositionPct = request.getMaxPositionPct();
+        paper.stopLossPct = request.getStopLossPct();
+        paper.takeProfitPct = request.getTakeProfitPct();
+        paper.trailStopPct = request.getTrailStopPct();
+        paper.broker = (LedgerBroker) proxy.runtime(jobId).getBroker();
+        paper.session = session;
+        paper.running = true;
+        return paper;
+    }
+
+    private void startWorker(final LivePaper paper) {
+        paper.worker = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                loop(paper);
+            }
+        }, "paper-live-" + paper.id);
+        paper.worker.setDaemon(true);
+        paper.worker.start();
     }
 
     @PreDestroy
