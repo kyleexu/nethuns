@@ -44,7 +44,7 @@ public class BacktestService {
     private final SymbolCatalog symbols;
     private final FeeTemplateService fees;
     private final TradeEventProxy proxy;
-    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private final ExecutorService executor = Executors.newCachedThreadPool();
 
     public BacktestService(MarketData marketData, BacktestJobRepository jobs, ReportCatalog reports,
             StrategyService strategies, SymbolCatalog symbols, FeeTemplateService fees, TradeEventProxy proxy) {
@@ -68,18 +68,13 @@ public class BacktestService {
         BacktestRequest normalized = normalize(request);
         BacktestJob job = new BacktestJob();
         job.setId(UUID.randomUUID().toString().replace("-", "").substring(0, 16));
-        job.setStatus("QUEUED");
+        job.setStatus("RUNNING");
         BacktestJobRepository.fillRun(job, normalized);
         long now = System.currentTimeMillis();
         job.setCreatedAt(now);
         job.setUpdatedAt(now);
         jobs.insert(job);
-        executor.submit(new Runnable() {
-            @Override
-            public void run() {
-                execute(job.getId(), normalized);
-            }
-        });
+        startWorker(job.getId(), normalized);
         return job;
     }
 
@@ -96,7 +91,6 @@ public class BacktestService {
         if (job == null) {
             return;
         }
-        mark(job, "RUNNING", null);
         try {
             run(jobId, request);
             job.setStatus("SUCCEEDED");
@@ -159,11 +153,13 @@ public class BacktestService {
         }
     }
 
-    private void mark(BacktestJob job, String status, String error) {
-        job.setStatus(status);
-        job.setError(error);
-        job.setUpdatedAt(System.currentTimeMillis());
-        jobs.updateStatus(job);
+    private void startWorker(final String jobId, final BacktestRequest request) {
+        executor.submit(new Runnable() {
+            @Override
+            public void run() {
+                execute(jobId, request);
+            }
+        });
     }
 
     private BacktestRequest normalize(BacktestRequest request) {

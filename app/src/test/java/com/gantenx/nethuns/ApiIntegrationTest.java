@@ -147,11 +147,12 @@ class ApiIntegrationTest {
                 .perform(post("/api/backtests").contentType(MediaType.APPLICATION_JSON).content(
                         "{\"strategyId\":\"" + strategyId
                                 + "\",\"symbol\":\"QQQ\",\"startDate\":\"20240101\",\"endDate\":\"20240120\"}"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.id").isString()).andReturn();
+                .andExpect(status().isOk()).andExpect(jsonPath("$.id").isString())
+                .andExpect(jsonPath("$.status").value("RUNNING")).andReturn();
         String body = submitted.getResponse().getContentAsString();
         String id = body.replaceAll(".*\"id\":\"([^\"]+)\".*", "$1");
 
-        String status = "QUEUED";
+        String status = "RUNNING";
         for (int i = 0; i < 40 && !"SUCCEEDED".equals(status) && !"FAILED".equals(status); i++) {
             Thread.sleep(100);
             MvcResult detail = mockMvc.perform(get("/api/backtests/" + id)).andExpect(status().isOk()).andReturn();
@@ -212,10 +213,11 @@ class ApiIntegrationTest {
         String payload = "{\"strategyId\":\"" + strategyId
                 + "\",\"symbol\":\"QQQ\",\"startDate\":\"20240101\",\"endDate\":\"20240120\"}";
         MvcResult submitted = mockMvc.perform(post("/api/backtests").contentType(MediaType.APPLICATION_JSON).content(payload))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.strategy").value("RULES")).andReturn();
+                .andExpect(status().isOk()).andExpect(jsonPath("$.strategy").value("RULES"))
+                .andExpect(jsonPath("$.status").value("RUNNING")).andReturn();
         String id = submitted.getResponse().getContentAsString().replaceAll(".*\"id\":\"([^\"]+)\".*", "$1");
 
-        String status = "QUEUED";
+        String status = "RUNNING";
         for (int i = 0; i < 40 && !"SUCCEEDED".equals(status) && !"FAILED".equals(status); i++) {
             Thread.sleep(100);
             MvcResult detail = mockMvc.perform(get("/api/backtests/" + id)).andExpect(status().isOk()).andReturn();
@@ -268,10 +270,11 @@ class ApiIntegrationTest {
         MvcResult submitted = mockMvc
                 .perform(post("/api/backtests").contentType(MediaType.APPLICATION_JSON).content(
                         "{\"strategyId\":\"" + strategyId + "\",\"symbol\":\"QQQ\",\"startDate\":\"20240101\",\"endDate\":\"20240120\"}"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.strategy").value("SMA cross v2")).andReturn();
+                .andExpect(status().isOk()).andExpect(jsonPath("$.strategy").value("SMA cross v2"))
+                .andExpect(jsonPath("$.status").value("RUNNING")).andReturn();
         String id = submitted.getResponse().getContentAsString().replaceAll(".*\"id\":\"([^\"]+)\".*", "$1");
 
-        String status = "QUEUED";
+        String status = "RUNNING";
         for (int i = 0; i < 40 && !"SUCCEEDED".equals(status) && !"FAILED".equals(status); i++) {
             Thread.sleep(100);
             MvcResult detail = mockMvc.perform(get("/api/backtests/" + id)).andExpect(status().isOk()).andReturn();
