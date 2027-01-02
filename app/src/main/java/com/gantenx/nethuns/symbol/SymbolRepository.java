@@ -8,6 +8,7 @@ import java.util.List;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
+import com.gantenx.nethuns.commons.enums.StockSymbols;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 
@@ -52,6 +53,24 @@ public class SymbolRepository {
 
     public void delete(String symbol) {
         jdbc.update("DELETE FROM symbol WHERE symbol = ?", symbol);
+    }
+
+    /** Renames legacy FUTU symbols (QQQUSD, 700.HK) and updates dependent rows. */
+    public void migrateLegacySymbols() {
+        for (ListedSymbol row : list()) {
+            String next = StockSymbols.canonicalFutuSymbol(row.getSymbol(), row.getSource());
+            if (next == null || next.equals(row.getSymbol())) {
+                continue;
+            }
+            if (find(next) != null) {
+                continue;
+            }
+            jdbc.update("UPDATE backtest_job SET symbol = ? WHERE symbol = ?", next, row.getSymbol());
+            jdbc.update("UPDATE paper_job SET symbol = ? WHERE symbol = ?", next, row.getSymbol());
+            jdbc.update(
+                    "UPDATE symbol SET symbol = ?, base = ?, quote = ? WHERE symbol = ?",
+                    next, next, StockSymbols.defaultQuote(next, row.getSource()), row.getSymbol());
+        }
     }
 
     private static RowMapper<ListedSymbol> mapper() {

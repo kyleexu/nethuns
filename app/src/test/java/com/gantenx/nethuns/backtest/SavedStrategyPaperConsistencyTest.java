@@ -21,7 +21,7 @@ import com.gantenx.nethuns.execution.ExecutionSource;
 
 class SavedStrategyPaperConsistencyTest {
 
-    private static final Symbol QQQ = new Symbol("QQQUSD", "QQQ", "USD", "FUTU");
+    private static final Symbol QQQ = new Symbol("QQQ", "QQQ", "USD", "FUTU");
 
     @Test
     void savedRuleStrategyMatchesPaperReplay() {

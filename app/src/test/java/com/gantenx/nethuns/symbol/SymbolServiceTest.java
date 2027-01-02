@@ -15,14 +15,15 @@ class SymbolServiceTest {
         request.setQuote("USD");
         request.setSource("FUTU");
         ListedSymbol row = SymbolService.normalize(request, null);
-        assertEquals("QQQUSD", row.getSymbol());
+        assertEquals("QQQ", row.getSymbol());
+        assertEquals("QQQ", row.getBase());
         assertEquals(SymbolCatalog.DEFAULT_PERIODS, row.getPeriods());
     }
 
     @Test
     void normalizeRejectsUnknownSource() {
         SymbolWriteRequest request = new SymbolWriteRequest();
-        request.setSymbol("QQQUSD");
+        request.setSymbol("QQQ");
         request.setBase("QQQ");
         request.setQuote("USD");
         request.setSource("NYSE");

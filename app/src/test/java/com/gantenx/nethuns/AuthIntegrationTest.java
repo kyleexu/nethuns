@@ -87,7 +87,7 @@ class AuthIntegrationTest {
     void rejectsApiCallsWithoutToken() throws Exception {
         mockMvc.perform(get("/api/symbols")).andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.error").value("unauthorized"));
-        mockMvc.perform(get("/api/stream").param("symbol", "QQQUSD")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/stream").param("symbol", "QQQ")).andExpect(status().isUnauthorized());
     }
 
     @Test

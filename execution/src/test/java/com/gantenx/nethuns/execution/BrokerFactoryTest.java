@@ -18,7 +18,7 @@ import com.gantenx.nethuns.execution.paper.PaperBroker;
 class BrokerFactoryTest {
 
     private static final long T1 = 1_704_067_200_000L;
-    private static final Symbol QQQ = new Symbol("QQQUSD", "QQQ", "USD", "FUTU");
+    private static final Symbol QQQ = new Symbol("QQQ", "QQQ", "USD", "FUTU");
     private static final Symbol BTC = new Symbol("BTCUSDT", "BTC", "USDT", "BINANCE");
 
     @Test

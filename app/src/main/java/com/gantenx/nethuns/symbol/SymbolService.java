@@ -8,6 +8,7 @@ import java.util.Set;
 import org.springframework.stereotype.Service;
 import com.gantenx.nethuns.commons.enums.From;
 import com.gantenx.nethuns.commons.enums.Period;
+import com.gantenx.nethuns.commons.enums.StockSymbols;
 import com.gantenx.nethuns.live.MarketStreamSupervisor;
 import org.springframework.beans.factory.annotation.Value;
 
@@ -92,7 +93,21 @@ public class SymbolService {
         row.setSource(source);
         row.setPeriods(periods);
         row.setEnabled(enabled);
+        applyListedStockDefaults(row);
         return row;
+    }
+
+    static void applyListedStockDefaults(ListedSymbol row) {
+        if (row == null || !From.FUTU.name().equalsIgnoreCase(row.getSource())) {
+            return;
+        }
+        String symbol = normalizeSymbol(row.getSymbol());
+        row.setSymbol(symbol);
+        row.setBase(symbol);
+        String quote = StockSymbols.defaultQuote(symbol, row.getSource());
+        if (quote != null) {
+            row.setQuote(quote);
+        }
     }
 
     static List<String> normalizePeriods(List<String> raw) {
@@ -119,7 +134,14 @@ public class SymbolService {
     }
 
     static String normalizeSymbol(String raw) {
-        return trimRequired(raw, "symbol is required").toUpperCase(Locale.ROOT);
+        String upper = trimRequired(raw, "symbol is required").toUpperCase(Locale.ROOT);
+        if (StockSymbols.isHongKong(upper)) {
+            return StockSymbols.normalizeHongKongSymbol(upper);
+        }
+        if (StockSymbols.isLegacyUs(upper)) {
+            return StockSymbols.normalizeUsSymbol(upper);
+        }
+        return upper;
     }
 
     private static String trimRequired(String raw, String message) {

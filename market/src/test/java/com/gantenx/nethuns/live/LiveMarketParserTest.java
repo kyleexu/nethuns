@@ -16,8 +16,8 @@ class LiveMarketParserTest {
     @BeforeEach
     void loadListedSymbols() {
         SymbolRegistry.replaceAll(Arrays.asList(
-                new Symbol("QQQUSD", "QQQ", "USD", "FUTU"),
-                new Symbol("HK00700HKD", "HK00700", "HKD", "FUTU"),
+                new Symbol("QQQ", "QQQ", "USD", "FUTU"),
+                new Symbol("700.HK", "700.HK", "HKD", "FUTU"),
                 new Symbol("BTCUSDT", "BTC", "USDT", "BINANCE")));
     }
 
@@ -47,7 +47,7 @@ class LiveMarketParserTest {
                 "{\"type\":\"QUOTE\",\"symbol\":\"US.QQQ\",\"data\":{\"data_time_ms\":11,\"last_price\":400.2,"
                         + "\"open_price\":399,\"high_price\":401,\"low_price\":398,\"prev_close_price\":397.5}}");
         assertNotNull(quote);
-        assertEquals("QQQUSD", quote.getSymbol());
+        assertEquals("QQQ", quote.getSymbol());
         assertEquals(0, DecimalUtils.of("400.2").compareTo(quote.getLast()));
 
         LiveMarketParser.CandleEvent candle = LiveMarketParser.futuKline(
@@ -63,7 +63,7 @@ class LiveMarketParserTest {
                 "{\"type\":\"QUOTE\",\"symbol\":\"HK.00700\",\"data\":{\"data_time_ms\":12,\"last_price\":380.4,"
                         + "\"open_price\":378,\"high_price\":382,\"low_price\":377,\"prev_close_price\":376.8}}");
         assertNotNull(hk);
-        assertEquals("HK00700HKD", hk.getSymbol());
+        assertEquals("700.HK", hk.getSymbol());
         assertEquals(0, DecimalUtils.of("380.4").compareTo(hk.getLast()));
     }
 }

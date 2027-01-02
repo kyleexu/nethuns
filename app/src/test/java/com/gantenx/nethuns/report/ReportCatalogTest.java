@@ -47,7 +47,7 @@ class ReportCatalogTest {
     private JdbcReportRepository repository;
     private ReportCatalog catalog;
     private StrategyService strategies;
-    private static final Symbol QQQ = new Symbol("QQQUSD", "QQQ", "USD", "FUTU");
+    private static final Symbol QQQ = new Symbol("QQQ", "QQQ", "USD", "FUTU");
 
     private SavedStrategy strategy;
     private Map<Long, Candle> klines;
@@ -63,11 +63,11 @@ class ReportCatalogTest {
         FeeTemplateService fees = new FeeTemplateService(new FeeTemplateRepository(jdbc));
         fees.seedMissing();
         SymbolCatalog symbols = new SymbolCatalog(new SymbolRepository(jdbc));
-        Integer listed = jdbc.queryForObject("SELECT COUNT(*) FROM symbol WHERE symbol = ?", Integer.class, "QQQUSD");
+        Integer listed = jdbc.queryForObject("SELECT COUNT(*) FROM symbol WHERE symbol = ?", Integer.class, "QQQ");
         if (listed == null || listed.intValue() == 0) {
             jdbc.update(
                     "INSERT INTO symbol (symbol, base, quote, source, periods, sort_order) VALUES (?,?,?,?,?,?)",
-                    "QQQUSD", "QQQ", "USD", "FUTU", "[\"1m\",\"15m\",\"30m\",\"1h\",\"4h\",\"1d\"]", 0);
+                    "QQQ", "QQQ", "USD", "FUTU", "[\"1m\",\"15m\",\"30m\",\"1h\",\"4h\",\"1d\"]", 0);
         }
         symbols.loadFromDatabase();
         strategy = strategies.create(rsiStrategy());
@@ -110,10 +110,10 @@ class ReportCatalogTest {
         catalog.save("job1", request, Period.D_1, compiled, executor.getTradeRecord(), klines);
 
         ReportSummary saved = findReport(catalog.list(), "job1");
-        assertEquals("QQQUSD", saved.getSymbol());
+        assertEquals("QQQ", saved.getSymbol());
         assertTrue(saved.getReturnPct() != null);
         BacktestReport payload = catalog.load("job1");
-        assertEquals("QQQUSD", payload.getSymbol());
+        assertEquals("QQQ", payload.getSymbol());
         assertEquals("RSI", payload.getStrategy());
         assertEquals(strategy.getId(), payload.getParams().getStrategyId());
         assertTrue(payload.getCandles().size() > 0);
@@ -139,7 +139,7 @@ class ReportCatalogTest {
 
     @Test
     void reportIdRoundTrip() {
-        String path = "2026-12-30/18:49/rsi_strategy_result_chart_QQQUSD_f0a962cb-4dc1-48";
+        String path = "2026-12-30/18:49/rsi_strategy_result_chart_QQQ_f0a962cb-4dc1-48";
         assertEquals(path, ReportIds.decode(ReportIds.encode(path)));
     }
 
@@ -160,7 +160,7 @@ class ReportCatalogTest {
 
     private BacktestRequest rsiRequest() {
         BacktestRequest request = new BacktestRequest();
-        request.setSymbol("QQQUSD");
+        request.setSymbol("QQQ");
         request.setPeriod("1d");
         request.setStartDate("20240101");
         request.setEndDate("20240120");

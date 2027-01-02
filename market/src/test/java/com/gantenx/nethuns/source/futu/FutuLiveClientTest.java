@@ -12,8 +12,8 @@ class FutuLiveClientTest {
     @Test
     void quoteSubscriptionsStayWithinFutuQuota() {
         SymbolRegistry.replaceAll(Arrays.asList(
-                new Symbol("QQQUSD", "QQQ", "USD", "FUTU"),
-                new Symbol("HK00700HKD", "HK00700", "HKD", "FUTU"),
+                new Symbol("QQQ", "QQQ", "USD", "FUTU"),
+                new Symbol("700.HK", "700.HK", "HKD", "FUTU"),
                 new Symbol("BTCUSDT", "BTC", "USDT", "BINANCE")));
         int futuSymbols = 0;
         for (Symbol symbol : SymbolRegistry.all()) {

@@ -24,7 +24,7 @@ class TradeEngineTest {
     private static final long DAY = 24L * 3600 * 1000;
     private static final long T1 = 1_704_067_200_000L;
     private static final long T2 = T1 + DAY;
-    private static final Symbol QQQ = new Symbol("QQQUSD", "QQQ", "USD", "FUTU");
+    private static final Symbol QQQ = new Symbol("QQQ", "QQQ", "USD", "FUTU");
 
     @Test
     void buyAndSellIncludeFeesInBalanceAndProfit() {

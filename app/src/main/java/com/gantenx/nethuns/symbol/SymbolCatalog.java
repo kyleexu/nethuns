@@ -33,6 +33,7 @@ public class SymbolCatalog {
     @PostConstruct
     public void loadFromDatabase() {
         synchronized (lock) {
+            repository.migrateLegacySymbols();
             apply(repository.list(), false);
         }
     }
@@ -56,7 +57,7 @@ public class SymbolCatalog {
         if (rawSymbol == null || rawSymbol.trim().isEmpty()) {
             throw new IllegalArgumentException("symbol is required");
         }
-        String name = rawSymbol.trim().toUpperCase();
+        String name = SymbolService.normalizeSymbol(rawSymbol);
         ListedSymbol row = repository.find(name);
         if (row == null || !row.isEnabled()) {
             throw new IllegalArgumentException("unsupported symbol: " + name);

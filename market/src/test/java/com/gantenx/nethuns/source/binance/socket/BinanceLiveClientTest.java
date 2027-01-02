@@ -13,7 +13,7 @@ class BinanceLiveClientTest {
     void streamsFollowTheCurrentRegistry() {
         SymbolRegistry.replaceAll(Arrays.asList(
                 new Symbol("BTCUSDT", "BTC", "USDT", "BINANCE"),
-                new Symbol("QQQUSD", "QQQ", "USD", "FUTU")));
+                new Symbol("QQQ", "QQQ", "USD", "FUTU")));
         String before = BinanceLiveClient.streams();
         assertTrue(before.contains("btcusdt@ticker"));
         assertFalse(before.contains("ethusdt@ticker"));
@@ -21,7 +21,7 @@ class BinanceLiveClientTest {
         SymbolRegistry.replaceAll(Arrays.asList(
                 new Symbol("BTCUSDT", "BTC", "USDT", "BINANCE"),
                 new Symbol("ETHUSDT", "ETH", "USDT", "BINANCE"),
-                new Symbol("QQQUSD", "QQQ", "USD", "FUTU")));
+                new Symbol("QQQ", "QQQ", "USD", "FUTU")));
         String after = BinanceLiveClient.streams();
         assertTrue(after.contains("btcusdt@ticker"));
         assertTrue(after.contains("ethusdt@ticker"));

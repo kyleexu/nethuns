@@ -19,8 +19,7 @@ public final class FeeMarkets {
         if ("BINANCE".equalsIgnoreCase(symbol.getSource()) || "USDT".equalsIgnoreCase(symbol.getQuote())) {
             return CRYPTO;
         }
-        if ("HKD".equalsIgnoreCase(symbol.getQuote())
-                || (symbol.getSymbol() != null && symbol.getSymbol().toUpperCase().startsWith("HK"))) {
+        if ("HKD".equalsIgnoreCase(symbol.getQuote()) || isHongKongSymbol(symbol.getSymbol())) {
             return HK;
         }
         return US;
@@ -33,10 +32,18 @@ public final class FeeMarkets {
         if (symbol.getFrom() == From.BINANCE) {
             return CRYPTO;
         }
-        if (symbol.name().startsWith("HK")) {
+        if (isHongKongSymbol(symbol.name())) {
             return HK;
         }
         return US;
+    }
+
+    private static boolean isHongKongSymbol(String raw) {
+        if (raw == null) {
+            return false;
+        }
+        String upper = raw.toUpperCase();
+        return upper.endsWith(".HK") || (upper.startsWith("HK") && upper.endsWith("HKD"));
     }
 
     public static String require(String raw) {

@@ -15,11 +15,11 @@ public final class Symbol {
     private final String path;
 
     public Symbol(String name, String base, String quote, String source) {
-        this.name = require(name, "symbol").toUpperCase(Locale.ROOT);
+        this.from = From.valueOf(require(source, "source").toUpperCase(Locale.ROOT));
+        this.name = normalizeName(require(name, "symbol"), this.from);
         this.base = require(base, "base").toUpperCase(Locale.ROOT);
         this.quote = require(quote, "quote").toUpperCase(Locale.ROOT);
-        this.from = From.valueOf(require(source, "source").toUpperCase(Locale.ROOT));
-        this.path = pathOf(this.base, this.quote, this.from);
+        this.path = pathOf(this.name, this.base, this.quote, this.from);
     }
 
     public String name() {
@@ -67,14 +67,24 @@ public final class Symbol {
         return name;
     }
 
-    static String pathOf(String base, String quote, From from) {
+    static String pathOf(String name, String base, String quote, From from) {
         if (from == From.BINANCE) {
             return base + quote;
         }
-        if (base.startsWith("HK") && base.length() > 2) {
-            return "HK." + base.substring(2);
+        if (StockSymbols.isHongKong(name)) {
+            return StockSymbols.futuHongKongPath(name);
         }
-        return "US." + base;
+        return "US." + StockSymbols.normalizeUsSymbol(name);
+    }
+
+    private static String normalizeName(String raw, From from) {
+        if (from == From.BINANCE) {
+            return raw.toUpperCase(Locale.ROOT);
+        }
+        if (StockSymbols.isHongKong(raw)) {
+            return StockSymbols.normalizeHongKongSymbol(raw);
+        }
+        return StockSymbols.normalizeUsSymbol(raw);
     }
 
     private static String require(String raw, String label) {

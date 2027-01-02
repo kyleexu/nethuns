@@ -25,7 +25,7 @@ import com.gantenx.nethuns.paper.PaperSessionRepository;
 class JdbcReportRepositoryTest {
 
     private static final long NOW = 1_798_680_000_000L;
-    private static final Symbol QQQ = new Symbol("QQQUSD", "QQQ", "USD", "FUTU");
+    private static final Symbol QQQ = new Symbol("QQQ", "QQQ", "USD", "FUTU");
 
     private DataSource dataSource;
     private JdbcTemplate jdbc;
@@ -56,7 +56,7 @@ class JdbcReportRepositoryTest {
 
         ReportSummary summary = new ReportSummary();
         summary.setId("abc");
-        summary.setSymbol("QQQUSD");
+        summary.setSymbol("QQQ");
         summary.setStrategy("均线交叉");
         summary.setStrategyId("s1");
         summary.setPeriod("1d");
@@ -86,7 +86,7 @@ class JdbcReportRepositoryTest {
         assertNull(repository.find("missing"));
         assertTrue(DecimalUtils.eq(DecimalUtils.of("19.5"), repository.find("abc").getBuyHoldReturnPct()));
         BacktestReport payload = repository.load("abc");
-        assertEquals("QQQUSD", payload.getSymbol());
+        assertEquals("QQQ", payload.getSymbol());
         assertEquals(1, payload.getOrders().size());
         assertTrue(DecimalUtils.eq(DecimalUtils.of("0.021"), payload.getOrders().get(0).getFee()));
         assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM backtest_order WHERE job_id = 'abc'", Integer.class));

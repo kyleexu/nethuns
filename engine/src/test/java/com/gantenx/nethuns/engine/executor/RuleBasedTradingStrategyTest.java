@@ -17,7 +17,7 @@ import com.gantenx.nethuns.engine.rule.Rule;
 
 class RuleBasedTradingStrategyTest {
 
-    private static final Symbol QQQ = new Symbol("QQQUSD", "QQQ", "USD", "FUTU");
+    private static final Symbol QQQ = new Symbol("QQQ", "QQQ", "USD", "FUTU");
 
     @Test
     void sellsBeforeCheckingAddOnBuys() {
