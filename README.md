@@ -186,7 +186,6 @@ public class RsiStrategy {
                 new RuleBasedTradingStrategy("RSI Strategy", buyRule, sellRule, config);
 
         TradeExecutor tradeExecutor = new TradeExecutor(klineMap, symbol, strategy, config);
-        tradeExecutor.addIndicator("RSI", rsiIndicator.getResultMap());
         TradeExecutor.processAndExport(tradeExecutor);
     }
 }

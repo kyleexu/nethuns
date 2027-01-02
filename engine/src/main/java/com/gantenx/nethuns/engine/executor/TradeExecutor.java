@@ -2,7 +2,6 @@ package com.gantenx.nethuns.engine.executor;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -32,8 +31,6 @@ public class TradeExecutor {
     private final TradingStrategy strategy;
     private final ExecutorConfig config;
 
-    private final Map<String, Map<Long, java.math.BigDecimal>> chartIndicators = new LinkedHashMap<>();
-
     private final Symbol symbol;
     private final Map<Long, Candle> klineMap;
 
@@ -60,13 +57,6 @@ public class TradeExecutor {
 
         log.info("TradeExecutor initialized: strategy={}, symbol={}, broker={}, config={}", strategy.getName(), symbol,
                 broker.getClass().getSimpleName(), config);
-    }
-
-    public TradeExecutor addIndicator(String name, Map<Long, java.math.BigDecimal> values) {
-        if (name != null && values != null) {
-            chartIndicators.put(name, values);
-        }
-        return this;
     }
 
     public ExecutionResult execute() {
@@ -220,10 +210,6 @@ public class TradeExecutor {
 
     public boolean isExecuted() {
         return executed;
-    }
-
-    public Map<String, Map<Long, java.math.BigDecimal>> getChartIndicators() {
-        return chartIndicators;
     }
 
     public Map<Long, Candle> getKlineMap() {
