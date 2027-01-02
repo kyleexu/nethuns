@@ -10,7 +10,7 @@ public final class LiveMarketHub {
     public interface Listener {
         void onQuote(QuoteSnapshot quote);
 
-        void onCandle(String symbol, String period, Candle candle);
+        void onCandle(String symbol, String period, Candle candle, boolean closed);
     }
 
     private static final LiveMarketHub INSTANCE = new LiveMarketHub();
@@ -48,14 +48,14 @@ public final class LiveMarketHub {
         }
     }
 
-    public void publishCandle(String symbol, String period, Candle candle) {
+    public void publishCandle(String symbol, String period, Candle candle, boolean closed) {
         if (symbol == null || period == null || candle == null) {
             return;
         }
         candles.put(key(symbol, period), candle);
         for (Listener listener : listeners) {
             try {
-                listener.onCandle(symbol, period, candle);
+                listener.onCandle(symbol, period, candle, closed);
             } catch (RuntimeException e) {
                 listeners.remove(listener);
             }

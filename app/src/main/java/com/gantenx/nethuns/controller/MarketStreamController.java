@@ -124,7 +124,7 @@ public class MarketStreamController {
         }
 
         @Override
-        public void onCandle(String candleSymbol, String candlePeriod, Candle candle) {
+        public void onCandle(String candleSymbol, String candlePeriod, Candle candle, boolean closed) {
             if (symbol.name().equals(candleSymbol) && period.getDesc().equals(candlePeriod)) {
                 enqueue("kline", candleBody(candleSymbol, candlePeriod, candle));
             }

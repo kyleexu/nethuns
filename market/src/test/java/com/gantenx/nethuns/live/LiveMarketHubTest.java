@@ -42,7 +42,7 @@ class LiveMarketHubTest {
             }
 
             @Override
-            public void onCandle(String symbol, String period, Candle candle) {}
+            public void onCandle(String symbol, String period, Candle candle, boolean closed) {}
         };
     }
 }

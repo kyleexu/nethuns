@@ -11,11 +11,16 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
 import javax.annotation.PostConstruct;
 import javax.annotation.PreDestroy;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import com.gantenx.nethuns.live.LiveMarketHub;
+import com.gantenx.nethuns.live.MarketStreamSupervisor;
 import com.gantenx.nethuns.market.MarketData;
+import com.gantenx.nethuns.market.QuoteSnapshot;
 import com.gantenx.nethuns.backtest.BacktestRequest;
 import com.gantenx.nethuns.backtest.CompiledStrategy;
 import com.gantenx.nethuns.backtest.StrategyCompiler;
@@ -109,6 +114,7 @@ public class PaperSessionService {
                 template, strategyRequest, config, session);
         persist(paper, "RUNNING");
         live.put(paper.id, paper);
+        attachMarket(paper);
         startWorker(paper);
         return valuedSnapshot(paper, "RUNNING");
     }
@@ -122,6 +128,7 @@ public class PaperSessionService {
                 paper.worker = null;
             }
             proxy.onEvent(TradeEvent.stop(id));
+            detachMarket(paper);
             persist(paper, "STOPPED");
             live.remove(id);
             repository.markStopped(id);
@@ -238,25 +245,104 @@ public class PaperSessionService {
     }
 
     private void loop(LivePaper paper) {
-        while (paper.running) {
-            try {
-                Thread.sleep(paper.pollSeconds * 1000L);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                break;
-            }
-            if (!paper.running) {
-                break;
-            }
-            try {
-                paper.session.ingest(fetchCompletedBars(paper.symbol, paper.period));
-                if (paper.session.getRuntime().isStopped()) {
-                    stop(paper.id);
+        try {
+            while (paper.running) {
+                Candle closed;
+                try {
+                    closed = paper.closedBars.poll(paper.pollSeconds, TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
                     break;
                 }
-                persist(paper, "RUNNING");
-            } catch (RuntimeException e) {
-                log.warn("PAPER live poll failed, will retry: {}", e.getMessage());
+                if (!paper.running) {
+                    break;
+                }
+                try {
+                    if (closed != null) {
+                        ingestClosed(paper, closed);
+                        Candle extra;
+                        while ((extra = paper.closedBars.poll()) != null) {
+                            ingestClosed(paper, extra);
+                        }
+                    } else {
+                        paper.session.ingest(fetchCompletedBars(paper.symbol, paper.period));
+                    }
+                    if (paper.session.getRuntime().isStopped()) {
+                        stop(paper.id);
+                        break;
+                    }
+                    persist(paper, "RUNNING");
+                } catch (RuntimeException e) {
+                    log.warn("PAPER live advance failed, will retry: {}", e.getMessage());
+                }
+            }
+        } finally {
+            detachMarket(paper);
+        }
+    }
+
+    private void ingestClosed(LivePaper paper, Candle candle) {
+        if (candle == null || candle.getTimestamp() <= paper.session.getLastTimestamp()) {
+            return;
+        }
+        if (!completed(candle, paper.period, System.currentTimeMillis())) {
+            return;
+        }
+        Map<Long, Candle> bars = new TreeMap<Long, Candle>();
+        bars.put(candle.getTimestamp(), candle);
+        paper.session.ingest(bars);
+    }
+
+    private void attachMarket(final LivePaper paper) {
+        if (paper.marketAttached) {
+            return;
+        }
+        MarketStreamSupervisor.get().watchKline(paper.symbol, paper.period);
+        paper.marketListener = new LiveMarketHub.Listener() {
+            @Override
+            public void onQuote(QuoteSnapshot quote) {}
+
+            @Override
+            public void onCandle(String symbol, String period, Candle candle, boolean closed) {
+                acceptCandle(paper, symbol, period, candle);
+            }
+        };
+        LiveMarketHub.get().addListener(paper.marketListener);
+        paper.marketAttached = true;
+    }
+
+    private void detachMarket(LivePaper paper) {
+        if (!paper.marketAttached) {
+            return;
+        }
+        paper.marketAttached = false;
+        if (paper.marketListener != null) {
+            LiveMarketHub.get().removeListener(paper.marketListener);
+            paper.marketListener = null;
+        }
+        if (paper.symbol != null && paper.period != null) {
+            MarketStreamSupervisor.get().unwatchKline(paper.symbol, paper.period);
+        }
+    }
+
+    private void acceptCandle(LivePaper paper, String symbol, String period, Candle candle) {
+        if (!paper.running || candle == null || paper.symbol == null || paper.period == null) {
+            return;
+        }
+        if (!paper.symbol.name().equals(symbol) || !paper.period.getDesc().equals(period)) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        synchronized (paper) {
+            if (paper.forming != null && paper.forming.getTimestamp() < candle.getTimestamp()
+                    && completed(paper.forming, paper.period, now)) {
+                paper.closedBars.offer(paper.forming);
+            }
+            if (completed(candle, paper.period, now)) {
+                paper.closedBars.offer(candle);
+                paper.forming = null;
+            } else if (paper.forming == null || candle.getTimestamp() >= paper.forming.getTimestamp()) {
+                paper.forming = candle;
             }
         }
     }
@@ -386,16 +472,12 @@ public class PaperSessionService {
     }
 
     static Map<Long, Candle> completedBars(Map<Long, Candle> klineMap, Period period, long now) {
-        if (period == null || period == Period.D_1 || period == Period.CSV) {
-            return completedDailyBars(klineMap);
-        }
         Map<Long, Candle> completed = new TreeMap<Long, Candle>();
         if (klineMap == null) {
             return completed;
         }
-        long duration = period.getMillisecond();
         for (Map.Entry<Long, Candle> entry : klineMap.entrySet()) {
-            if (entry.getKey() + duration <= now) {
+            if (completed(entry.getValue(), period, now)) {
                 completed.put(entry.getKey(), entry.getValue());
             }
         }
@@ -403,17 +485,18 @@ public class PaperSessionService {
     }
 
     static Map<Long, Candle> completedDailyBars(Map<Long, Candle> klineMap) {
-        Map<Long, Candle> completed = new TreeMap<Long, Candle>();
-        long today = LocalDate.now(ZoneOffset.UTC).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli();
-        if (klineMap == null) {
-            return completed;
+        return completedBars(klineMap, Period.D_1, System.currentTimeMillis());
+    }
+
+    static boolean completed(Candle candle, Period period, long now) {
+        if (candle == null) {
+            return false;
         }
-        for (Map.Entry<Long, Candle> entry : klineMap.entrySet()) {
-            if (entry.getKey() < today) {
-                completed.put(entry.getKey(), entry.getValue());
-            }
+        if (period == null || period == Period.D_1 || period == Period.CSV) {
+            long today = LocalDate.now(ZoneOffset.UTC).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli();
+            return candle.getTimestamp() < today;
         }
-        return completed;
+        return candle.getTimestamp() + period.getMillisecond() <= now;
     }
 
     private List<IndicatorSeries> indicatorRows(PaperSession session, Map<Long, Candle> bars, List<ChartCandle> candles) {
@@ -669,5 +752,9 @@ public class PaperSessionService {
         private Thread worker;
         private PaperLiveSession session;
         private LedgerBroker broker;
+        private LiveMarketHub.Listener marketListener;
+        private final LinkedBlockingQueue<Candle> closedBars = new LinkedBlockingQueue<Candle>();
+        private Candle forming;
+        private boolean marketAttached;
     }
 }

@@ -59,7 +59,7 @@ public final class LiveMarketParser {
         }
         Candle candle = new Candle(start, open, high == null ? open : high, low == null ? open : low, close,
                 numberOrZero(kline, "v"));
-        return new CandleEvent(symbol.name(), period.getDesc(), candle);
+        return new CandleEvent(symbol.name(), period.getDesc(), candle, boolValue(kline, "x"));
     }
 
     public static QuoteSnapshot futuQuote(String json) {
@@ -108,7 +108,7 @@ public final class LiveMarketParser {
         BigDecimal low = number(bar, "low_price");
         Candle candle = new Candle(timestamp, open, high == null ? open : high, low == null ? open : low, close,
                 numberOrZero(bar, "volume"));
-        return new CandleEvent(symbol.name(), period.getDesc(), candle);
+        return new CandleEvent(symbol.name(), period.getDesc(), candle, false);
     }
 
     public static Symbol symbolByPath(String path) {
@@ -247,16 +247,29 @@ public final class LiveMarketParser {
         return value == null ? fallback : value;
     }
 
+    private static boolean boolValue(JsonObject object, String field) {
+        if (object == null || !object.has(field) || object.get(field).isJsonNull()) {
+            return false;
+        }
+        try {
+            return object.get(field).getAsBoolean();
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
     @Getter
     public static final class CandleEvent {
         private final String symbol;
         private final String period;
         private final Candle candle;
+        private final boolean closed;
 
-        public CandleEvent(String symbol, String period, Candle candle) {
+        public CandleEvent(String symbol, String period, Candle candle, boolean closed) {
             this.symbol = symbol;
             this.period = period;
             this.candle = candle;
+            this.closed = closed;
         }
     }
 }

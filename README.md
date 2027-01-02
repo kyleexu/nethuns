@@ -205,7 +205,7 @@ public class RsiStrategy {
 
 ### RSI 仿真盘
 
-通过 `POST /api/papers` 启动仿真盘。服务拉取该标的已收盘 K 线预热本地账本，再按轮询间隔推进新的已收盘 bar，规则仍是上一根收盘出信号、当前开盘成交。仿真盘不会向 Futu 或 Binance 下单。`binance` 和 `futu` 目前只会选中对应执行器，真正下单仍会失败。
+通过 `POST /api/papers` 启动仿真盘。服务拉取该标的已收盘 K 线预热本地账本，再在 K 线收盘事件到达时推进新的已收盘 bar；事件缺失时按 `pollSeconds` 回退读取行情。规则仍是上一根收盘出信号、当前开盘成交。仿真盘不会向 Futu 或 Binance 下单。`binance` 和 `futu` 目前只会选中对应执行器，真正下单仍会失败。
 
 ### 实时数据获取
 

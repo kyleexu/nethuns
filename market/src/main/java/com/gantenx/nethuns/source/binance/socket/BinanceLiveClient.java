@@ -54,7 +54,8 @@ public class BinanceLiveClient extends ReconnectingSocket {
         }
         LiveMarketParser.CandleEvent candle = LiveMarketParser.binanceKline(text);
         if (candle != null) {
-            LiveMarketHub.get().publishCandle(candle.getSymbol(), candle.getPeriod(), candle.getCandle());
+            LiveMarketHub.get().publishCandle(candle.getSymbol(), candle.getPeriod(), candle.getCandle(),
+                    candle.isClosed());
         }
     }
 

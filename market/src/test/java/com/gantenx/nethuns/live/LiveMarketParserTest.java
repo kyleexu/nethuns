@@ -39,6 +39,13 @@ class LiveMarketParserTest {
         assertEquals("BTCUSDT", candle.getSymbol());
         assertEquals("1m", candle.getPeriod());
         assertEquals(0, DecimalUtils.of("1.5").compareTo(candle.getCandle().getClose()));
+        assertEquals(false, candle.isClosed());
+
+        LiveMarketParser.CandleEvent closed = LiveMarketParser.binanceKline(
+                "{\"data\":{\"e\":\"kline\",\"s\":\"BTCUSDT\",\"k\":{\"t\":20,\"s\":\"BTCUSDT\",\"i\":\"1m\","
+                        + "\"o\":\"1\",\"h\":\"2\",\"l\":\"0.5\",\"c\":\"1.5\",\"v\":\"9\",\"x\":true}}}");
+        assertNotNull(closed);
+        assertEquals(true, closed.isClosed());
     }
 
     @Test
@@ -58,6 +65,7 @@ class LiveMarketParserTest {
         assertEquals("1d", candle.getPeriod());
         assertEquals(DateUtils.getTimestamp("20240102"), candle.getCandle().getTimestamp());
         assertEquals(0, DecimalUtils.of("1.2").compareTo(candle.getCandle().getClose()));
+        assertEquals(false, candle.isClosed());
 
         QuoteSnapshot hk = LiveMarketParser.futuQuote(
                 "{\"type\":\"QUOTE\",\"symbol\":\"HK.00700\",\"data\":{\"data_time_ms\":12,\"last_price\":380.4,"

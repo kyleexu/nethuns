@@ -102,7 +102,8 @@ public class FutuLiveClient extends ReconnectingSocket {
         }
         LiveMarketParser.CandleEvent candle = LiveMarketParser.futuKline(text);
         if (candle != null) {
-            LiveMarketHub.get().publishCandle(candle.getSymbol(), candle.getPeriod(), candle.getCandle());
+            LiveMarketHub.get().publishCandle(candle.getSymbol(), candle.getPeriod(), candle.getCandle(),
+                    candle.isClosed());
         }
     }
 
