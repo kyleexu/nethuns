@@ -300,6 +300,10 @@ public class PaperSessionService {
             }
             try {
                 paper.session.ingest(fetchCompletedBars(paper.symbol, paper.period));
+                if (paper.session.getRuntime().isStopped()) {
+                    stop(paper.id);
+                    break;
+                }
                 persist(paper, "RUNNING");
             } catch (RuntimeException e) {
                 log.warn("PAPER live poll failed, will retry: {}", e.getMessage());

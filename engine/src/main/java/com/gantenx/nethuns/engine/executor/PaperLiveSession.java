@@ -48,26 +48,37 @@ public class PaperLiveSession {
         if (!started) {
             throw new IllegalStateException("Paper live session has not been warmed up");
         }
-        if (completedBars == null || completedBars.isEmpty()) {
+        if (runtime.isStopped() || completedBars == null || completedBars.isEmpty()) {
             return 0;
         }
         List<Long> timestamps = new ArrayList<>(completedBars.keySet());
         timestamps.sort(Long::compareTo);
-        int added = 0;
+        List<Long> newer = new ArrayList<Long>();
         for (Long timestamp : timestamps) {
-            if (timestamp <= lastTimestamp) {
-                continue;
+            if (timestamp > lastTimestamp) {
+                newer.add(timestamp);
             }
-            Candle candle = completedBars.get(timestamp);
-            klines.put(timestamp, candle);
-            refreshIndicators.run();
-            runtime.onBar(candle);
-            lastTimestamp = timestamp;
-            added++;
-            log.info("PAPER live advanced: timestamp={} close={} balance={}", timestamp, candle.getClose(),
-                    runtime.getBroker().getBalance());
         }
-        return added;
+        if (newer.isEmpty()) {
+            return 0;
+        }
+        Long next = newer.get(0);
+        Candle candle = completedBars.get(next);
+        klines.put(next, candle);
+        refreshIndicators.run();
+        runtime.onBar(candle);
+        lastTimestamp = next;
+        log.info("PAPER live advanced: timestamp={} close={} balance={}", next, candle.getClose(),
+                runtime.getBroker().getBalance());
+        for (int i = 1; i < newer.size(); i++) {
+            Long dropped = newer.get(i);
+            Candle droppedCandle = completedBars.get(dropped);
+            klines.put(dropped, droppedCandle);
+            refreshIndicators.run();
+            lastTimestamp = dropped;
+            log.info("PAPER live dropped disconnect catch-up bar: timestamp={}", dropped);
+        }
+        return 1;
     }
 
 }
