@@ -139,9 +139,13 @@ class AuthIntegrationTest {
                 Long.valueOf(System.currentTimeMillis()));
         String[] tokens = new String[4];
         for (int i = 0; i < tokens.length; i++) {
-            MvcResult login = mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+            org.springframework.test.web.servlet.ResultActions chain = mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                     .content("{\"username\":\"nethuns-test\",\"password\":\"nethuns-test-password\"}"))
-                    .andExpect(status().isOk()).andReturn();
+                    .andExpect(status().isOk());
+            if (i == tokens.length - 1) {
+                chain.andExpect(jsonPath("$.displacedOtherSessions").value(true));
+            }
+            MvcResult login = chain.andReturn();
             tokens[i] = mapper.readTree(login.getResponse().getContentAsString()).get("token").asText();
             Thread.sleep(20L);
         }

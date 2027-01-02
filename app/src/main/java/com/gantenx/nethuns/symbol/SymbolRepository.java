@@ -39,6 +39,17 @@ public class SymbolRepository {
         return jdbc.query("SELECT * FROM symbol ORDER BY sort_order, symbol", mapper());
     }
 
+    public void update(ListedSymbol symbol) {
+        jdbc.update(
+                "UPDATE symbol SET base = ?, quote = ?, source = ?, periods = ?, sort_order = ? WHERE symbol = ?",
+                symbol.getBase(), symbol.getQuote(), symbol.getSource(), GSON.toJson(symbol.getPeriods()),
+                symbol.getSortOrder(), symbol.getSymbol());
+    }
+
+    public void delete(String symbol) {
+        jdbc.update("DELETE FROM symbol WHERE symbol = ?", symbol);
+    }
+
     private static RowMapper<ListedSymbol> mapper() {
         return new RowMapper<ListedSymbol>() {
             @Override

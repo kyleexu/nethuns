@@ -18,7 +18,6 @@ import com.gantenx.nethuns.commons.utils.DateUtils;
 import com.gantenx.nethuns.market.KlineResponse;
 import com.gantenx.nethuns.market.QuoteService;
 import com.gantenx.nethuns.market.QuoteView;
-import com.gantenx.nethuns.symbol.ListedSymbol;
 import com.gantenx.nethuns.symbol.SymbolCatalog;
 
 @RestController
@@ -38,11 +37,6 @@ public class MarketController {
     @GetMapping("/quote")
     public QuoteView quote(@RequestParam("symbol") String symbol) {
         return quotes.quote(symbol);
-    }
-
-    @GetMapping("/symbols")
-    public List<ListedSymbol> symbols() {
-        return symbols.list();
     }
 
     @GetMapping("/klines")

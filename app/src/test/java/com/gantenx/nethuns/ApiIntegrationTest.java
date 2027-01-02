@@ -527,6 +527,23 @@ class ApiIntegrationTest {
         return klines;
     }
 
+    @Test
+    void managesSymbols() throws Exception {
+        jdbc.update("DELETE FROM symbol WHERE symbol = ?", "ZZAPITEST");
+        symbols.loadFromDatabase();
+        mockMvc.perform(post("/api/symbols").contentType(MediaType.APPLICATION_JSON).content(
+                "{\"symbol\":\"ZZAPITEST\",\"base\":\"ZZ\",\"quote\":\"USD\",\"source\":\"BINANCE\",\"periods\":[\"1d\"],\"sortOrder\":999}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.symbol").value("ZZAPITEST"))
+                .andExpect(jsonPath("$.periods[0]").value("1d"));
+        mockMvc.perform(get("/api/symbols")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.symbol=='ZZAPITEST')].source").value("BINANCE"));
+        mockMvc.perform(put("/api/symbols/ZZAPITEST").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"base\":\"ZZ\",\"quote\":\"USDT\",\"source\":\"BINANCE\",\"periods\":[\"1d\",\"1h\"],\"sortOrder\":998}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.quote").value("USDT"));
+        mockMvc.perform(delete("/api/symbols/ZZAPITEST")).andExpect(status().isOk());
+        mockMvc.perform(delete("/api/symbols/ZZAPITEST")).andExpect(status().isBadRequest());
+    }
+
     private static Map<Long, Candle> sampleKlines() {
         Map<Long, Candle> klines = new LinkedHashMap<Long, Candle>();
         long start = DateUtils.getTimestamp("20240101");

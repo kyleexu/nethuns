@@ -57,8 +57,8 @@ public class AuthService {
         long expiresAt = now + tokenTtlMs();
         jdbc.update("INSERT INTO auth_token (token, expires_at, created_at, account_id) VALUES (?, ?, ?, ?)", token,
                 Long.valueOf(expiresAt), Long.valueOf(now), Long.valueOf(accountId));
-        dropOldestSessions(accountId);
-        return new LoginResponse(token, expiresAt);
+        int displaced = dropOldestSessions(accountId);
+        return new LoginResponse(token, expiresAt, displaced > 0);
     }
 
     public boolean valid(String token) {
@@ -130,7 +130,7 @@ public class AuthService {
         jdbc.update("UPDATE auth_token SET account_id = ? WHERE account_id IS NULL", ids.get(0));
     }
 
-    private void dropOldestSessions(long accountId) {
+    private int dropOldestSessions(long accountId) {
         List<String> tokens = jdbc.query(
                 "SELECT token FROM auth_token WHERE account_id = ? AND expires_at > ? ORDER BY COALESCE(created_at, 0), token",
                 (rs, rowNum) -> rs.getString("token"), Long.valueOf(accountId),
@@ -139,6 +139,7 @@ public class AuthService {
         for (int i = 0; i < extra; i++) {
             jdbc.update("DELETE FROM auth_token WHERE token = ?", tokens.get(i));
         }
+        return extra;
     }
 
     private long tokenTtlMs() {
